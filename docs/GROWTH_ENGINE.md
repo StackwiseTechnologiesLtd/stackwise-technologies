@@ -174,6 +174,22 @@ Auth: admin session cookie **or** `Authorization: Bearer $GROWTH_CONNECTOR_SECRE
 - `growth_icp_settings` — scoring config
 - `growth_platform_credentials` — encrypted cookies + `session_status`, `last_health_check_at`, `last_error`, `connected_account_label`
 
+## Connector ops (Phase A)
+
+Agency **Phase A.T6**: one harvest run per week minimum; sessions must show **active** in admin before relying on inbox.
+
+| Who | What | When |
+| --- | ---- | ---- |
+| Operator with logged-in LinkedIn/X in browser | Export cookies → `npm run growth:cookies:upload` (or connect UI) | After login / when status flips `expired` or `challenge` |
+| Same or dedicated Mac/VPS | `npm run growth:harvest` or `npm run growth:linkedin-hiring:run` | 2–3×/week for hiring pipeline; log blockers in Growth settings |
+| On-call (you) | Check `/admin/growth/settings` session health | Before claiming “harvest is broken” |
+
+**Secrets:** `GROWTH_CONNECTOR_SECRET` in Worker (via `npm run cf:secrets`); connector uses `growth-connector.mjs` against prod `NEXT_PUBLIC_SITE_URL`.
+
+**Failure playbook:** `challenge` → re-login platform in browser, re-upload cookies. No signals 24h after harvest → verify connector secret, cookie expiry, and that harvest script exited 0 (not sandbox-only local DB).
+
+See [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md) for full Agency Phase A checklist.
+
 ## Roadmap
 
 - Regenerate draft from inbox with fresh profile pull

@@ -83,7 +83,7 @@ Operators trust Growth, Instagram, and ingest in **production** without ad-hoc S
 | A.2 | Phase **0** sign-off (Ponytail, `check-no-secrets`, no keys in `wrangler.jsonc`) | Progress log integrations §0 |
 | A.3 | Document prod URLs and webhook targets | [INSTAGRAM_PROD_URLS.md](./INSTAGRAM_PROD_URLS.md) |
 | A.4 | Run `npm run cf:secrets` / ingest secret present; smoke ingest from prod or CI | `scripts/huginn-ingest-smoke.mjs`, `INTEGRATIONS_INGEST_SECRET` |
-| A.5 | **Connector runbook**: who runs harvest, where (VPS/Mac), calendar for session refresh | `docs/GROWTH_ENGINE.md` § ops (add subsection) |
+| A.5 | **Connector runbook**: who runs harvest, where (VPS/Mac), calendar for session refresh | [GROWTH_ENGINE.md](./GROWTH_ENGINE.md#connector-ops-phase-a), [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md) |
 | A.6 | Optional: cron or uptime check posting to ingest health | `GET /api/admin/integrations/status` + external ping |
 
 ### Manual test flow — Phase A
