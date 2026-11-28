@@ -99,7 +99,7 @@ export function parseLinkedInJobCardText(text: string): {
   snippet: string;
 } {
   const { cleaned, snippetBits } = cleanJobCardText(text);
-  let t = cleaned;
+  const t = cleaned;
 
   // Prefer explicit workplace-type locations, then plain city / metro labels.
   const locMatch =

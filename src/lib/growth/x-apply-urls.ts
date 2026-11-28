@@ -20,7 +20,7 @@ export function extractUrlsFromPostText(bodyText: string): string[] {
   const urls: string[] = [];
   const re = /https?:\/\/[^\s<>"')}\]]+/gi;
   for (const match of text.matchAll(re)) {
-    let u = match[0].replace(/[.,;:!?)]+$/, "");
+    const u = match[0].replace(/[.,;:!?)]+$/, "");
     if (SOCIAL_HOST_RE.test(u)) continue;
     urls.push(u);
   }

@@ -13,7 +13,15 @@ import {
 } from "@/lib/content-calendar/asset-ui";
 import { contentCalendarAssetDownloadUrl } from "@/lib/content-calendar/asset-download";
 import { CONTENT_CALENDAR_MAX_BYTES } from "@/lib/content-calendar/media-storage";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 
 import "./stackwise-file-picker.css";
@@ -248,11 +256,11 @@ function QuickViewModal({
     : contentCalendarAssetDownloadUrl(assetUrl(asset.id));
   const title = asset.filename;
   const pdfSrc = `${src}#toolbar=0&navpanes=0&scrollbar=1`;
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
