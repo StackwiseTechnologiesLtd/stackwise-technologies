@@ -19,6 +19,8 @@ Optional env when seeding:
 - `CONTENT_CALENDAR_DANIEL_SKIP=12-24,12-25,12-31,01-01` — skip holidays (default)
 - `CONTENT_CALENDAR_DANIEL_TIME=10:00` — scheduled_time column
 
+Offline copy (Markdown + CSV): `npm run content-calendar:export-daniel-linkedin` → `exports/daniel-linkedin-calendar.{md,csv}`.
+
 Re-run **replaces** all `[daniel-li]` posts (same pattern as `[dec-plan]`). Edits in admin with heavy `updated_at` drift are warned in the script output.
 
 Source of truth for copy: `scripts/lib/daniel-linkedin-posts.mjs` (26 posts: CMND connectors, Phi, Looial, INSIGHTER, Activepieces/OSS).
