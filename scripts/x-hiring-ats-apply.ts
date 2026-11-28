@@ -20,8 +20,8 @@ function extractHttpUrls(text: string): string[] {
   const re =
     /https?:\/\/[^\s<>"')}\]]+/gi;
   for (const match of text.matchAll(re)) {
-    let u = match[0].replace(/[.,;:!?)]+$/, "");
-  if (u.includes("t.me/") || u.includes("twitter.com") || u.includes("x.com")) {
+    const u = match[0].replace(/[.,;:!?)]+$/, "");
+    if (u.includes("t.me/") || u.includes("twitter.com") || u.includes("x.com")) {
       continue;
     }
     urls.push(u);

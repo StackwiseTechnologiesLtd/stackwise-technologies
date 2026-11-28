@@ -10,7 +10,7 @@
 
 | Step | What | Repo / local (Nov 2026) | Prod / you |
 | ---- | ---- | ------------------------- | ---------- |
-| **0.T2** | `npm run lint` && `npm test` | Run before sign-off | — |
+| **0.T2** | `npm run lint` && `npm test` | ✅ lint 0 errors; 165 tests | Re-run on CI after push |
 | **0.T3** | `node scripts/check-no-secrets.mjs` | ✅ exit 0 | — |
 | **0.T4** | `wrangler.jsonc` `vars: {}` | ✅ | — |
 | **0.T1** | Agent Ponytail discipline | Manual judgement | — |
