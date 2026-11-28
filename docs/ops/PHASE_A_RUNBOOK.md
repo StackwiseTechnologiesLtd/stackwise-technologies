@@ -15,7 +15,7 @@
 | **0.T4** | `wrangler.jsonc` `vars: {}` | ✅ | — |
 | **0.T1** | Agent Ponytail discipline | Manual judgement | — |
 | **A.T4** | Same as 0.T3 on `main` | ✅ locally | Re-run on CI merge |
-| **6.1–6.4** | Instagram manual | Migrations `0020+` in repo | [6.1 manual](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6.2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
+| **6.1–6.4** | Instagram manual | Migrations `0020+` in repo; **local** smoke + 61-exercise passed 2026-11-28 (`:3002`) | [6.1 manual](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6.2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
 | **A.T1–A.T3** | Prod IG + CRM | — | Meta + second IG account |
 | **A.T5** | Ingest POST prod secret | — | `scripts/huginn-ingest-smoke.mjs` |
 | **A.T6** | Connector harvest | — | [GROWTH_ENGINE.md § Connector ops](../GROWTH_ENGINE.md#connector-ops-phase-a) |
@@ -62,10 +62,15 @@
 **Local smoke (not a substitute for prod sign-off):**
 
 ```bash
-npm run db:migrate
-INSTAGRAM_DRY_RUN=1 npm run integrations:instagram:smoke
+# Terminal A (or use existing server on :3002)
+PORT=3002 INSTAGRAM_DRY_RUN=1 npm run dev
+# Terminal B
+INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:smoke
 npm run integrations:instagram:61-setup
+INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:61-exercise
 ```
+
+**Last local run (2026-11-28):** smoke OK (6.1+6.2 paths); `61-setup` T1 webhook verify OK (`looial-ig`); `@trylooial` active; GUIDE campaign on media `18396733540166294`; `61-exercise` T4–T8 OK (dry_run). **Prod still needed:** T4 real comment on live post.
 
 ---
 
