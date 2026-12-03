@@ -1,0 +1,79 @@
+# Teddy Webdev — Firecrawl lead discovery
+
+Find founders who need a **website**, **web developer**, or **MVP engineer**. Apply as Daniel Tshikomba with portfolio:
+
+- Default: `https://teddy-webdev-github-io.vercel.app` (override with `GROWTH_PORTFOLIO_URL`)
+- Canonical site: [teddy-webdev.click](https://www.teddy-webdev.click) — keep both aligned in Vercel redirects if possible
+
+## Two Firecrawl setups
+
+| Path | Use |
+| ---- | --- |
+| **[firecrawl-claude-plugin](https://github.com/firecrawl/firecrawl-claude-plugin)** | Claude Code: `/plugin marketplace add firecrawl/firecrawl-claude-plugin` → `/plugin install firecrawl@firecrawl` → `/mcp` connect account. Skills: `job-openings`, `lead-discovery`, web search/scrape. Good for ad-hoc research in chat. |
+| **Stackwise (this repo)** | Stores leads in **Growth** (`lead_source: firecrawl`), drafts outreach, CRM promote. Uses **self-hosted** Firecrawl Docker **or** Firecrawl Cloud API. |
+
+They do not share state. Prefer Stackwise when you want inbox + email drafts; use the Claude plugin for one-off sweeps and cited research.
+
+### Self-hosted (free tier, heavy Docker)
+
+```bash
+npm run integrations:firecrawl:clone
+npm run integrations:firecrawl:up    # API default http://localhost:3002 — not Next.js
+npm run integrations:firecrawl:status
+```
+
+Unpause **Docker Desktop** first if status shows “manually paused”.
+
+### Firecrawl Cloud (lighter, pairs with Claude plugin account)
+
+In `.env.local`:
+
+```env
+FIRECRAWL_API_BASE=https://api.firecrawl.dev
+FIRECRAWL_API_KEY=fc-…
+```
+
+Same vars work for `npm run growth:teddy-webdev:discover`.
+
+## Discover leads (Stackwise)
+
+```bash
+# Reddit only; extracts emails with MX check → growth_leads (no auto-send)
+npm run growth:teddy-webdev:discover
+
+# Admin UI: /admin/growth/discover (Firecrawl panel)
+```
+
+Outreach voice for **you as contractor** (not Stackwise agency):
+
+```env
+GROWTH_OUTREACH_BRAND=teddy-webdev
+GROWTH_PORTFOLIO_URL=https://teddy-webdev-github-io.vercel.app
+GROWTH_OUTREACH_SEND=0    # keep 0 until you review drafts
+OPENROUTER_API_KEY=…       # personalized email drafts
+```
+
+Then **Growth → Outreach** or inbox; drafts should cite portfolio URL once.
+
+## Claude plugin — example prompts
+
+After `/mcp` is connected:
+
+- “Search for recent Reddit posts where someone needs a website or freelance developer; list URLs and what they asked for.”
+- “Use job-openings skill: find ‘hiring web developer’ or ‘need wordpress developer’ posts from the last week.”
+- “For each lead, draft a 3-sentence reply offering a portfolio review — portfolio `https://teddy-webdev-github-io.vercel.app`.”
+
+## Apply channels (beyond email scrape)
+
+| Channel | Stackwise tool |
+| ------- | -------------- |
+| LinkedIn hiring posts | `npm run growth:linkedin-hiring:run` |
+| X hiring | `npm run growth:x-hiring:run` |
+| Reddit / web (email) | `npm run growth:teddy-webdev:discover` |
+| Job boards | Growth → Jobs (if ingested) |
+
+## Legal / quality
+
+- Reddit: reply in-thread when allowed; cold email only when a valid business email appeared in public context.
+- Do not mention Firecrawl or “we scraped you” in outreach.
+- `GROWTH_OUTREACH_SEND=0` until you approve copy in admin.

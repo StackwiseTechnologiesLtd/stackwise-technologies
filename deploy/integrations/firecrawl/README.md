@@ -28,8 +28,10 @@ Then **Growth → Discover** or **Email outreach** — Firecrawl leads skip the 
 
 | Variable | Purpose |
 | -------- | ------- |
-| `FIRECRAWL_API_BASE` | Default `http://localhost:3002` |
-| `FIRECRAWL_API_KEY` | Only if `USE_DB_AUTHENTICATION=true` on your stack |
+| `FIRECRAWL_API_BASE` | Default `http://localhost:3002` (self-hosted). Cloud: `https://api.firecrawl.dev` |
+| `FIRECRAWL_API_KEY` | Required for Cloud; optional for self-hosted if auth disabled |
+
+**Teddy Webdev discovery:** `docs/growth/TEDDY_WEBDEV_FIRECRAWL.md` · `npm run growth:teddy-webdev:discover`
 
 ## Notes
 

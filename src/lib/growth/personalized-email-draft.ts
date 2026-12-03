@@ -1,4 +1,8 @@
 import { bookingUrl } from "@/lib/booking";
+import {
+  isTeddyWebdevOutreach,
+  teddyPortfolioUrl,
+} from "@/lib/growth/portfolio-url";
 import { buildReplyDraft, firstName } from "@/lib/growth/drafts";
 import { growthAiLog } from "@/lib/growth/ai-debug";
 import { isOpenRouterConfigured, openRouterChat, openRouterModel } from "@/lib/growth/openrouter";
@@ -89,7 +93,26 @@ export async function buildPersonalizedEmailDraft(
       `${input.contextSummary ?? ""}\n${input.bodyText ?? ""}`,
     );
 
-  const system = webDesignContext
+  const portfolio = teddyPortfolioUrl();
+  const teddyFreelance = isTeddyWebdevOutreach() || webDesignContext;
+
+  const system = teddyFreelance
+    ? `You write short cold emails as Daniel Tshikomba (Teddy Webdev) — freelance full-stack engineer for websites, MVPs, and production fixes.
+
+Rules:
+- Write to a specific person using details from the page (their project, stack, or stated need).
+- 3–5 short paragraphs; plain language; no "Hope this finds you well"; no hashtags.
+- One clear subject line.
+- End with portfolio URL exactly once: ${portfolio}
+- Optional: offer tshikombadaniel@gmail.com if they prefer email.
+- Do not invent facts not in the context.
+- Never mention Firecrawl, ICP, or how we found them.
+
+OUTPUT FORMAT (exactly):
+SUBJECT: <one line>
+BODY:
+<email body>`
+    : webDesignContext
     ? `You write short cold emails for Stackwise Technologies — we design and build websites, landing pages, and product UI for founders and small teams (clear brand, fast turnaround, production-ready).
 
 Rules:

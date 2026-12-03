@@ -68,6 +68,7 @@
     "integrations:firecrawl:status": "node scripts/integrations-firecrawl-status.mjs",
     "growth:firecrawl:discover": "node scripts/growth-firecrawl-discover.mjs",
     "growth:reddit:discover": "node scripts/growth-reddit-discover.mjs",
+    "growth:teddy-webdev:discover": "node scripts/growth-teddy-webdev-discover.mjs",
     "growth:jev:sync-profile": "node scripts/cv-json-to-jev-profile.mjs",
     "growth:jev:discover": "node scripts/run-jev-discover.mjs",
     "growth:jev:import-remote-freehire": "node scripts/jev-import-remote-freehire.mjs",
