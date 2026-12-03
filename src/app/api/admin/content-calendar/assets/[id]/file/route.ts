@@ -1,15 +1,16 @@
 import { contentDispositionFilename } from "@/lib/content-calendar/asset-download";
 import { getContentCalendarAssetBlob } from "@/lib/content-calendar/repository";
-import { getAdminSession } from "@/lib/auth/session";
+import {
+  isContentCalendarApiError,
+  requireContentCalendarApiAccess,
+} from "@/lib/content-calendar/api-auth";
 import { NextResponse } from "next/server";
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, ctx: RouteCtx) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(auth)) return auth;
 
   const { id } = await ctx.params;
   const forceDownload = new URL(request.url).searchParams.get("download") === "1";

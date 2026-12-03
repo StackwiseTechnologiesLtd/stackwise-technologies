@@ -9,13 +9,14 @@ import {
   type ContentCalendarChannel,
   type ContentCalendarStatus,
 } from "@/lib/content-calendar/types";
-import { getAdminSession } from "@/lib/auth/session";
+import {
+  isContentCalendarApiError,
+  requireContentCalendarApiAccess,
+} from "@/lib/content-calendar/api-auth";
 
 export async function GET(request: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const ctx = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(ctx)) return ctx;
 
   const { searchParams } = new URL(request.url);
   const from = searchParams.get("from");
@@ -41,10 +42,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const ctx = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(ctx)) return ctx;
 
   const body = (await request.json()) as {
     title?: string;

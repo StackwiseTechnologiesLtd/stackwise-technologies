@@ -1,12 +1,7 @@
-import { redirect } from "next/navigation";
 import { ContentCalendarPanel } from "@/components/admin/content-calendar/ContentCalendarPanel";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { getAdminSession } from "@/lib/auth/session";
 
 export default async function AdminContentCalendarPage() {
-  const session = await getAdminSession();
-  if (!session) redirect("/admin/login");
-
   return (
     <div>
       <AdminPageHeader

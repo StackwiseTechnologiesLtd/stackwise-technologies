@@ -10,15 +10,16 @@ import {
   type ContentCalendarChannel,
   type ContentCalendarStatus,
 } from "@/lib/content-calendar/types";
-import { getAdminSession } from "@/lib/auth/session";
+import {
+  isContentCalendarApiError,
+  requireContentCalendarApiAccess,
+} from "@/lib/content-calendar/api-auth";
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, ctx: RouteCtx) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(auth)) return auth;
 
   const { id } = await ctx.params;
   try {
@@ -32,10 +33,8 @@ export async function GET(_request: Request, ctx: RouteCtx) {
 }
 
 export async function PATCH(request: Request, ctx: RouteCtx) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(auth)) return auth;
 
   const { id } = await ctx.params;
   const body = (await request.json()) as {
@@ -89,10 +88,8 @@ export async function PATCH(request: Request, ctx: RouteCtx) {
 }
 
 export async function DELETE(_request: Request, ctx: RouteCtx) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireContentCalendarApiAccess();
+  if (isContentCalendarApiError(auth)) return auth;
 
   const { id } = await ctx.params;
   try {

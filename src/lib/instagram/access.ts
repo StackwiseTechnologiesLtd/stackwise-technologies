@@ -1,3 +1,4 @@
+import { isAllowedPortalLogin } from "@/lib/admin/portal-access";
 import { isAllowedAdminEmail, normalizeAdminEmail } from "@/lib/otp/identity";
 import { getInstagramGrantForEmail } from "@/lib/instagram/grants-repository";
 import { listAccounts } from "@/lib/instagram/repository";
@@ -48,11 +49,7 @@ export async function getInstagramAccessForEmail(
 }
 
 export async function isAllowedAdminOrInstagramLogin(email: string): Promise<boolean> {
-  const normalized = normalizeAdminEmail(email);
-  if (!normalized) return false;
-  if (isAllowedAdminEmail(normalized)) return true;
-  const grant = await getInstagramGrantForEmail(normalized);
-  return Boolean(grant);
+  return isAllowedPortalLogin(email);
 }
 
 export function accountAllowed(

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createSessionToken, setSessionCookie } from "@/lib/auth/session";
-import { getInstagramAccessForEmail } from "@/lib/instagram/access";
+import { getPortalAccessForEmail } from "@/lib/admin/portal-access";
 import { OtpLockedError } from "@/lib/otp/lockout";
 import { verifyAdminLoginOtp } from "@/lib/otp/admin";
-import { isAllowedAdminEmail, normalizeAdminEmail } from "@/lib/otp/identity";
+import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 export async function POST(request: Request) {
   try {
@@ -23,13 +23,8 @@ export async function POST(request: Request) {
     await setSessionCookie(token);
 
     const normalized = normalizeAdminEmail(verified.email);
-    const igAccess = normalized
-      ? await getInstagramAccessForEmail(normalized)
-      : null;
-    const redirectTo =
-      igAccess && normalized && !isAllowedAdminEmail(normalized)
-        ? "/admin/instagram"
-        : "/admin";
+    const portal = normalized ? await getPortalAccessForEmail(normalized) : null;
+    const redirectTo = portal?.defaultRedirect ?? "/admin";
 
     return NextResponse.json({ ok: true, redirectTo });
   } catch (error) {

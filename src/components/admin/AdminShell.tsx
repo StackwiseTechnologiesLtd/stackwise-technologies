@@ -232,14 +232,24 @@ export function AdminShell({
 
   useDeferredEffect(() => {
     if (!user || isLogin) return;
-    void fetch("/api/admin/instagram/access")
+    void fetch("/api/admin/portal-access")
       .then(async (res) => {
         if (!res.ok) return null;
-        return (await res.json()) as { kind?: string };
+        return (await res.json()) as {
+          kind?: string;
+          defaultRedirect?: string;
+          allowedPathPrefixes?: string[];
+        };
       })
       .then((data) => {
-        if (data?.kind === "operator") {
-          router.replace("/admin/instagram");
+        if (data?.kind !== "operator" || !data.allowedPathPrefixes?.length) return;
+        const allowed = data.allowedPathPrefixes.some(
+          (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+        );
+        const onLogin =
+          pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+        if (!allowed && !onLogin && data.defaultRedirect) {
+          router.replace(data.defaultRedirect);
         }
       });
   }, [user, isLogin, pathname, router]);

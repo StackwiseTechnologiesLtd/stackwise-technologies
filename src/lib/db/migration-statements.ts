@@ -566,6 +566,16 @@ ALTER TABLE instagram_accounts
   ADD COLUMN IF NOT EXISTS webhook_subscribed BOOLEAN NOT NULL DEFAULT false;
 `;
 
+const CONTENT_CALENDAR_OPERATOR_GRANTS_SQL = `
+CREATE TABLE IF NOT EXISTS content_calendar_operator_grants (
+  id UUID PRIMARY KEY,
+  email VARCHAR(320) NOT NULL UNIQUE,
+  label TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by VARCHAR(320)
+);
+`;
+
 const INSTAGRAM_OPERATOR_GRANTS_SQL = `
 CREATE TABLE IF NOT EXISTS instagram_operator_grants (
   id UUID PRIMARY KEY,
@@ -776,5 +786,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(AGENCY_PROJECTS_SQL),
   ...splitStatements(JOB_APPLICATIONS_SQL),
   ...splitStatements(CONTENT_CALENDAR_SQL),
+  ...splitStatements(CONTENT_CALENDAR_OPERATOR_GRANTS_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

@@ -41,7 +41,7 @@ export async function sendAdminLoginOtp(email: string): Promise<{
   if (!allowed) {
     if (!isProduction) {
       console.info(
-        `[admin-otp] no admin/instagram grant for ${normalizedEmail} — responding 200 without sending`,
+        `[admin-otp] no admin portal grant for ${normalizedEmail} — responding 200 without sending`,
       );
     }
     return { success: true, dispatched: false, sent: false };
