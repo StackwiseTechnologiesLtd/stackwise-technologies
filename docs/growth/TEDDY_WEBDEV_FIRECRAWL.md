@@ -14,15 +14,33 @@ Find founders who need a **website**, **web developer**, or **MVP engineer**. Ap
 
 They do not share state. Prefer Stackwise when you want inbox + email drafts; use the Claude plugin for one-off sweeps and cited research.
 
-### Self-hosted (free tier, heavy Docker)
+### Self-hosted (Docker — default for Stackwise)
 
 ```bash
 npm run integrations:firecrawl:clone
-npm run integrations:firecrawl:up    # API default http://localhost:3002 — not Next.js
+npm run integrations:firecrawl:up    # first build 15–30+ min (Playwright); waits on :3002 health
 npm run integrations:firecrawl:status
 ```
 
 Unpause **Docker Desktop** first if status shows “manually paused”.
+
+**`.env.local` (Stackwise app — use a different port than Firecrawl):**
+
+```env
+FIRECRAWL_API_BASE=http://localhost:3002
+# FIRECRAWL_API_KEY not needed when USE_DB_AUTHENTICATION=false (default compose.env)
+
+GROWTH_OUTREACH_BRAND=teddy-webdev
+GROWTH_PORTFOLIO_URL=https://teddy-webdev-github-io.vercel.app
+```
+
+Run Next.js on **`:3005`** (or any port **≠ 3002**) while Firecrawl is up:
+
+```bash
+PORT=3005 npm run dev
+```
+
+Firecrawl **owns `3002`**; Huginn uses **`3001`**; other projects may use **`3000`**.
 
 ### Firecrawl Cloud (lighter, pairs with Claude plugin account)
 
