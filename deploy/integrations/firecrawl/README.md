@@ -17,6 +17,16 @@ npm run growth:reddit:discover
 
 Then **Growth → Discover** or **Email outreach** — Firecrawl leads skip the minimum fit score for cold email drafts.
 
+## Search reliability (self-hosted)
+
+v2 search defaults to **DuckDuckGo**. Rapid queries often return **empty results** or log `Blocked by anti-bot measures`. Mitigations:
+
+- Space batch discovers (`GROWTH_FIRECRAWL_SEARCH_PAUSE_MS=25000` default between queries)
+- Use [Firecrawl Cloud](https://api.firecrawl.dev) for search: set `FIRECRAWL_API_BASE` + `FIRECRAWL_API_KEY` in `.env.local`
+- Optional: run SearXNG and set `SEARXNG_ENDPOINT` in `vendor/firecrawl/.env` (see upstream Firecrawl docs)
+
+Scrape (`/v2/scrape`) still works when search is blocked.
+
 ## Ports
 
 | Service | URL |
