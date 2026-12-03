@@ -21,6 +21,19 @@ function dockerOk() {
   return spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
 }
 
+/** Firecrawl API + Playwright + FDB often OOM below ~6 GiB Docker VM RAM. */
+const MIN_DOCKER_MEMORY_GIB = 5.5;
+
+function dockerMemoryGib() {
+  const r = spawnSync("docker", ["info", "--format", "{{.MemTotal}}"], {
+    encoding: "utf8",
+  });
+  if (r.status !== 0 || !r.stdout) return null;
+  const bytes = Number(String(r.stdout).trim());
+  if (!Number.isFinite(bytes) || bytes <= 0) return null;
+  return bytes / 1024 ** 3;
+}
+
 if (!fs.existsSync(path.join(firecrawlDir, "docker-compose.yaml"))) {
   console.error("Missing vendor/firecrawl — run: npm run integrations:firecrawl:clone");
   process.exit(1);
@@ -29,6 +42,18 @@ if (!fs.existsSync(path.join(firecrawlDir, "docker-compose.yaml"))) {
 if (!dockerOk()) {
   console.error("Docker is not running.");
   process.exit(1);
+}
+
+const memGib = dockerMemoryGib();
+if (memGib != null && memGib < MIN_DOCKER_MEMORY_GIB) {
+  console.error(
+    `Docker VM has ~${memGib.toFixed(1)} GiB RAM; Firecrawl needs ~6 GiB+ (Settings → Resources → Memory).\n` +
+      "After increasing, restart Docker Desktop, then run this command again.",
+  );
+  process.exit(1);
+}
+if (memGib != null) {
+  console.log(`Docker VM memory: ~${memGib.toFixed(1)} GiB\n`);
 }
 
 if (!fs.existsSync(composeEnvSrc)) {

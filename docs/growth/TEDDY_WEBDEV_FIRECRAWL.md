@@ -24,6 +24,8 @@ npm run integrations:firecrawl:status
 
 Unpause **Docker Desktop** first if status shows “manually paused”.
 
+**RAM:** allocate **≥ 6 GiB** to the Docker VM (Docker Desktop → Settings → Resources → Memory). On an 8 GiB Mac, **6144 MiB** is a practical max; the API worker stalls around **90%** VM memory if you stay at 4 GiB.
+
 **`.env.local` (Stackwise app — use a different port than Firecrawl):**
 
 ```env
