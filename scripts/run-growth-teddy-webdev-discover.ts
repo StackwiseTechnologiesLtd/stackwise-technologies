@@ -25,6 +25,9 @@ import { teddyPortfolioUrl } from "../src/lib/growth/portfolio-url";
 const limitArg = process.argv.find((a) => a.startsWith("--limit="));
 const limitPerQuery = limitArg ? Number.parseInt(limitArg.split("=")[1], 10) : 10;
 const singleQuery = process.argv.find((a) => a.startsWith("-q="))?.split("=")[1];
+const modeArg = process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1];
+const mode =
+  modeArg === "reddit" || modeArg === "both" || modeArg === "company" ? modeArg : undefined;
 
 async function main() {
   if (!(await firecrawlHealth())) {
@@ -41,11 +44,13 @@ async function main() {
   const result = await runTeddyWebdevDiscover({
     limitPerQuery: Number.isFinite(limitPerQuery) ? limitPerQuery : 10,
     queries: singleQuery ? [singleQuery] : undefined,
+    mode,
   });
 
   console.log(JSON.stringify(result, null, 2));
   console.log(
-    `\nReview: /admin/growth/inbox (source firecrawl). Outreach: GROWTH_OUTREACH_BRAND=teddy-webdev`,
+    `\nNext: npm run growth:teddy-webdev:outreach -- --dry-run` +
+      `\nReview: /admin/growth/inbox (source firecrawl). Apply jobs: npm run growth:x-hiring:run -- --dry`,
   );
 }
 

@@ -58,6 +58,19 @@ function isRedditUrl(url: string): boolean {
   }
 }
 
+/** Low-signal hosts for Teddy / company email discovery (builders, marketplaces). */
+const DISCOVERY_URL_BLOCK_RE =
+  /(?:^|\.)wix\.com|webneed\.com|squarespace\.com|weebly\.com|godaddy\.com|shopify\.com|wordpress\.com|fiverr\.com|upwork\.com|indeed\.com|glassdoor\.com|clutch\.co$/i;
+
+function isBlockedDiscoveryUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return DISCOVERY_URL_BLOCK_RE.test(host);
+  } catch {
+    return false;
+  }
+}
+
 export async function discoverFirecrawlLeads(options: {
   query: string;
   limit?: number;
@@ -89,6 +102,10 @@ export async function discoverFirecrawlLeads(options: {
 
   for (const hit of hits) {
     if (redditOnly && hit.url && !isRedditUrl(hit.url)) {
+      summary.leadsSkipped += 1;
+      continue;
+    }
+    if (hit.url && isBlockedDiscoveryUrl(hit.url)) {
       summary.leadsSkipped += 1;
       continue;
     }

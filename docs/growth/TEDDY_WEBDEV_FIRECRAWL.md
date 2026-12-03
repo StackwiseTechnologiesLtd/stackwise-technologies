@@ -55,14 +55,35 @@ FIRECRAWL_API_KEY=fc-…
 
 Same vars work for `npm run growth:teddy-webdev:discover`.
 
-## Discover leads (Stackwise)
+## Discover + email outreach (companies)
+
+Default **`GROWTH_TEDDY_DISCOVER_MODE=company`**: open-web Firecrawl search (not Reddit) for pages that may expose **contact emails**, MX-validated → `growth_leads` (`lead_source: firecrawl`).
 
 ```bash
-# Reddit only; emails → growth_leads when found. Optional thread URLs (no email):
-# GROWTH_FIRECRAWL_SAVE_REDDIT_POSTS=1 in .env.local → inbox for manual Reddit reply
-npm run growth:teddy-webdev:discover
+# Company emails only (recommended)
+npm run growth:teddy-webdev:discover -- --mode=company --limit=8
 
-# Admin UI: /admin/growth/discover (Firecrawl panel)
+# Discover + Teddy-voice email drafts (exports + admin; no send unless GROWTH_OUTREACH_SEND=1)
+npm run growth:teddy-webdev:outreach -- --dry-run
+
+# Admin UI: /admin/growth/inbox · /admin/growth/outreach
+```
+
+Reddit (`--mode=reddit`) rarely yields public emails — use `GROWTH_FIRECRAWL_SAVE_REDDIT_POSTS=1` for manual reply URLs only.
+
+## Job apply (hiring posts)
+
+Same Teddy voice when `GROWTH_OUTREACH_BRAND=teddy-webdev`:
+
+```bash
+npm run growth:x-hiring:run -- --dry    # harvest X → CRM → apply drafts / ATS
+npm run growth:linkedin-hiring:run      # LinkedIn jobs (needs Connect session)
+```
+
+## Discover leads (legacy Reddit batch)
+
+```bash
+npm run growth:teddy-webdev:discover -- --mode=reddit
 ```
 
 Outreach voice for **you as contractor** (not Stackwise agency):

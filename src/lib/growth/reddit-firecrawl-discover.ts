@@ -24,10 +24,12 @@ export type RedditDiscoverBatchResult = {
   };
 };
 
-export async function discoverRedditFirecrawlBatch(options?: {
+export async function discoverFirecrawlBatch(options?: {
   queries?: string[];
   limitPerQuery?: number;
+  redditOnly?: boolean;
 }): Promise<RedditDiscoverBatchResult> {
+  const redditOnly = options?.redditOnly === true;
   const queries = options?.queries?.length
     ? options.queries
     : [...REDDIT_DISCOVER_QUERIES];
@@ -44,7 +46,7 @@ export async function discoverRedditFirecrawlBatch(options?: {
       await discoverFirecrawlLeads({
         query: q,
         limit,
-        redditOnly: true,
+        redditOnly,
       }),
     );
   }
@@ -65,4 +67,11 @@ export async function discoverRedditFirecrawlBatch(options?: {
   }
 
   return { runs, totals };
+}
+
+/** @deprecated use discoverFirecrawlBatch with redditOnly: true */
+export async function discoverRedditFirecrawlBatch(
+  options?: Parameters<typeof discoverFirecrawlBatch>[0],
+): Promise<RedditDiscoverBatchResult> {
+  return discoverFirecrawlBatch({ ...options, redditOnly: true });
 }
