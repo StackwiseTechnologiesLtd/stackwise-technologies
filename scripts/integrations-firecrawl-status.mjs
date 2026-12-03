@@ -14,9 +14,19 @@ if (fs.existsSync(path.join(firecrawlDir, "docker-compose.yaml"))) {
 }
 
 try {
-  const res = await fetch(`${base}/v0/health/readiness`, { signal: AbortSignal.timeout(5000) });
-  console.log(`API: ${res.ok ? "OK" : res.status} ${base}/v0/health/readiness`);
-  if (res.ok) console.log("   ", await res.text());
+  let ok = false;
+  let label = "";
+  for (const path of ["/", "/v0/health/readiness"]) {
+    const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      ok = true;
+      label = `${base}${path}`;
+      console.log(`API: OK ${label}`);
+      console.log("   ", await res.text());
+      break;
+    }
+  }
+  if (!ok) console.log(`API: not ready ${base} (tried / and /v0/health/readiness)`);
 } catch (error) {
   console.log(`API: DOWN ${base} (${error instanceof Error ? error.message : "fetch failed"})`);
 }

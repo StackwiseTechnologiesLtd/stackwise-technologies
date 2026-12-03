@@ -95,7 +95,8 @@ async function waitFor(url, maxMs = 900_000) {
   process.exit(1);
 }
 
-await waitFor("http://localhost:3002/v0/health/readiness");
+const firecrawlBase = (process.env.FIRECRAWL_API_BASE ?? "http://localhost:3002").replace(/\/$/, "");
+await waitFor(`${firecrawlBase}/`);
 
 console.log(`
 Local Firecrawl is up.

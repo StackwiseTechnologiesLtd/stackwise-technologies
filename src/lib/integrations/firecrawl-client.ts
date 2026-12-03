@@ -15,15 +15,50 @@ export type FirecrawlSearchHit = {
   markdown?: string;
 };
 
+/** v2.11+ self-hosted serves GET `/` (200); older stacks used `/v0/health/readiness`. */
 export async function firecrawlHealth(): Promise<boolean> {
-  try {
-    const res = await fetch(`${firecrawlApiBase()}/v0/health/readiness`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    return res.ok;
-  } catch {
-    return false;
+  const base = firecrawlApiBase();
+  const paths = ["/", "/v0/health/readiness"];
+  for (const path of paths) {
+    try {
+      const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) return true;
+    } catch {
+      /* try next */
+    }
   }
+  return false;
+}
+
+function searchResultRows(json: {
+  data?: Array<Record<string, unknown>> | { web?: Array<Record<string, unknown>> };
+  web?: Array<Record<string, unknown>>;
+}): Array<Record<string, unknown>> {
+  const data = json.data;
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object" && Array.isArray(data.web)) return data.web;
+  if (Array.isArray(json.web)) return json.web;
+  return [];
+}
+
+async function firecrawlPost(
+  paths: string[],
+  body: Record<string, unknown>,
+  timeoutMs: number,
+): Promise<Response> {
+  const base = firecrawlApiBase();
+  let last: Response | null = null;
+  for (const path of paths) {
+    const res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok || res.status !== 404) return res;
+    last = res;
+  }
+  return last ?? new Response(null, { status: 404 });
 }
 
 /** Web search + optional markdown scrape via self-hosted Firecrawl. */
@@ -32,16 +67,15 @@ export async function firecrawlSearch(
   options?: { limit?: number; scrapeMarkdown?: boolean },
 ): Promise<FirecrawlSearchHit[]> {
   const limit = Math.min(20, Math.max(1, options?.limit ?? 10));
-  const res = await fetch(`${firecrawlApiBase()}/v1/search`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({
+  const res = await firecrawlPost(
+    ["/v2/search", "/v1/search"],
+    {
       query,
       limit,
       scrapeOptions: options?.scrapeMarkdown !== false ? { formats: ["markdown"] } : undefined,
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
+    },
+    120_000,
+  );
 
   if (!res.ok) {
     const text = await res.text();
@@ -52,11 +86,11 @@ export async function firecrawlSearch(
 
   const json = (await res.json()) as {
     success?: boolean;
-    data?: Array<Record<string, unknown>>;
+    data?: Array<Record<string, unknown>> | { web?: Array<Record<string, unknown>> };
     web?: Array<Record<string, unknown>>;
   };
 
-  const rows = json.data ?? json.web ?? [];
+  const rows = searchResultRows(json);
   const hits: FirecrawlSearchHit[] = [];
 
   for (const row of rows) {
@@ -79,12 +113,11 @@ export async function firecrawlSearch(
 }
 
 export async function firecrawlScrapeMarkdown(url: string): Promise<string> {
-  const res = await fetch(`${firecrawlApiBase()}/v1/scrape`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ url, formats: ["markdown"], timeout: 60000 }),
-    signal: AbortSignal.timeout(90_000),
-  });
+  const res = await firecrawlPost(
+    ["/v2/scrape", "/v1/scrape"],
+    { url, formats: ["markdown"], timeout: 60000 },
+    90_000,
+  );
   if (!res.ok) {
     throw new Error(`Firecrawl scrape failed (${res.status}) for ${url}`);
   }

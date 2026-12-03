@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const FIRECRAWL_GIT_TAG = "v2.11.162";
+export const FIRECRAWL_GIT_TAG = "v2.11.890";
 
 const target = path.join(process.cwd(), "vendor/firecrawl");
 const repo = "https://github.com/firecrawl/firecrawl.git";

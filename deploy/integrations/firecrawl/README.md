@@ -22,7 +22,7 @@ Then **Growth → Discover** or **Email outreach** — Firecrawl leads skip the 
 | Service | URL |
 | -------- | ----- |
 | Firecrawl API | http://localhost:3002 |
-| Health | http://localhost:3002/v0/health/readiness |
+| Health | http://localhost:3002/ (`GET /` → 200; legacy `/v0/health/readiness` on older tags) |
 
 ## Env (`.env.local`)
 
