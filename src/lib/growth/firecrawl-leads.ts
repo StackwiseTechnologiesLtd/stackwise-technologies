@@ -1,5 +1,9 @@
 import { firecrawlScrapeMarkdown, firecrawlSearch } from "@/lib/integrations/firecrawl-client";
-import { getIcpConfig, ingestSignal } from "@/lib/growth/repository";
+import {
+  getIcpConfig,
+  ingestSignal,
+  signalAlreadyIngested,
+} from "@/lib/growth/repository";
 import {
   extractPlausibleEmails,
   validateRecipientEmail,
@@ -151,6 +155,54 @@ export async function discoverFirecrawlLeads(options: {
         summary.leadsSkipped += 1;
         summary.errors.push(
           `${email}: ${error instanceof Error ? error.message : "ingest failed"}`,
+        );
+      }
+    }
+
+    const saveRedditPosts =
+      redditOnly && process.env.GROWTH_FIRECRAWL_SAVE_REDDIT_POSTS === "1";
+    if (saveRedditPosts && emails.length === 0 && hit.url && text.trim().length > 80) {
+      if (!/\/comments\//i.test(hit.url)) {
+        summary.leadsSkipped += 1;
+        continue;
+      }
+      const authorName = hit.title?.slice(0, 120) || "Reddit post";
+      const companyName = companyFromUrl(hit.url);
+      const bodyText = text.slice(0, 8000);
+      const scored = scoreLead({
+        roleTitle: null,
+        companyName,
+        bodyText,
+        config,
+      });
+      const payload = {
+        platform: "linkedin" as const,
+        leadSource: "firecrawl" as const,
+        sourceUrl: hit.url,
+        authorName,
+        authorProfileUrl: hit.url,
+        companyName: companyName ?? undefined,
+        bodyText,
+        contextSummary: `firecrawl reddit: ${query}`,
+        rawPayload: {
+          firecrawl: true,
+          reddit: true,
+          query,
+          compositeScore: scored.compositeScore,
+          redditNoEmail: true,
+        },
+      };
+      try {
+        if (await signalAlreadyIngested(payload)) {
+          summary.leadsSkipped += 1;
+          continue;
+        }
+        await ingestSignal(payload);
+        summary.leadsCreated += 1;
+      } catch (error) {
+        summary.leadsSkipped += 1;
+        summary.errors.push(
+          `${hit.url}: ${error instanceof Error ? error.message : "ingest failed"}`,
         );
       }
     }

@@ -58,7 +58,8 @@ Same vars work for `npm run growth:teddy-webdev:discover`.
 ## Discover leads (Stackwise)
 
 ```bash
-# Reddit only; extracts emails with MX check → growth_leads (no auto-send)
+# Reddit only; emails → growth_leads when found. Optional thread URLs (no email):
+# GROWTH_FIRECRAWL_SAVE_REDDIT_POSTS=1 in .env.local → inbox for manual Reddit reply
 npm run growth:teddy-webdev:discover
 
 # Admin UI: /admin/growth/discover (Firecrawl panel)
