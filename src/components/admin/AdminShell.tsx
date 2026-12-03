@@ -280,7 +280,9 @@ export function AdminShell({
 
   if (isLogin) {
     return (
-      <div className="min-h-screen bg-background text-foreground">{children}</div>
+      <div className="admin-login min-h-screen bg-[var(--admin-canvas)] text-foreground">
+        {children}
+      </div>
     );
   }
 

@@ -16,6 +16,8 @@ type OtpInputProps = {
   disabled?: boolean;
   autoFocus?: boolean;
   id?: string;
+  /** Match admin login / shell tokens */
+  variant?: "site" | "admin";
 };
 
 function digitsOnly(value: string): string {
@@ -30,7 +32,12 @@ export function OtpInput({
   disabled = false,
   autoFocus = false,
   id = "otp-input",
+  variant = "site",
 }: OtpInputProps) {
+  const digitClass =
+    variant === "admin"
+      ? "h-12 w-10 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] text-center text-lg font-semibold tabular-nums text-foreground outline-none transition focus:border-[var(--admin-focus)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--admin-focus)_35%,transparent)] disabled:opacity-50 sm:h-14 sm:w-12 sm:text-xl"
+      : "h-12 w-10 rounded-lg border border-line bg-background text-center text-lg font-semibold tabular-nums text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:opacity-50 sm:h-14 sm:w-12 sm:text-xl";
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = digitsOnly(value).slice(0, length).split("");
   while (digits.length < length) digits.push("");
@@ -163,7 +170,7 @@ export function OtpInput({
           value={digit}
           disabled={disabled}
           aria-label={`Digit ${index + 1} of ${length}`}
-          className="h-12 w-10 rounded-lg border border-line bg-background text-center text-lg font-semibold tabular-nums text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:opacity-50 sm:h-14 sm:w-12 sm:text-xl"
+          className={digitClass}
           onChange={(event) => handleChange(index, event.target.value)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
