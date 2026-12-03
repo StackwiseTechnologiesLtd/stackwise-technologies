@@ -19,7 +19,8 @@ export type AdminNavItem = {
     | "brand"
     | "portal"
     | "projects"
-    | "calendar";
+    | "calendar"
+    | "members";
   match?: "exact" | "prefix";
 };
 
@@ -62,6 +63,12 @@ export const adminNavSections: AdminNavSection[] = [
         href: "/admin/content-calendar",
         label: "Content calendar",
         icon: "calendar",
+        match: "prefix",
+      },
+      {
+        href: "/admin/members",
+        label: "Members",
+        icon: "members",
         match: "prefix",
       },
     ],
@@ -134,6 +141,7 @@ export function adminPageTitle(pathname: string): string {
   if (pathname.startsWith("/admin/content-calendar")) {
     return contentCalendarPageTitle(pathname);
   }
+  if (pathname.startsWith("/admin/members")) return "Members";
   if (pathname === "/admin/payment-links") return "Payment links";
   if (pathname.startsWith("/admin/payment-links/new")) return "New payment link";
   if (pathname.startsWith("/admin/payment-links/")) return "Payment link";

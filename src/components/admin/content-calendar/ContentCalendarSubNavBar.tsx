@@ -5,18 +5,9 @@ import { usePathname } from "next/navigation";
 import { contentCalendarPortalNav } from "@/lib/admin/content-calendar-nav";
 import { isNavChildActive } from "@/lib/admin/nav-meta";
 
-export function ContentCalendarSubNavBar({
-  access,
-}: {
-  access: { canManageTeam: boolean };
-}) {
+export function ContentCalendarSubNavBar() {
   const pathname = usePathname();
-  const items = contentCalendarPortalNav.filter((item) => {
-    if (item.href === "/admin/content-calendar/team" && !access.canManageTeam) {
-      return false;
-    }
-    return true;
-  });
+  const items = contentCalendarPortalNav;
 
   return (
     <nav

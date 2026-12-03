@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
       if (!res.ok) throw new Error(data.error ?? "Unable to send code");
       if (data.dispatched === false) {
         toast.error(
-          "This email is not authorized. Use an owner email (ADMIN_EMAILS) or an Instagram operator invite from Team access.",
+          "This email is not authorized. Use an owner email (ADMIN_EMAILS) or ask an owner to invite you under Members.",
         );
         return;
       }

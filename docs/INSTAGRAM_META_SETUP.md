@@ -37,7 +37,7 @@ Set Cloudflare Worker secrets (`npm run cf:secrets` from `.env.prod`) — at min
 
 Owners copy exact values from **Connection** in `/admin/instagram` (includes Copy buttons). Turn off ngrok; point Meta to the live host only.
 
-**Operators** — invite on **Team access** (`ADMIN_EMAILS` only). They sign in via OTP, land on `/admin/instagram`, cannot open payments/growth/CRM, and cannot view Meta app secrets or connect tokens (API returns 403). The **Connection** nav item is hidden for operators.
+**Operators** — owners invite them on **`/admin/members`** (enable Instagram). They sign in via OTP, land on `/admin/instagram`, cannot open payments/growth/CRM, and cannot view Meta app secrets or connect tokens (API returns 403). The **Connection** nav item is hidden for operators.
 
 **Disconnect account** — owners use **Disconnect** on Connection or the dashboard. This is a **soft remove** (`status = removed`): access tokens are cleared and the account disappears from automations, inbox, and activity, but Neon rows (campaigns, deliveries, messages) keep the same `account_id`. Save the same **IG user ID** again on Connection to reactivate.
 
@@ -66,11 +66,11 @@ Owners copy exact values from **Connection** in `/admin/instagram` (includes Cop
 
 After connect, Stackwise calls `subscribed_apps` for **comments** + **messages** (same as OpenReply’s programmatic subscribe). You still verify the callback URL in the Meta UI.
 
-## Operator portal (team access)
+## Operator portal
 
-- **Dashboard:** `/admin/instagram` — OpenReply/ManyChat-style pages (Overview, Automations, Activity, Connection, Team).
-- **Owners** (`ADMIN_EMAILS`): full access including Meta app secrets and **Team** invites.
-- **Operators:** invite on **Team access** with email + optional single Instagram account scope. They sign in via the same OTP login but only see `/admin/instagram/*`.
+- **Dashboard:** `/admin/instagram` — Overview, Automations, Activity, Inbox, Connection.
+- **Owners** (`ADMIN_EMAILS`): full admin; invite operators on **`/admin/members`**.
+- **Operators:** Instagram grant with optional single-account scope; OTP login; only `/admin/instagram/*` (plus content calendar if that grant is enabled too).
 
 ## Stackwise admin flow
 

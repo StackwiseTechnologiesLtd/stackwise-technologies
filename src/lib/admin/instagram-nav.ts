@@ -30,11 +30,6 @@ export const instagramPortalNav: InstagramNavItem[] = [
     label: "Connection",
     description: "Account, token, webhooks",
   },
-  {
-    href: "/admin/instagram/team",
-    label: "Team access",
-    description: "Invite operators (owners only)",
-  },
 ];
 
 export function instagramPageTitle(pathname: string): string {
@@ -43,6 +38,5 @@ export function instagramPageTitle(pathname: string): string {
   if (pathname.startsWith("/admin/instagram/activity")) return "Activity";
   if (pathname.startsWith("/admin/instagram/inbox")) return "Inbox";
   if (pathname.startsWith("/admin/instagram/connection")) return "Connection";
-  if (pathname.startsWith("/admin/instagram/team")) return "Team";
   return "Instagram";
 }

@@ -3,16 +3,10 @@
 import type { ReactNode } from "react";
 import { ContentCalendarSubNavBar } from "@/components/admin/content-calendar/ContentCalendarSubNavBar";
 
-export function ContentCalendarLayoutClient({
-  children,
-  access,
-}: {
-  children: ReactNode;
-  access: { canManageTeam: boolean };
-}) {
+export function ContentCalendarLayoutClient({ children }: { children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-6">
-      <ContentCalendarSubNavBar access={access} />
+      <ContentCalendarSubNavBar />
       {children}
     </div>
   );
