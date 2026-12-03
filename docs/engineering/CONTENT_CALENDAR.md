@@ -2,6 +2,15 @@
 
 Admin route: `/admin/content-calendar` (Agency sidebar + Overview shortcut).
 
+## Team access (editors)
+
+Same pattern as Instagram operators:
+
+- Table `content_calendar_operator_grants` (migration `0033_content_calendar_operator_grants.sql` — included in `npm run db:migrate`).
+- **Owners** (emails in `ADMIN_ALLOWED_EMAILS`): open **Content calendar → Team access** (`/admin/content-calendar/team`), add the teammate’s work email and an optional label. No invite email is sent.
+- **Editors**: sign in at `/admin/login` with that exact email (OTP). They land on the calendar only — view, edit, create posts, upload media — not billing, CRM, or other admin areas.
+- Users with both Instagram and content-calendar grants can reach both portals; login redirect goes to the calendar when they have that grant.
+
 ## Data
 
 - **Posts** — `content_calendar_posts` (title, `scheduled_on`, optional time, channel, status, script, notes, accent).

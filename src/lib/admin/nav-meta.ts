@@ -1,3 +1,4 @@
+import { contentCalendarPageTitle } from "@/lib/admin/content-calendar-nav";
 import { instagramPageTitle } from "@/lib/admin/instagram-nav";
 
 function instagramPortalTitle(pathname: string): string {
@@ -130,7 +131,9 @@ export function adminPageTitle(pathname: string): string {
   if (pathname === "/admin") return "Overview";
   if (pathname === "/admin/projects") return "Projects";
   if (pathname.startsWith("/admin/projects/")) return "Project";
-  if (pathname === "/admin/content-calendar") return "Content calendar";
+  if (pathname.startsWith("/admin/content-calendar")) {
+    return contentCalendarPageTitle(pathname);
+  }
   if (pathname === "/admin/payment-links") return "Payment links";
   if (pathname.startsWith("/admin/payment-links/new")) return "New payment link";
   if (pathname.startsWith("/admin/payment-links/")) return "Payment link";
