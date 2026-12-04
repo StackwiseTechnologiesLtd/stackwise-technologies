@@ -255,7 +255,7 @@ export function AdminMembersPanel() {
                       setFilter(id);
                       setPage(1);
                     }}
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    className={`rounded-md px-3 py-1 text-xs font-medium ${
                       filter === id
                         ? "bg-[var(--admin-nav-active)] text-foreground"
                         : "text-muted hover:bg-[var(--admin-nav-hover)]"
