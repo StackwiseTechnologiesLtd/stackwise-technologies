@@ -198,11 +198,13 @@ function DesktopSidebar({
   collapsed,
   onToggleCollapse,
   areaLabel,
+  portalAccess,
 }: {
   pathname: string;
   collapsed: boolean;
   onToggleCollapse: () => void;
   areaLabel: string;
+  portalAccess: PortalAccess | null;
 }) {
   return (
     <aside
@@ -337,6 +339,7 @@ export function AdminShell({
         collapsed={sidebarCollapsed}
         onToggleCollapse={toggleSidebar}
         areaLabel={breadcrumbArea}
+        portalAccess={portalAccess}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
