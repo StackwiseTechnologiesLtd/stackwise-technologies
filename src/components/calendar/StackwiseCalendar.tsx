@@ -46,9 +46,23 @@ export function StackwiseCalendar({
 }) {
   const rootClass = `sw-cal sw-cal--${visual} ${className}`.trim();
 
+  if (view === "day") {
+    return (
+      <div className={`${rootClass} sw-cal--day-view`}>
+        <DayColumn
+          day={startOfDay(cursor)}
+          onDayClick={onDayClick}
+          dayActions={dayActions}
+          renderDayBody={renderDayBody}
+          dnd={dnd}
+        />
+      </div>
+    );
+  }
+
   if (view === "week") {
     return (
-      <div className={rootClass}>
+      <div className={`${rootClass} sw-cal--week-view`}>
         <WeekColumns
           cursor={cursor}
           onDayClick={onDayClick}
@@ -141,6 +155,53 @@ function CalendarDayCell({
       </span>
       {dayActions ? dayActions(ctx.iso) : null}
       <div className="sw-cal-day-body">{renderDayBody(ctx)}</div>
+    </div>
+  );
+}
+
+function DayColumn({
+  day,
+  onDayClick,
+  dayActions,
+  renderDayBody,
+  dnd,
+}: {
+  day: Date;
+  onDayClick?: (iso: string) => void;
+  dayActions?: (iso: string) => ReactNode;
+  renderDayBody: (ctx: CalendarDayContext) => ReactNode;
+  dnd?: StackwiseCalendarDnD;
+}) {
+  const iso = isoDateLocal(day);
+  const ctx: CalendarDayContext = {
+    iso,
+    dayNum: day.getDate(),
+    today: iso === TODAY_ISO,
+    outOfMonth: false,
+    dropActive: dnd?.dropTargetDay === iso,
+  };
+  const dropActive = dnd?.dropTargetDay === iso;
+
+  return (
+    <div className="sw-cal-day-col">
+      <div className={`sw-cal-wcol-h sw-cal-day-col-h ${ctx.today ? "today" : ""}`}>
+        <span className="n">{day.getDate()}</span>
+        <span className="muted text-xs sm:text-sm">
+          {day.toLocaleDateString(undefined, { weekday: "long", month: "long" })}
+        </span>
+        <span className="flex-1" />
+        {dayActions?.(iso)}
+      </div>
+      <div
+        className={`sw-cal-wcol-b sw-cal-day-col-b ${dropActive ? "drop-target" : ""}`}
+        onDragOver={dnd ? (e) => dnd.onDayDragOver(e, ctx.iso) : undefined}
+        onDragLeave={dnd ? dnd.clearDropTarget : undefined}
+        onDrop={dnd ? (e) => dnd.onDayDrop(e, ctx.iso) : undefined}
+        onClick={onDayClick ? () => onDayClick(iso) : undefined}
+        role={onDayClick ? "button" : undefined}
+      >
+        {renderDayBody(ctx)}
+      </div>
     </div>
   );
 }

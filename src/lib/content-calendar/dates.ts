@@ -85,3 +85,17 @@ export function rangeForWeek(cursor: Date): { from: string; to: string } {
   const days = weekDays(cursor);
   return { from: isoDateLocal(days[0]), to: isoDateLocal(days[6]) };
 }
+
+export function rangeForDay(cursor: Date): { from: string; to: string } {
+  const iso = isoDateLocal(startOfDay(cursor));
+  return { from: iso, to: iso };
+}
+
+export function formatDayHeading(d: Date): string {
+  return d.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}

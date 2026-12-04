@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isoDateLocal, monthGridDays, rangeForMonth, startOfWeek } from "./dates";
+import {
+  isoDateLocal,
+  monthGridDays,
+  rangeForDay,
+  rangeForMonth,
+  startOfWeek,
+} from "./dates";
 
 describe("content calendar dates", () => {
   it("builds month grid with 35 or 42 cells", () => {
@@ -21,5 +27,12 @@ describe("content calendar dates", () => {
     const grid = monthGridDays(cur);
     expect(range.from).toBe(isoDateLocal(grid[0]));
     expect(range.to).toBe(isoDateLocal(grid[grid.length - 1]));
+  });
+
+  it("rangeForDay is a single local date", () => {
+    const cur = new Date(2026, 10, 18, 15, 30);
+    const range = rangeForDay(cur);
+    expect(range.from).toBe("2026-11-18");
+    expect(range.to).toBe(range.from);
   });
 });

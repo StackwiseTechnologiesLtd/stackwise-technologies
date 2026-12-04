@@ -25,6 +25,8 @@ import {
   formatWeekRange,
   isoDateFromInstant,
   isoDateLocal,
+  formatDayHeading,
+  rangeForDay,
   rangeForMonth,
   rangeForWeek,
   startOfDay,
@@ -38,11 +40,15 @@ import { useToast } from "@/components/ToastProvider";
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useCallback, useMemo, useRef, useState, type DragEvent } from "react";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 import "./content-calendar.css";
 import "@/components/calendar/stackwise-calendar.css";
 
-type CalMode = "month" | "week";
+type CalMode = "month" | "week" | "day";
+
+const PHONE_MEDIA = "(max-width: 639px)";
+const TABLET_MEDIA = "(max-width: 1023px)";
 
 const TODAY = startOfDay(new Date());
 const TODAY_ISO = isoDateLocal(TODAY);
@@ -71,7 +77,22 @@ function channelColor(channel: ContentCalendarPostDetail["channel"]): string {
 export function ContentCalendarPanel() {
   const toast = useToast();
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
+  const isPhone = useMediaQuery(PHONE_MEDIA);
+  const isTablet = useMediaQuery(TABLET_MEDIA);
+  const userPickedMode = useRef(false);
   const [mode, setMode] = useState<CalMode>("month");
+
+  useDeferredEffect(() => {
+    if (userPickedMode.current) return;
+    if (isPhone) setMode("day");
+    else if (isTablet) setMode("week");
+    else setMode("month");
+  }, [isPhone, isTablet]);
+
+  const setCalMode = useCallback((next: CalMode) => {
+    userPickedMode.current = true;
+    setMode(next);
+  }, []);
   const [visual, setVisual] = useState<CalendarVisual>("studio");
   const [posts, setPosts] = useState<ContentCalendarPostDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,10 +107,11 @@ export function ContentCalendarPanel() {
   const [draftDate, setDraftDate] = useState(TODAY_ISO);
   const [expandedDayIso, setExpandedDayIso] = useState<string | null>(null);
 
-  const range = useMemo(
-    () => (mode === "month" ? rangeForMonth(cursor) : rangeForWeek(cursor)),
-    [cursor, mode],
-  );
+  const range = useMemo(() => {
+    if (mode === "month") return rangeForMonth(cursor);
+    if (mode === "week") return rangeForWeek(cursor);
+    return rangeForDay(cursor);
+  }, [cursor, mode]);
 
   const postsByDay = useMemo(() => {
     const map = new Map<string, ContentCalendarDayEntry[]>();
@@ -147,13 +169,27 @@ export function ContentCalendarPanel() {
     const prevCursor =
       mode === "month"
         ? new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1)
-        : addDays(cursor, -7);
+        : mode === "week"
+          ? addDays(cursor, -7)
+          : addDays(cursor, -1);
     const nextCursor =
       mode === "month"
         ? new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
-        : addDays(cursor, 7);
-    const prev = mode === "month" ? rangeForMonth(prevCursor) : rangeForWeek(prevCursor);
-    const next = mode === "month" ? rangeForMonth(nextCursor) : rangeForWeek(nextCursor);
+        : mode === "week"
+          ? addDays(cursor, 7)
+          : addDays(cursor, 1);
+    const prev =
+      mode === "month"
+        ? rangeForMonth(prevCursor)
+        : mode === "week"
+          ? rangeForWeek(prevCursor)
+          : rangeForDay(prevCursor);
+    const next =
+      mode === "month"
+        ? rangeForMonth(nextCursor)
+        : mode === "week"
+          ? rangeForWeek(nextCursor)
+          : rangeForDay(nextCursor);
     prefetchContentCalendarRange(prev.from, prev.to);
     prefetchContentCalendarRange(next.from, next.to);
   }, [cursor, mode]);
@@ -172,13 +208,19 @@ export function ContentCalendarPanel() {
   function nav(step: number) {
     if (mode === "month") {
       setCursor((c) => new Date(c.getFullYear(), c.getMonth() + step, 1));
-    } else {
+    } else if (mode === "week") {
       setCursor((c) => addDays(c, step * 7));
+    } else {
+      setCursor((c) => addDays(c, step));
     }
   }
 
   const headerLabel =
-    mode === "month" ? formatMonthYear(cursor) : formatWeekRange(weekDays(cursor));
+    mode === "month"
+      ? formatMonthYear(cursor)
+      : mode === "week"
+        ? formatWeekRange(weekDays(cursor))
+        : formatDayHeading(cursor);
 
   const channelsInView = useMemo(() => {
     const set = new Set(posts.map((p) => p.channel));
@@ -272,7 +314,8 @@ export function ContentCalendarPanel() {
           onToday={() => setCursor(startOfDay(new Date()))}
           onPrev={() => nav(-1)}
           onNext={() => nav(1)}
-          onMode={setMode}
+          onMode={setCalMode}
+          compactToolbar={isPhone}
           onVisual={setVisual}
           onNew={() => openNew(TODAY_ISO)}
           channels={channelsInView}
@@ -295,7 +338,7 @@ export function ContentCalendarPanel() {
             dayActions={(iso) => <CalendarDayAddButton iso={iso} onNew={openNew} />}
             renderDayBody={(ctx) => {
               const items = postsByDay.get(ctx.iso) ?? [];
-              if (mode === "week" && items.length === 0) {
+              if ((mode === "week" || mode === "day") && items.length === 0) {
                 return <span className="px-2 py-1 text-xs text-muted">No posts</span>;
               }
               return (
@@ -305,7 +348,7 @@ export function ContentCalendarPanel() {
                   drag={drag}
                   onOpen={openEdit}
                   onExpand={() => setExpandedDayIso(ctx.iso)}
-                  maxVisible={mode === "week" ? 12 : 3}
+                  maxVisible={mode === "day" ? 24 : mode === "week" ? 12 : 3}
                 />
               );
             }}
@@ -360,6 +403,7 @@ function CalendarToolbar({
   onVisual,
   onNew,
   channels,
+  compactToolbar,
 }: {
   headerLabel: string;
   mode: CalMode;
@@ -373,10 +417,11 @@ function CalendarToolbar({
   onVisual: (v: CalendarVisual) => void;
   onNew: () => void;
   channels: ContentCalendarPostDetail["channel"][];
+  compactToolbar?: boolean;
 }) {
   return (
-    <div className="content-cal-panel-head">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={`content-cal-panel-head ${compactToolbar ? "content-cal-panel-head--compact" : ""}`}>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
         <button type="button" className={ADMIN_BTN_SECONDARY} onClick={onToday}>
           Today
         </button>
@@ -388,7 +433,10 @@ function CalendarToolbar({
             ›
           </button>
         </div>
-        <p className="text-sm font-semibold tracking-tight text-foreground" aria-live="polite">
+        <p
+          className="min-w-0 flex-1 basis-full text-sm font-semibold tracking-tight text-foreground sm:basis-auto sm:flex-none"
+          aria-live="polite"
+        >
           {headerLabel}
           {loading ? (
             <span className="ml-2 text-xs font-normal text-muted">Loading…</span>
@@ -420,17 +468,27 @@ function CalendarToolbar({
         <div className="content-cal-seg flex overflow-hidden rounded-md border border-[var(--admin-border)] text-xs">
           <button
             type="button"
-            className={mode === "month" ? "on" : ""}
-            onClick={() => onMode("month")}
+            className={mode === "day" ? "on" : ""}
+            onClick={() => onMode("day")}
+            aria-label="Day view"
           >
-            Month
+            Day
           </button>
           <button
             type="button"
             className={mode === "week" ? "on" : ""}
             onClick={() => onMode("week")}
+            aria-label="Week view"
           >
             Week
+          </button>
+          <button
+            type="button"
+            className={mode === "month" ? "on" : ""}
+            onClick={() => onMode("month")}
+            aria-label="Month view"
+          >
+            Month
           </button>
         </div>
         <div className="content-cal-seg flex overflow-hidden rounded-md border border-[var(--admin-border)] text-xs">
@@ -450,8 +508,12 @@ function CalendarToolbar({
           </button>
         </div>
       </div>
-      <span className="flex-1" />
-      <button type="button" className={ADMIN_BTN_PRIMARY} onClick={onNew}>
+      <span className="hidden flex-1 sm:inline" />
+      <button
+        type="button"
+        className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
+        onClick={onNew}
+      >
         + New post
       </button>
     </div>

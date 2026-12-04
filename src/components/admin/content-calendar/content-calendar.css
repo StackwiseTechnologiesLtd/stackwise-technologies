@@ -28,9 +28,37 @@
   font-size: 0.8125rem;
 }
 
+.content-cal-panel-head--compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.content-cal-panel-head--compact .content-cal-seg {
+  width: 100%;
+}
+
+.content-cal-panel-head--compact .content-cal-seg button {
+  flex: 1;
+  text-align: center;
+}
+
 @media (min-width: 640px) {
   .content-cal-panel-head {
     padding: 0.75rem 1.25rem;
+  }
+
+  .content-cal-panel-head--compact {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .content-cal-panel-head--compact .content-cal-seg {
+    width: auto;
+  }
+
+  .content-cal-panel-head--compact .content-cal-seg button {
+    flex: none;
   }
 }
 
