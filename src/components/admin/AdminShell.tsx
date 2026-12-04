@@ -96,9 +96,8 @@ function SidebarNav({
             const nestedChildren =
               section.nestedUnder === item.href
                 ? section.nestedChildren?.filter((child) => {
-                    if (portalKind === "owner" || portalKind === null) return true;
-                    if (!access) return false;
-                    return isAdminNavHrefAllowed(child.href, access);
+                    if (!restrictOperator || !portalAccess) return true;
+                    return isAdminNavHrefAllowed(child.href, portalAccess);
                   })
                 : null;
             const active = isNavActive(pathname, item);
@@ -214,7 +213,11 @@ function DesktopSidebar({
     >
       <SidebarBrand collapsed={collapsed} areaLabel={areaLabel} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-        <SidebarNav pathname={pathname} collapsed={collapsed} />
+        <SidebarNav
+          pathname={pathname}
+          collapsed={collapsed}
+          portalAccess={portalAccess}
+        />
       </div>
       <SidebarFooter
         collapsed={collapsed}
@@ -248,31 +251,46 @@ export function AdminShell({
   );
   const pageTitle = adminPageTitle(pathname);
   const breadcrumbArea = adminBreadcrumbArea(pathname);
+  const [portalAccess, setPortalAccess] = useState<PortalAccess | null>(null);
 
   useDeferredEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
   useDeferredEffect(() => {
-    if (!user || isLogin) return;
+    if (!user || isLogin) {
+      setPortalAccess(null);
+      return;
+    }
     void fetch("/api/admin/portal-access")
       .then(async (res) => {
         if (!res.ok) return null;
         return (await res.json()) as {
-          kind?: string;
+          kind?: PortalAccess["kind"];
           defaultRedirect?: string;
           allowedPathPrefixes?: string[];
+          scopes?: PortalScopeId[];
+          hasInstagram?: boolean;
+          hasContentCalendar?: boolean;
         };
       })
       .then((data) => {
-        if (data?.kind !== "operator" || !data.allowedPathPrefixes?.length) return;
-        const allowed = data.allowedPathPrefixes.some(
-          (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-        );
+        if (!data?.kind || !user) return;
+        const access: PortalAccess = {
+          kind: data.kind,
+          email: user.email,
+          allowedPathPrefixes: data.allowedPathPrefixes ?? [],
+          scopes: data.scopes ?? [],
+          defaultRedirect: data.defaultRedirect ?? "/admin",
+          hasInstagram: Boolean(data.hasInstagram),
+          hasContentCalendar: Boolean(data.hasContentCalendar),
+        };
+        setPortalAccess(access);
+        if (access.kind !== "operator") return;
         const onLogin =
           pathname === "/admin/login" || pathname.startsWith("/admin/login/");
-        if (!allowed && !onLogin && data.defaultRedirect) {
-          router.replace(data.defaultRedirect);
+        if (!portalPathAllowed(pathname, access) && !onLogin) {
+          router.replace(access.defaultRedirect);
         }
       });
   }, [user, isLogin, pathname, router]);
@@ -385,6 +403,7 @@ export function AdminShell({
                 <SidebarNav
                   pathname={pathname}
                   collapsed={false}
+                  portalAccess={portalAccess}
                   onNavigate={() => setMenuOpen(false)}
                 />
               </div>

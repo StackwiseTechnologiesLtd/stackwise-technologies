@@ -8,17 +8,18 @@ Instagram **Team access** and content-calendar **Team access** are consolidated 
 
 ## Invite flow
 
-1. **+ Invite member** — work email, optional label.
-2. Check **Instagram DM** and/or **Content calendar** (at least one required).
-3. Optional Instagram **account scope** (one connected account or all).
-4. No invite email — member uses `/admin/login` OTP with that exact email.
+1. **+ Invite member** opens the **access modal** (grouped like the Roles & access tab).
+2. Work email, optional label, then check every **Agency / Revenue / Brand / Pipeline** area they should see (at least one).
+3. If **Instagram DM** is checked, optional account scope (one connected account or all).
+4. No invite email — member uses `/admin/login` OTP with that exact email. Sidebar only shows granted sections.
 
 ## Data
 
 | Store | Table |
 |-------|--------|
-| Instagram operators | `instagram_operator_grants` |
-| Content calendar editors | `content_calendar_operator_grants` |
+| Portal scope selection | `admin_portal_scope_grants` (`scopes` JSON array) |
+| Instagram operators (synced) | `instagram_operator_grants` |
+| Content calendar editors (synced) | `content_calendar_operator_grants` |
 | Owners | `ADMIN_EMAILS` env (not in DB) |
 
 API: `GET/POST/DELETE /api/admin/members` (owners only). Legacy `*/grants` routes remain for compatibility but the UI uses the members API.
