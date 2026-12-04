@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   }
 
   const label = body.label ? String(body.label).trim() : null;
-  let instagramAccountId: string | null = body.instagramAccountId
+  const instagramAccountId: string | null = body.instagramAccountId
     ? String(body.instagramAccountId).trim()
     : null;
 
