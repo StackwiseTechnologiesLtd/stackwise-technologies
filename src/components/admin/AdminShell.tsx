@@ -80,7 +80,11 @@ function SidebarNav({
       {adminNavSections.map((section) => {
         const visibleItems = section.items.filter((item) => {
           if (!restrictOperator || !portalAccess) return true;
-          return isAdminNavHrefAllowed(item.href, portalAccess);
+          if (isAdminNavHrefAllowed(item.href, portalAccess)) return true;
+          const nested =
+            section.nestedUnder === item.href ? section.nestedChildren : null;
+          if (!nested?.length) return false;
+          return nested.some((child) => isAdminNavHrefAllowed(child.href, portalAccess));
         });
         if (visibleItems.length === 0) return null;
         return (
@@ -100,9 +104,14 @@ function SidebarNav({
                     return isAdminNavHrefAllowed(child.href, portalAccess);
                   })
                 : null;
+            const parentAllowed =
+              !restrictOperator ||
+              !portalAccess ||
+              isAdminNavHrefAllowed(item.href, portalAccess);
             const active = isNavActive(pathname, item);
             return (
               <div key={item.href} className="flex flex-col gap-0.5">
+                {parentAllowed ? (
                 <Link
                   href={item.href}
                   title={collapsed ? item.label : undefined}
@@ -129,6 +138,9 @@ function SidebarNav({
                   {!collapsed ? <span className="truncate">{item.label}</span> : null}
                   {collapsed ? <span className="sr-only">{item.label}</span> : null}
                 </Link>
+                ) : collapsed ? (
+                  <span className="sr-only">{item.label}</span>
+                ) : null}
                 {nestedChildren && !collapsed ? (
                   <div
                     className="ml-4 flex flex-col gap-0.5 border-l border-[var(--admin-border)] pl-2"
