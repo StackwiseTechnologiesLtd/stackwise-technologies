@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
+import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminMembersAccessMatrix } from "@/components/admin/members/AdminMembersAccessMatrix";
 import {
@@ -16,6 +17,9 @@ import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useMemo, useState } from "react";
 
 const PAGE_SIZE = 10;
+
+const MEMBER_ROW_ICON_BTN =
+  "inline-flex size-8 items-center justify-center rounded-md border border-[var(--admin-border)] text-muted transition-colors hover:bg-[var(--admin-nav-hover)] hover:text-foreground";
 
 type AccountOption = { id: string; label: string };
 
@@ -316,20 +320,24 @@ export function AdminMembersPanel() {
                         </td>
                         <td className="py-2.5 text-right">
                           {row.kind === "portal" ? (
-                            <span className="inline-flex gap-2">
+                            <span className="inline-flex justify-end gap-1.5">
                               <button
                                 type="button"
-                                className="text-xs text-accent underline"
+                                className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] hover:text-accent`}
+                                aria-label={`Edit access for ${row.email}`}
+                                title="Edit access"
                                 onClick={() => openEdit(row.member)}
                               >
-                                Edit access
+                                <AdminNavIcon name="edit" className="size-4" />
                               </button>
                               <button
                                 type="button"
-                                className="text-xs text-red-300 underline"
+                                className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--admin-danger)_40%,transparent)] hover:text-[var(--admin-danger)]`}
+                                aria-label={`Remove access for ${row.email}`}
+                                title="Remove access"
                                 onClick={() => setRevokeEmail(row.email)}
                               >
-                                Remove
+                                <AdminNavIcon name="trash" className="size-4" />
                               </button>
                             </span>
                           ) : (
