@@ -1,3 +1,10 @@
+import type { AdminPortalScopeGrant } from "@/lib/admin/scope-grants-repository";
+import {
+  PORTAL_SCOPE_CONTENT_CALENDAR,
+  PORTAL_SCOPE_INSTAGRAM,
+  scopeLabel,
+  type PortalScopeId,
+} from "@/lib/admin/portal-scopes";
 import type { ContentCalendarOperatorGrant } from "@/lib/content-calendar/grants-repository";
 import type { InstagramOperatorGrant } from "@/lib/instagram/grants-repository";
 import { parseAdminEmails } from "@/lib/otp/identity";
@@ -5,6 +12,8 @@ import { parseAdminEmails } from "@/lib/otp/identity";
 export type PortalMemberRow = {
   email: string;
   label: string | null;
+  scopes: PortalScopeId[];
+  instagramAccountId: string | null;
   instagram: {
     grantId: string;
     instagramAccountId: string | null;
@@ -18,18 +27,48 @@ export type MembersDirectory = {
   summary: string;
 };
 
-export function mergePortalGrants(
-  instagramGrants: InstagramOperatorGrant[],
-  calendarGrants: ContentCalendarOperatorGrant[],
-): PortalMemberRow[] {
+function inferScopesFromLegacy(
+  ig: InstagramOperatorGrant | undefined,
+  cal: ContentCalendarOperatorGrant | undefined,
+): PortalScopeId[] {
+  const scopes: PortalScopeId[] = [];
+  if (ig) scopes.push(PORTAL_SCOPE_INSTAGRAM);
+  if (cal) scopes.push(PORTAL_SCOPE_CONTENT_CALENDAR);
+  return scopes;
+}
+
+export function mergePortalMembers(input: {
+  scopeGrants: AdminPortalScopeGrant[];
+  instagramGrants: InstagramOperatorGrant[];
+  calendarGrants: ContentCalendarOperatorGrant[];
+}): PortalMemberRow[] {
   const byEmail = new Map<string, PortalMemberRow>();
 
-  for (const g of instagramGrants) {
-    const existing = byEmail.get(g.email);
-    const label = g.label ?? existing?.label ?? null;
+  for (const g of input.scopeGrants) {
     byEmail.set(g.email, {
       email: g.email,
-      label,
+      label: g.label,
+      scopes: g.scopes,
+      instagramAccountId: g.instagramAccountId,
+      instagram: null,
+      contentCalendar: null,
+    });
+  }
+
+  for (const g of input.instagramGrants) {
+    const existing = byEmail.get(g.email);
+    const scopes =
+      existing?.scopes.length
+        ? existing.scopes
+        : inferScopesFromLegacy(g, undefined);
+    if (!scopes.includes(PORTAL_SCOPE_INSTAGRAM)) {
+      scopes.push(PORTAL_SCOPE_INSTAGRAM);
+    }
+    byEmail.set(g.email, {
+      email: g.email,
+      label: g.label ?? existing?.label ?? null,
+      scopes,
+      instagramAccountId: g.instagramAccountId ?? existing?.instagramAccountId ?? null,
       instagram: {
         grantId: g.id,
         instagramAccountId: g.instagramAccountId,
@@ -38,12 +77,19 @@ export function mergePortalGrants(
     });
   }
 
-  for (const g of calendarGrants) {
+  for (const g of input.calendarGrants) {
     const existing = byEmail.get(g.email);
-    const label = g.label ?? existing?.label ?? null;
+    const scopes = existing?.scopes.length
+      ? [...existing.scopes]
+      : inferScopesFromLegacy(undefined, g);
+    if (!scopes.includes(PORTAL_SCOPE_CONTENT_CALENDAR)) {
+      scopes.push(PORTAL_SCOPE_CONTENT_CALENDAR);
+    }
     byEmail.set(g.email, {
       email: g.email,
-      label,
+      label: g.label ?? existing?.label ?? null,
+      scopes,
+      instagramAccountId: existing?.instagramAccountId ?? null,
       instagram: existing?.instagram ?? null,
       contentCalendar: { grantId: g.id },
     });
@@ -52,15 +98,17 @@ export function mergePortalGrants(
   return [...byEmail.values()].sort((a, b) => a.email.localeCompare(b.email));
 }
 
-export function buildMembersDirectory(
-  instagramGrants: InstagramOperatorGrant[],
-  calendarGrants: ContentCalendarOperatorGrant[],
-): MembersDirectory {
+export function buildMembersDirectory(input: {
+  scopeGrants: AdminPortalScopeGrant[];
+  instagramGrants: InstagramOperatorGrant[];
+  calendarGrants: ContentCalendarOperatorGrant[];
+}): MembersDirectory {
   const owners = parseAdminEmails().map((email) => ({ email }));
-  const portalMembers = mergePortalGrants(instagramGrants, calendarGrants);
-  const pending = 0;
-  const summary = `${owners.length + portalMembers.length} people in Stackwise admin${
-    pending ? ` · ${pending} pending` : ""
-  }`;
+  const portalMembers = mergePortalMembers(input);
+  const summary = `${owners.length + portalMembers.length} people in Stackwise admin`;
   return { owners, portalMembers, summary };
+}
+
+export function scopeChipLabels(scopes: PortalScopeId[]): string[] {
+  return scopes.map((id) => scopeLabel(id));
 }

@@ -1,4 +1,6 @@
 import { isAllowedPortalLogin } from "@/lib/admin/portal-access";
+import { PORTAL_SCOPE_INSTAGRAM } from "@/lib/admin/portal-scopes";
+import { getScopeGrantForEmail } from "@/lib/admin/scope-grants-repository";
 import { isAllowedAdminEmail, normalizeAdminEmail } from "@/lib/otp/identity";
 import { getInstagramGrantForEmail } from "@/lib/instagram/grants-repository";
 import { listAccounts } from "@/lib/instagram/repository";
@@ -28,12 +30,17 @@ export async function getInstagramAccessForEmail(
     };
   }
 
+  const scopeGrant = await getScopeGrantForEmail(normalized);
   const grant = await getInstagramGrantForEmail(normalized);
-  if (!grant) return null;
+  const hasInstagramScope = scopeGrant?.scopes.includes(PORTAL_SCOPE_INSTAGRAM);
+  if (!hasInstagramScope && !grant) return null;
+
+  const accountIdFilter =
+    scopeGrant?.instagramAccountId ?? grant?.instagramAccountId ?? null;
 
   let accountIds: string[];
-  if (grant.instagramAccountId) {
-    accountIds = [grant.instagramAccountId];
+  if (accountIdFilter) {
+    accountIds = [accountIdFilter];
   } else {
     const active = (await listAccounts()).filter((a) => a.status === "active");
     accountIds = active.map((a) => a.id);

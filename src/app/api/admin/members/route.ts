@@ -1,49 +1,62 @@
 import { NextResponse } from "next/server";
 import { buildMembersDirectory } from "@/lib/admin/members-directory";
 import { isOwnerApiError, requireOwnerAdminSession } from "@/lib/admin/owner-api-auth";
+import { syncLegacyGrantsFromScopes } from "@/lib/admin/portal-scope-sync";
+import { PORTAL_SCOPE_GROUPS, parsePortalScopeIds } from "@/lib/admin/portal-scopes";
+import {
+  deleteScopeGrant,
+  getScopeGrantForEmail,
+  listScopeGrants,
+  upsertScopeGrant,
+} from "@/lib/admin/scope-grants-repository";
 import {
   deleteContentCalendarGrant,
   getContentCalendarGrantForEmail,
   listContentCalendarGrants,
-  upsertContentCalendarGrant,
 } from "@/lib/content-calendar/grants-repository";
 import {
   deleteInstagramGrant,
   getInstagramGrantForEmail,
   listInstagramGrants,
-  upsertInstagramGrant,
 } from "@/lib/instagram/grants-repository";
 import { listAccounts } from "@/lib/instagram/repository";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const ctx = await requireOwnerAdminSession();
-  if (isOwnerApiError(ctx)) return ctx;
-
-  const [instagramGrants, calendarGrants, accounts] = await Promise.all([
+async function loadDirectoryPayload() {
+  const [scopeGrants, instagramGrants, calendarGrants, accounts] = await Promise.all([
+    listScopeGrants(),
     listInstagramGrants(),
     listContentCalendarGrants(),
     listAccounts(),
   ]);
-
-  const directory = buildMembersDirectory(instagramGrants, calendarGrants);
-  return NextResponse.json({
+  const directory = buildMembersDirectory({
+    scopeGrants,
+    instagramGrants,
+    calendarGrants,
+  });
+  return {
     ...directory,
+    scopeGroups: PORTAL_SCOPE_GROUPS,
     accounts: accounts.map((a) => ({
       id: a.id,
       label: a.username ? `@${a.username}` : a.igUserId,
     })),
-  });
+  };
+}
+
+export async function GET() {
+  const ctx = await requireOwnerAdminSession();
+  if (isOwnerApiError(ctx)) return ctx;
+  return NextResponse.json(await loadDirectoryPayload());
 }
 
 type SaveBody = {
   email?: string;
   label?: string | null;
-  instagramEnabled?: boolean;
+  scopes?: unknown;
   instagramAccountId?: string | null;
-  contentCalendarEnabled?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -56,11 +69,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
-  const instagramEnabled = Boolean(body.instagramEnabled);
-  const contentCalendarEnabled = Boolean(body.contentCalendarEnabled);
-  if (!instagramEnabled && !contentCalendarEnabled) {
+  const scopes = parsePortalScopeIds(body.scopes);
+  if (scopes.length === 0) {
     return NextResponse.json(
-      { error: "Enable at least one portal access" },
+      { error: "Select at least one area of access" },
       { status: 400 },
     );
   }
@@ -70,45 +82,31 @@ export async function POST(request: Request) {
     ? String(body.instagramAccountId).trim()
     : null;
 
-  if (instagramEnabled && instagramAccountId) {
+  if (instagramAccountId) {
     const accounts = await listAccounts();
     if (!accounts.some((a) => a.id === instagramAccountId)) {
       return NextResponse.json({ error: "Unknown Instagram account" }, { status: 400 });
     }
-  } else if (!instagramEnabled) {
-    instagramAccountId = null;
   }
 
-  if (instagramEnabled) {
-    await upsertInstagramGrant({
-      email: normalized,
-      label,
-      instagramAccountId,
-      createdBy: ctx.session.email,
-    });
-  } else {
-    const existing = await getInstagramGrantForEmail(normalized);
-    if (existing) await deleteInstagramGrant(existing.id);
-  }
+  await upsertScopeGrant({
+    email: normalized,
+    label,
+    scopes,
+    instagramAccountId,
+    createdBy: ctx.session.email,
+  });
+  await syncLegacyGrantsFromScopes({
+    email: normalized,
+    label,
+    scopes,
+    instagramAccountId,
+    createdBy: ctx.session.email,
+  });
 
-  if (contentCalendarEnabled) {
-    await upsertContentCalendarGrant({
-      email: normalized,
-      label,
-      createdBy: ctx.session.email,
-    });
-  } else {
-    const existing = await getContentCalendarGrantForEmail(normalized);
-    if (existing) await deleteContentCalendarGrant(existing.id);
-  }
-
-  const [instagramGrants, calendarGrants] = await Promise.all([
-    listInstagramGrants(),
-    listContentCalendarGrants(),
-  ]);
-  const directory = buildMembersDirectory(instagramGrants, calendarGrants);
-  const row = directory.portalMembers.find((m) => m.email === normalized);
-  return NextResponse.json({ member: row, directory });
+  const payload = await loadDirectoryPayload();
+  const row = payload.portalMembers.find((m) => m.email === normalized);
+  return NextResponse.json({ member: row, ...payload });
 }
 
 export async function DELETE(request: Request) {
@@ -122,14 +120,17 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "email required" }, { status: 400 });
   }
 
+  const scope = await getScopeGrantForEmail(normalized);
   const [ig, cal] = await Promise.all([
     getInstagramGrantForEmail(normalized),
     getContentCalendarGrantForEmail(normalized),
   ]);
+
+  if (scope) await deleteScopeGrant(normalized);
   if (ig) await deleteInstagramGrant(ig.id);
   if (cal) await deleteContentCalendarGrant(cal.id);
 
-  if (!ig && !cal) {
+  if (!scope && !ig && !cal) {
     return NextResponse.json({ error: "No portal grants for email" }, { status: 404 });
   }
 

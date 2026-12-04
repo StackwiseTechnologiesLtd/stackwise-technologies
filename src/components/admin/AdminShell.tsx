@@ -11,6 +11,12 @@ import {
   isNavActive,
   isNavChildActive,
 } from "@/lib/admin/nav-meta";
+import { isAdminNavHrefAllowed } from "@/lib/admin/nav-visibility";
+import {
+  portalPathAllowed,
+  type PortalAccess,
+} from "@/lib/admin/portal-access";
+import type { PortalScopeId } from "@/lib/admin/portal-scopes";
 import { SITE_NAME } from "@/lib/content";
 import { ADMIN_NAV_LINK } from "@/lib/ui/admin";
 import Link from "next/link";
@@ -60,14 +66,24 @@ function SidebarNav({
   pathname,
   collapsed,
   onNavigate,
+  portalAccess,
 }: {
   pathname: string;
   collapsed: boolean;
   onNavigate?: () => void;
+  portalAccess: PortalAccess | null;
 }) {
+  const restrictOperator = portalAccess?.kind === "operator";
+
   return (
     <nav className="flex flex-col gap-4 px-2 py-3" aria-label="Admin">
-      {adminNavSections.map((section) => (
+      {adminNavSections.map((section) => {
+        const visibleItems = section.items.filter((item) => {
+          if (!restrictOperator || !portalAccess) return true;
+          return isAdminNavHrefAllowed(item.href, portalAccess);
+        });
+        if (visibleItems.length === 0) return null;
+        return (
         <div key={section.id} className="flex flex-col gap-1">
           {!collapsed ? (
             <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
@@ -76,9 +92,15 @@ function SidebarNav({
           ) : (
             <p className="sr-only">{section.label}</p>
           )}
-          {section.items.map((item) => {
+          {visibleItems.map((item) => {
             const nestedChildren =
-              section.nestedUnder === item.href ? section.nestedChildren : null;
+              section.nestedUnder === item.href
+                ? section.nestedChildren?.filter((child) => {
+                    if (portalKind === "owner" || portalKind === null) return true;
+                    if (!access) return false;
+                    return isAdminNavHrefAllowed(child.href, access);
+                  })
+                : null;
             const active = isNavActive(pathname, item);
             return (
               <div key={item.href} className="flex flex-col gap-0.5">
@@ -135,7 +157,8 @@ function SidebarNav({
             );
           })}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }

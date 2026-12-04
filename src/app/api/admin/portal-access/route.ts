@@ -17,6 +17,7 @@ export async function GET() {
     kind: access.kind,
     defaultRedirect: access.defaultRedirect,
     allowedPathPrefixes: access.allowedPathPrefixes,
+    scopes: access.scopes,
     hasInstagram: access.hasInstagram,
     hasContentCalendar: access.hasContentCalendar,
   });

@@ -576,6 +576,20 @@ CREATE TABLE IF NOT EXISTS content_calendar_operator_grants (
 );
 `;
 
+const ADMIN_PORTAL_SCOPE_GRANTS_SQL = `
+CREATE TABLE IF NOT EXISTS admin_portal_scope_grants (
+  email VARCHAR(320) PRIMARY KEY,
+  label TEXT,
+  scopes JSONB NOT NULL DEFAULT '[]'::jsonb,
+  instagram_account_id UUID REFERENCES instagram_accounts(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by VARCHAR(320)
+);
+CREATE INDEX IF NOT EXISTS idx_admin_portal_scope_grants_updated
+  ON admin_portal_scope_grants (updated_at DESC);
+`;
+
 const INSTAGRAM_OPERATOR_GRANTS_SQL = `
 CREATE TABLE IF NOT EXISTS instagram_operator_grants (
   id UUID PRIMARY KEY,
@@ -787,5 +801,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(JOB_APPLICATIONS_SQL),
   ...splitStatements(CONTENT_CALENDAR_SQL),
   ...splitStatements(CONTENT_CALENDAR_OPERATOR_GRANTS_SQL),
+  ...splitStatements(ADMIN_PORTAL_SCOPE_GRANTS_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

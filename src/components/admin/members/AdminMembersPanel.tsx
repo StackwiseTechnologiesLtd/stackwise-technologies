@@ -3,11 +3,15 @@
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminMembersAccessMatrix } from "@/components/admin/members/AdminMembersAccessMatrix";
-import { StackwiseSelect } from "@/components/stackwise";
+import {
+  MemberAccessModal,
+  type MemberAccessFormState,
+} from "@/components/admin/members/MemberAccessModal";
 import { TablePagination } from "@/components/admin/TablePagination";
 import { useToast } from "@/components/ToastProvider";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
-import type { PortalMemberRow } from "@/lib/admin/members-directory";
+import { scopeChipLabels, type PortalMemberRow } from "@/lib/admin/members-directory";
+import type { PortalScopeGroup } from "@/lib/admin/portal-scopes";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useMemo, useState } from "react";
 
@@ -20,11 +24,18 @@ type DirectoryPayload = {
   portalMembers: PortalMemberRow[];
   summary: string;
   accounts: AccountOption[];
+  scopeGroups: PortalScopeGroup[];
 };
 
 type Filter = "all" | "owners" | "portal";
-
 type Tab = "members" | "access";
+
+const EMPTY_FORM: MemberAccessFormState = {
+  email: "",
+  label: "",
+  scopes: [],
+  instagramAccountId: "",
+};
 
 export function AdminMembersPanel() {
   const toast = useToast();
@@ -33,18 +44,11 @@ export function AdminMembersPanel() {
   const [search, setSearch] = useState("");
   const [directory, setDirectory] = useState<DirectoryPayload | null>(null);
   const [page, setPage] = useState(1);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [editEmail, setEditEmail] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"invite" | "edit">("invite");
+  const [form, setForm] = useState<MemberAccessFormState>(EMPTY_FORM);
   const [revokeEmail, setRevokeEmail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const [form, setForm] = useState({
-    email: "",
-    label: "",
-    instagramEnabled: true,
-    instagramAccountId: "",
-    contentCalendarEnabled: false,
-  });
 
   async function load() {
     const res = await fetch("/api/admin/members");
@@ -64,12 +68,14 @@ export function AdminMembersPanel() {
       kind: "owner" as const,
       email: o.email,
       label: null as string | null,
-      instagram: null as PortalMemberRow["instagram"],
-      contentCalendar: null as PortalMemberRow["contentCalendar"],
+      scopes: [] as PortalMemberRow["scopes"],
     }));
     const portal = directory.portalMembers.map((m) => ({
       kind: "portal" as const,
-      ...m,
+      email: m.email,
+      label: m.label,
+      scopes: m.scopes,
+      member: m,
     }));
     let list = [...owners, ...portal];
     if (filter === "owners") list = list.filter((r) => r.kind === "owner");
@@ -91,27 +97,21 @@ export function AdminMembersPanel() {
   }, [page, rows]);
 
   function openInvite() {
-    setEditEmail(null);
-    setForm({
-      email: "",
-      label: "",
-      instagramEnabled: true,
-      instagramAccountId: "",
-      contentCalendarEnabled: false,
-    });
-    setInviteOpen(true);
+    setModalMode("invite");
+    setForm(EMPTY_FORM);
+    setModalOpen(true);
   }
 
   function openEdit(member: PortalMemberRow) {
-    setEditEmail(member.email);
+    setModalMode("edit");
     setForm({
       email: member.email,
       label: member.label ?? "",
-      instagramEnabled: Boolean(member.instagram),
-      instagramAccountId: member.instagram?.instagramAccountId ?? "",
-      contentCalendarEnabled: Boolean(member.contentCalendar),
+      scopes: [...member.scopes],
+      instagramAccountId:
+        member.instagramAccountId ?? member.instagram?.instagramAccountId ?? "",
     });
-    setInviteOpen(true);
+    setModalOpen(true);
   }
 
   async function saveMember() {
@@ -123,15 +123,14 @@ export function AdminMembersPanel() {
         body: JSON.stringify({
           email: form.email,
           label: form.label || null,
-          instagramEnabled: form.instagramEnabled,
+          scopes: form.scopes,
           instagramAccountId: form.instagramAccountId || null,
-          contentCalendarEnabled: form.contentCalendarEnabled,
         }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Save failed");
-      toast.success(editEmail ? "Access updated" : "Member added");
-      setInviteOpen(false);
+      toast.success(modalMode === "edit" ? "Access updated" : "Member added");
+      setModalOpen(false);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save");
@@ -159,6 +158,7 @@ export function AdminMembersPanel() {
     }
   }
 
+  const scopeGroups = directory?.scopeGroups ?? [];
   const accounts = directory?.accounts ?? [];
 
   return (
@@ -166,7 +166,9 @@ export function AdminMembersPanel() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted">{directory?.summary ?? "Loading…"}</p>
         {tab === "members" ? (
-          <AdminActionButton onClick={openInvite}>+ Invite member</AdminActionButton>
+          <AdminActionButton variant="primary" onClick={openInvite}>
+            + Invite member
+          </AdminActionButton>
         ) : null}
       </div>
 
@@ -199,6 +201,20 @@ export function AdminMembersPanel() {
 
       {tab === "members" ? (
         <>
+          <MemberAccessModal
+            open={modalOpen}
+            mode={modalMode}
+            form={form}
+            scopeGroups={scopeGroups}
+            accounts={accounts}
+            busy={busy}
+            onChange={setForm}
+            onClose={() => {
+              if (!busy) setModalOpen(false);
+            }}
+            onSave={() => void saveMember()}
+          />
+
           <AdminConfirmDialog
             open={revokeEmail !== null}
             title={revokeEmail ? `Remove all portal access for ${revokeEmail}?` : ""}
@@ -211,86 +227,6 @@ export function AdminMembersPanel() {
             }}
             onConfirm={() => void confirmRevoke()}
           />
-
-          {inviteOpen ? (
-            <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)] p-5 sm:p-6">
-              <h2 className="text-base font-semibold">
-                {editEmail ? "Edit portal access" : "Invite member"}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                We whitelist the email — no invite email is sent. They use{" "}
-                <strong>/admin/login</strong> with that address and a one-time code.
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="text-sm sm:col-span-2">
-                  Work email
-                  <input
-                    className={`mt-1 ${ADMIN_INPUT}`}
-                    value={form.email}
-                    disabled={Boolean(editEmail)}
-                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                  />
-                </label>
-                <label className="text-sm sm:col-span-2">
-                  Label
-                  <input
-                    className={`mt-1 ${ADMIN_INPUT}`}
-                    value={form.label}
-                    onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-                    placeholder="Optional"
-                  />
-                </label>
-                <fieldset className="sm:col-span-2 space-y-2 rounded-lg border border-[var(--admin-border)] p-3">
-                  <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Portal access
-                  </legend>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.instagramEnabled}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, instagramEnabled: e.target.checked }))
-                      }
-                    />
-                    Instagram DM
-                  </label>
-                  {form.instagramEnabled ? (
-                    <StackwiseSelect
-                      aria-label="Instagram account scope"
-                      value={form.instagramAccountId}
-                      onChange={(v) => setForm((f) => ({ ...f, instagramAccountId: v }))}
-                      options={[
-                        { value: "", label: "All connected accounts" },
-                        ...accounts.map((a) => ({ value: a.id, label: a.label })),
-                      ]}
-                    />
-                  ) : null}
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.contentCalendarEnabled}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, contentCalendarEnabled: e.target.checked }))
-                      }
-                    />
-                    Content calendar
-                  </label>
-                </fieldset>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <AdminActionButton busy={busy} onClick={() => void saveMember()}>
-                  Save
-                </AdminActionButton>
-                <button
-                  type="button"
-                  className="text-sm text-muted underline"
-                  onClick={() => setInviteOpen(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </section>
-          ) : null}
 
           <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)] p-5 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -357,7 +293,7 @@ export function AdminMembersPanel() {
                             <p className="text-xs text-muted">{row.label}</p>
                           ) : null}
                         </td>
-                        <td className="py-2.5 pr-3 capitalize text-muted">
+                        <td className="py-2.5 pr-3 text-muted">
                           {row.kind === "owner" ? "Owner" : "Portal member"}
                         </td>
                         <td className="py-2.5 pr-3">
@@ -366,21 +302,16 @@ export function AdminMembersPanel() {
                               <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
                                 Full admin
                               </span>
-                            ) : null}
-                            {row.instagram ? (
-                              <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
-                                Instagram
-                                {row.instagram.instagramAccountId ? " (scoped)" : ""}
-                              </span>
-                            ) : null}
-                            {row.contentCalendar ? (
-                              <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
-                                Content calendar
-                              </span>
-                            ) : null}
-                            {row.kind === "portal" && !row.instagram && !row.contentCalendar ? (
-                              <span className="text-xs text-muted">—</span>
-                            ) : null}
+                            ) : (
+                              scopeChipLabels(row.scopes).map((label) => (
+                                <span
+                                  key={label}
+                                  className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs"
+                                >
+                                  {label}
+                                </span>
+                              ))
+                            )}
                           </div>
                         </td>
                         <td className="py-2.5 text-right">
@@ -389,16 +320,9 @@ export function AdminMembersPanel() {
                               <button
                                 type="button"
                                 className="text-xs text-accent underline"
-                                onClick={() =>
-                                  openEdit({
-                                    email: row.email,
-                                    label: row.label,
-                                    instagram: row.instagram,
-                                    contentCalendar: row.contentCalendar,
-                                  })
-                                }
+                                onClick={() => openEdit(row.member)}
                               >
-                                Edit
+                                Edit access
                               </button>
                               <button
                                 type="button"
