@@ -1,6 +1,7 @@
 import { DIGEST_PREFS_SCHEMA_STATEMENTS } from "@/lib/content-calendar/digest-prefs-schema";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { toIsoInstant } from "@/lib/content-calendar/dates";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 const MIGRATE_HINT =
@@ -52,8 +53,8 @@ type PrefsRow = {
   include_expired_recycle?: boolean;
   look_ahead_days: number;
   expired_lookback_days?: number;
-  last_sent_at: string | null;
-  updated_at: string;
+  last_sent_at: string | Date | null;
+  updated_at: string | Date;
 };
 
 function mapRow(row: PrefsRow): ContentCalendarDigestPrefs {
@@ -66,8 +67,8 @@ function mapRow(row: PrefsRow): ContentCalendarDigestPrefs {
     includeExpiredRecycle: row.include_expired_recycle ?? true,
     lookAheadDays: row.look_ahead_days,
     expiredLookbackDays: row.expired_lookback_days ?? 60,
-    lastSentAt: row.last_sent_at,
-    updatedAt: row.updated_at,
+    lastSentAt: row.last_sent_at ? toIsoInstant(row.last_sent_at) : null,
+    updatedAt: toIsoInstant(row.updated_at),
   };
 }
 

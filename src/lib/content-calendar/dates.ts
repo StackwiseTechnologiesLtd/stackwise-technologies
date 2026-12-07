@@ -1,8 +1,15 @@
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Calendar day (local) from a post `createdAt` / `updatedAt` ISO string. */
-export function isoDateFromInstant(iso: string): string {
-  return isoDateLocal(new Date(iso));
+/** Normalize DB `timestamptz` (string or `Date`) to ISO instant string. */
+export function toIsoInstant(value: string | Date): string {
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
+}
+
+/** Calendar day (local) from a post `createdAt` / `updatedAt` instant. */
+export function isoDateFromInstant(iso: string | Date): string {
+  const d = iso instanceof Date ? iso : new Date(iso);
+  return isoDateLocal(d);
 }
 
 export function isoDateLocal(d: Date): string {

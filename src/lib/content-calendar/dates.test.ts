@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  isoDateFromInstant,
   isoDateLocal,
   monthGridDays,
   rangeForDay,
   rangeForMonth,
   startOfWeek,
+  toIsoInstant,
 } from "./dates";
 
 describe("content calendar dates", () => {
@@ -27,6 +29,12 @@ describe("content calendar dates", () => {
     const grid = monthGridDays(cur);
     expect(range.from).toBe(isoDateLocal(grid[0]));
     expect(range.to).toBe(isoDateLocal(grid[grid.length - 1]));
+  });
+
+  it("normalizes Date timestamps from the driver", () => {
+    const d = new Date("2026-12-07T09:00:00.000Z");
+    expect(toIsoInstant(d)).toBe("2026-12-07T09:00:00.000Z");
+    expect(isoDateFromInstant(d)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("rangeForDay is a single local date", () => {

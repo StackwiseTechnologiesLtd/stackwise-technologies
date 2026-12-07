@@ -1,6 +1,6 @@
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
-import { isoDateLocal } from "@/lib/content-calendar/dates";
+import { isoDateLocal, toIsoInstant } from "@/lib/content-calendar/dates";
 import {
   buildR2Key,
   CONTENT_CALENDAR_LINK_TYPE,
@@ -35,8 +35,8 @@ type PostRow = {
   notes: string;
   accent: string;
   project_id: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | Date;
+  updated_at: string | Date;
 };
 
 type AssetRow = {
@@ -82,8 +82,8 @@ function mapPost(row: PostRow): ContentCalendarPost {
     notes: row.notes,
     accent: row.accent,
     projectId: row.project_id,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt: toIsoInstant(row.created_at),
+    updatedAt: toIsoInstant(row.updated_at),
   };
 }
 

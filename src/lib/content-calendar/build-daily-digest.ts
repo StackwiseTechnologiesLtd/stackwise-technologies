@@ -1,4 +1,4 @@
-import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
+import { addDays, isoDateFromInstant, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
 import { daysOverdue, isExpiredContentPost } from "@/lib/content-calendar/expired-posts";
 import type { ContentCalendarDigestPrefs } from "@/lib/content-calendar/digest-prefs-repository";
 import type { XContentTrendSignal } from "@/lib/content-calendar/x-trending-signals";
@@ -45,7 +45,7 @@ function channelAllowed(
 }
 
 function createdOnIso(post: ContentCalendarPost): string {
-  return post.createdAt.slice(0, 10);
+  return isoDateFromInstant(post.createdAt);
 }
 
 function scriptPreview(script: string, max = 400): string {
