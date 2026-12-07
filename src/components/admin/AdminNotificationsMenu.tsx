@@ -76,11 +76,6 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
 
   useEffect(() => {
     if (!open) return;
-    void load();
-  }, [open, load]);
-
-  useEffect(() => {
-    if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -110,7 +105,13 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen((v) => {
+            const next = !v;
+            if (next) void load();
+            return next;
+          });
+        }}
       >
         <AdminNavIcon name="bell" className="size-[18px]" />
         {badgeCount > 0 ? (

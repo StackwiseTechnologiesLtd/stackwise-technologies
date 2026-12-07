@@ -3,6 +3,8 @@ import { ContentCalendarDigestSettings } from "@/components/admin/content-calend
 import { ContentCalendarEmailPreview } from "@/components/admin/content-calendar/ContentCalendarEmailPreview";
 import Link from "next/link";
 
+import "@/components/admin/content-calendar/content-calendar.css";
+
 export default function AdminNotificationsPage() {
   return (
     <div>
