@@ -16,6 +16,15 @@ export type AdminNavItem = {
     | "withdraw"
     | "logs"
     | "pipeline"
+    | "crm"
+    | "inbox"
+    | "linkedin"
+    | "jobs"
+    | "instagram"
+    | "discover"
+    | "outreach"
+    | "connect"
+    | "settings"
     | "brand"
     | "portal"
     | "projects"
@@ -31,18 +40,22 @@ export type AdminNavChild = {
   description?: string;
 };
 
-/** Pipeline, outreach, and automation routes (sidebar sub-nav). */
-export const adminPipelineNavChildren: AdminNavChild[] = [
-  { href: "/admin/crm", label: "CRM pipeline", match: "prefix" },
-  { href: "/admin/growth/inbox", label: "Inbox", match: "prefix" },
-  { href: "/admin/growth/linkedin", label: "LinkedIn", match: "prefix" },
-  { href: "/admin/growth/jobs", label: "Jobs", match: "prefix" },
-  { href: "/admin/instagram", label: "Instagram DM", match: "prefix" },
-  { href: "/admin/growth/discover", label: "Web discover", match: "prefix" },
-  { href: "/admin/growth/outreach", label: "Email outreach", match: "prefix" },
-  { href: "/admin/growth/connect", label: "Connect", match: "prefix" },
-  { href: "/admin/growth/settings", label: "Settings", match: "prefix" },
+/** Pipeline, outreach, and automation (sidebar + growth sub-nav). */
+export const adminPipelineNavItems: AdminNavItem[] = [
+  { href: "/admin/crm", label: "CRM pipeline", icon: "crm", match: "prefix" },
+  { href: "/admin/growth/inbox", label: "Inbox", icon: "inbox", match: "prefix" },
+  { href: "/admin/growth/linkedin", label: "LinkedIn", icon: "linkedin", match: "prefix" },
+  { href: "/admin/growth/jobs", label: "Jobs", icon: "jobs", match: "prefix" },
+  { href: "/admin/instagram", label: "Instagram DM", icon: "instagram", match: "prefix" },
+  { href: "/admin/growth/discover", label: "Web discover", icon: "discover", match: "prefix" },
+  { href: "/admin/growth/outreach", label: "Email outreach", icon: "outreach", match: "prefix" },
+  { href: "/admin/growth/connect", label: "Connect", icon: "connect", match: "prefix" },
+  { href: "/admin/growth/settings", label: "Settings", icon: "settings", match: "prefix" },
 ];
+
+export const adminPipelineNavChildren: AdminNavChild[] = adminPipelineNavItems.map(
+  ({ href, label, match }) => ({ href, label, match }),
+);
 
 export type AdminNavSection = {
   id: string;
@@ -115,16 +128,7 @@ export const adminNavSections: AdminNavSection[] = [
   {
     id: "pipeline",
     label: "Pipeline",
-    items: [
-      {
-        href: "/admin/crm",
-        label: "Pipeline",
-        icon: "pipeline",
-        match: "prefix",
-      },
-    ],
-    nestedUnder: "/admin/crm",
-    nestedChildren: adminPipelineNavChildren,
+    items: adminPipelineNavItems,
   },
 ];
 
@@ -204,9 +208,6 @@ export function isRevenueSection(pathname: string): boolean {
 }
 
 export function isNavActive(pathname: string, item: AdminNavItem): boolean {
-  if (item.href === "/admin/crm") {
-    return isPipelineSection(pathname);
-  }
   if (item.href === "/admin" && item.match === "exact") {
     return pathname === "/admin";
   }

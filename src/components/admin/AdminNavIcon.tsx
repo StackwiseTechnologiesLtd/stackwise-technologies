@@ -101,6 +101,79 @@ export function AdminNavIcon({
           <path d="M18 5v14" />
         </IconSvg>
       );
+    case "crm":
+      return (
+        <IconSvg className={className}>
+          <rect width="5" height="18" x="3" y="3" rx="1" />
+          <rect width="5" height="12" x="9.5" y="3" rx="1" />
+          <rect width="5" height="15" x="16" y="3" rx="1" />
+          <circle cx="5.5" cy="9" r="1" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" />
+          <circle cx="18.5" cy="10" r="1" fill="currentColor" stroke="none" />
+        </IconSvg>
+      );
+    case "inbox":
+      return (
+        <IconSvg className={className}>
+          <path d="M22 12h-6l-2 3H10l-2-3H2" />
+          <path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+        </IconSvg>
+      );
+    case "linkedin":
+      return (
+        <IconSvg className={className}>
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M8 11v5" />
+          <path d="M8 8.5v.01" />
+          <path d="M12 16v-3a2 2 0 0 1 4 0v3" />
+        </IconSvg>
+      );
+    case "jobs":
+      return (
+        <IconSvg className={className}>
+          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <rect width="18" height="12" x="3" y="7" rx="2" />
+          <path d="M3 13h18" />
+        </IconSvg>
+      );
+    case "instagram":
+      return (
+        <IconSvg className={className}>
+          <rect width="18" height="18" x="3" y="3" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17" cy="7" r=".75" fill="currentColor" stroke="none" />
+        </IconSvg>
+      );
+    case "discover":
+      return (
+        <IconSvg className={className}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m16 8-2.2 5.2L8 15l5.2-2.2L16 8z" />
+        </IconSvg>
+      );
+    case "outreach":
+      return (
+        <IconSvg className={className}>
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </IconSvg>
+      );
+    case "connect":
+      return (
+        <IconSvg className={className}>
+          <path d="M8 12h8" />
+          <path d="M12 8v8" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="12" r="3" />
+        </IconSvg>
+      );
+    case "settings":
+      return (
+        <IconSvg className={className}>
+          <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </IconSvg>
+      );
     case "brand":
       return (
         <IconSvg className={className}>

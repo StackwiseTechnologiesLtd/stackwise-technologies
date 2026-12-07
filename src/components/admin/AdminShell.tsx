@@ -10,7 +10,6 @@ import {
   adminBreadcrumbArea,
   adminPageTitle,
   isNavActive,
-  isNavChildActive,
 } from "@/lib/admin/nav-meta";
 import { isAdminNavHrefAllowed } from "@/lib/admin/nav-visibility";
 import {
@@ -81,11 +80,7 @@ function SidebarNav({
       {adminNavSections.map((section) => {
         const visibleItems = section.items.filter((item) => {
           if (!restrictOperator || !portalAccess) return true;
-          if (isAdminNavHrefAllowed(item.href, portalAccess)) return true;
-          const nested =
-            section.nestedUnder === item.href ? section.nestedChildren : null;
-          if (!nested?.length) return false;
-          return nested.some((child) => isAdminNavHrefAllowed(child.href, portalAccess));
+          return isAdminNavHrefAllowed(item.href, portalAccess);
         });
         if (visibleItems.length === 0) return null;
         return (
@@ -98,74 +93,35 @@ function SidebarNav({
             <p className="sr-only">{section.label}</p>
           )}
           {visibleItems.map((item) => {
-            const nestedChildren =
-              section.nestedUnder === item.href
-                ? section.nestedChildren?.filter((child) => {
-                    if (!restrictOperator || !portalAccess) return true;
-                    return isAdminNavHrefAllowed(child.href, portalAccess);
-                  })
-                : null;
-            const parentAllowed =
-              !restrictOperator ||
-              !portalAccess ||
-              isAdminNavHrefAllowed(item.href, portalAccess);
             const active = isNavActive(pathname, item);
             return (
-              <div key={item.href} className="flex flex-col gap-0.5">
-                {parentAllowed ? (
-                <Link
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
-                  onClick={onNavigate}
-                  className={`${ADMIN_NAV_LINK} group/nav ${collapsed ? "justify-center px-2" : ""
-                    } ${active
-                      ? collapsed
-                        ? "bg-[var(--admin-nav-active)] font-medium text-foreground"
-                        : "border-l-2 border-[var(--admin-nav-active-border)] bg-[var(--admin-nav-active)] font-medium text-foreground"
-                      : collapsed
-                        ? "text-muted hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
-                        : "border-l-2 border-transparent text-muted hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
-                    }`}
+              <Link
+                key={item.href}
+                href={item.href}
+                title={collapsed ? item.label : undefined}
+                onClick={onNavigate}
+                className={`${ADMIN_NAV_LINK} group/nav ${collapsed ? "justify-center px-2" : ""
+                  } ${active
+                    ? collapsed
+                      ? "bg-[var(--admin-nav-active)] font-medium text-foreground"
+                      : "border-l-2 border-[var(--admin-nav-active-border)] bg-[var(--admin-nav-active)] font-medium text-foreground"
+                    : collapsed
+                      ? "text-muted hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
+                      : "border-l-2 border-transparent text-muted hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
+                  }`}
+              >
+                <span
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                    active
+                      ? "border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent"
+                      : "border border-transparent text-[var(--admin-muted)] group-hover/nav:text-foreground"
+                  }`}
                 >
-                  <span
-                    className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                      active
-                        ? "border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent"
-                        : "border border-transparent text-[var(--admin-muted)] group-hover/nav:text-foreground"
-                    }`}
-                  >
-                    <AdminNavIcon name={item.icon} />
-                  </span>
-                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                  {collapsed ? <span className="sr-only">{item.label}</span> : null}
-                </Link>
-                ) : collapsed ? (
-                  <span className="sr-only">{item.label}</span>
-                ) : null}
-                {nestedChildren && !collapsed ? (
-                  <div
-                    className="ml-4 flex flex-col gap-0.5 border-l border-[var(--admin-border)] pl-2"
-                    aria-label={section.label}
-                  >
-                    {nestedChildren.map((child) => {
-                      const childActive = isNavChildActive(pathname, child);
-                      return (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          onClick={onNavigate}
-                          className={`rounded-md px-2.5 py-1.5 text-[13px] ${childActive
-                            ? "bg-[var(--admin-nav-active)] font-medium text-foreground"
-                            : "text-muted hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
-                            }`}
-                        >
-                          {child.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
+                  <AdminNavIcon name={item.icon} />
+                </span>
+                {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                {collapsed ? <span className="sr-only">{item.label}</span> : null}
+              </Link>
             );
           })}
         </div>
