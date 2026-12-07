@@ -29,6 +29,7 @@ import {
   isoDateFromInstant,
   isoDateLocal,
   formatDayHeading,
+  parseIsoDay,
   rangeForDay,
   rangeForMonth,
   rangeForWeek,
@@ -44,6 +45,7 @@ import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useCallback, useMemo, useRef, useState, type DragEvent } from "react";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import "./content-calendar.css";
 import "@/components/calendar/stackwise-calendar.css";
@@ -77,8 +79,14 @@ function channelColor(channel: ContentCalendarPostDetail["channel"]): string {
   }
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function ContentCalendarPanel() {
   const toast = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const deepLinkPostRef = useRef<string | null>(null);
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const isPhone = useMediaQuery(PHONE_MEDIA);
   const isTablet = useMediaQuery(TABLET_MEDIA);
@@ -164,9 +172,62 @@ export function ContentCalendarPanel() {
     [range.from, range.to],
   );
 
+  const clearPostQueryParam = useCallback(() => {
+    if (!searchParams.get("post")) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("post");
+    const q = params.toString();
+    router.replace(q ? `/admin/content-calendar?${q}` : "/admin/content-calendar", {
+      scroll: false,
+    });
+    deepLinkPostRef.current = null;
+  }, [router, searchParams]);
+
+  const closeSheet = useCallback(() => {
+    setSheetOpen(false);
+    clearPostQueryParam();
+  }, [clearPostQueryParam]);
+
   useDeferredEffect(() => {
     void load();
   }, [load]);
+
+  useDeferredEffect(() => {
+    const raw = searchParams.get("post")?.trim() ?? "";
+    if (!raw) {
+      deepLinkPostRef.current = null;
+      return;
+    }
+    if (!UUID_RE.test(raw)) {
+      toast.error("Invalid post link");
+      clearPostQueryParam();
+      return;
+    }
+    if (deepLinkPostRef.current === raw && sheetOpen && editId === raw) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/admin/content-calendar/posts/${raw}`);
+        if (!res.ok) throw new Error("Not found");
+        const post = (await res.json()) as ContentCalendarPostDetail;
+        if (cancelled) return;
+        setCursor(startOfDay(parseIsoDay(post.scheduledOn)));
+        setDraftDate(post.scheduledOn);
+        setEditId(post.id);
+        setSheetOpen(true);
+        deepLinkPostRef.current = post.id;
+      } catch {
+        if (cancelled) return;
+        toast.error("Could not open that post");
+        clearPostQueryParam();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, clearPostQueryParam, toast, sheetOpen, editId]);
 
   useDeferredEffect(() => {
     const prevCursor =
@@ -205,6 +266,8 @@ export function ContentCalendarPanel() {
 
   function openEdit(id: string) {
     setEditId(id);
+    const post = postsById.get(id);
+    if (post) setDraftDate(post.scheduledOn);
     setSheetOpen(true);
   }
 
@@ -387,7 +450,7 @@ export function ContentCalendarPanel() {
           key={editId ?? `new-${draftDate}`}
           postId={editId}
           scheduledOn={draftDate}
-          onClose={() => setSheetOpen(false)}
+          onClose={closeSheet}
           onSaved={(createdId) => {
             if (createdId) setEditId(createdId);
             invalidateContentCalendarCache(range.from, range.to);
