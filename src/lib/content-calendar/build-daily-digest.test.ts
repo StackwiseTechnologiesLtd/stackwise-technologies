@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONTENT_CALENDAR_LINK_TYPE } from "@/lib/content-calendar/media-storage";
 import { buildContentDailyDigest, formatDigestForEmail } from "./build-daily-digest";
 import type { ContentCalendarDigestPrefs } from "./digest-prefs-repository";
 
@@ -36,6 +37,7 @@ describe("content daily digest", () => {
           projectId: null,
           createdAt: "2026-12-01T09:00:00.000Z",
           updatedAt: "2026-12-01T09:00:00.000Z",
+          assets: [],
         },
         {
           id: "2",
@@ -50,6 +52,7 @@ describe("content daily digest", () => {
           projectId: null,
           createdAt: "2026-12-07T09:00:00.000Z",
           updatedAt: "2026-12-07T09:00:00.000Z",
+          assets: [],
         },
       ],
     });
@@ -80,6 +83,7 @@ describe("content daily digest", () => {
           projectId: null,
           createdAt: "2026-11-20T09:00:00.000Z",
           updatedAt: "2026-11-20T09:00:00.000Z",
+          assets: [],
         },
       ],
     });
@@ -87,5 +91,59 @@ describe("content daily digest", () => {
     const mail = formatDigestForEmail(payload);
     expect(mail.subject).toContain("recycle");
     expect(mail.bodyText).toContain("Still good copy");
+  });
+
+  it("embeds image previews and reference links in HTML", () => {
+    const imageUrl = "https://images.unsplash.com/photo-test.jpg";
+    const payload = buildContentDailyDigest({
+      today: new Date("2026-12-07T12:00:00"),
+      baseUrl: "https://example.com",
+      prefs: basePrefs,
+      trendingX: [],
+      posts: [
+        {
+          id: "img",
+          title: "Visual post",
+          scheduledOn: "2026-12-07",
+          scheduledTime: null,
+          channel: "instagram",
+          status: "scheduled",
+          script: "Caption",
+          notes: "",
+          accent: "#e85d8a",
+          projectId: null,
+          createdAt: "2026-12-01T09:00:00.000Z",
+          updatedAt: "2026-12-01T09:00:00.000Z",
+          assets: [
+            {
+              id: "a1",
+              postId: "img",
+              contentType: CONTENT_CALENDAR_LINK_TYPE,
+              filename: imageUrl,
+              byteSize: 0,
+              sortOrder: 0,
+              hasR2: false,
+              hasDevBlob: false,
+              createdAt: "2026-12-01T00:00:00.000Z",
+            },
+            {
+              id: "a2",
+              postId: "img",
+              contentType: CONTENT_CALENDAR_LINK_TYPE,
+              filename: "https://notion.so/page",
+              byteSize: 0,
+              sortOrder: 1,
+              hasR2: false,
+              hasDevBlob: false,
+              createdAt: "2026-12-01T00:00:00.000Z",
+            },
+          ],
+        },
+      ],
+    });
+    const mail = formatDigestForEmail(payload);
+    expect(mail.bodyHtml).toContain(imageUrl);
+    expect(mail.bodyHtml).toContain("notion.so");
+    expect(mail.bodyText).toContain(imageUrl);
   });
 });

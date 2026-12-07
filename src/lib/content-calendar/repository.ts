@@ -153,7 +153,7 @@ export async function listContentCalendarPosts(options: {
 export async function listContentCalendarPostsForDigest(options: {
   from: string;
   to: string;
-}): Promise<ContentCalendarPost[]> {
+}): Promise<ContentCalendarPostDetail[]> {
   await ready();
   const sql = getSql();
   const postRows = asRows<PostRow>(
@@ -173,7 +173,30 @@ export async function listContentCalendarPostsForDigest(options: {
       ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
     `,
   );
-  return postRows.map(mapPost);
+  if (postRows.length === 0) return [];
+
+  const ids = postRows.map((p) => p.id);
+  const assetRows = asRows<AssetRow>(
+    await sql`
+      SELECT
+        id, post_id, r2_key, content_type, filename, byte_size, sort_order, created_at,
+        NULL::bytea AS dev_data
+      FROM content_calendar_assets
+      WHERE post_id = ANY(${ids}::uuid[])
+      ORDER BY sort_order ASC, created_at ASC
+    `,
+  );
+  const byPost = new Map<string, ContentCalendarAsset[]>();
+  for (const row of assetRows) {
+    const list = byPost.get(row.post_id) ?? [];
+    list.push(mapAsset(row));
+    byPost.set(row.post_id, list);
+  }
+
+  return postRows.map((row) => ({
+    ...mapPost(row),
+    assets: byPost.get(row.id) ?? [],
+  }));
 }
 
 export async function getContentCalendarPost(id: string): Promise<ContentCalendarPostDetail | null> {

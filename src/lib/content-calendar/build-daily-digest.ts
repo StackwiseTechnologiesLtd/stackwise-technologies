@@ -4,8 +4,12 @@ import type { ContentCalendarDigestPrefs } from "@/lib/content-calendar/digest-p
 import type { XContentTrendSignal } from "@/lib/content-calendar/x-trending-signals";
 import { buildDigestEmailParts } from "@/lib/content-calendar/digest-email-layout";
 import {
+  buildDigestPostMedia,
+  type DigestReferenceLink,
+} from "@/lib/content-calendar/digest-post-media";
+import {
   type ContentCalendarChannel,
-  type ContentCalendarPost,
+  type ContentCalendarPostDetail,
 } from "@/lib/content-calendar/types";
 
 export type DigestPostLine = {
@@ -18,6 +22,10 @@ export type DigestPostLine = {
   notes: string;
   kind: "due_today" | "work_today" | "upcoming" | "expired_recycle";
   daysOverdue?: number;
+  thumbnailUrl: string | null;
+  imageUrls: string[];
+  references: DigestReferenceLink[];
+  postUrl: string;
 };
 
 export type ContentDailyDigestPayload = {
@@ -44,7 +52,7 @@ function channelAllowed(
   return true;
 }
 
-function createdOnIso(post: ContentCalendarPost): string {
+function createdOnIso(post: Pick<ContentCalendarPostDetail, "createdAt">): string {
   return isoDateFromInstant(post.createdAt);
 }
 
@@ -56,7 +64,7 @@ function scriptPreview(script: string, max = 400): string {
 
 export function buildContentDailyDigest(options: {
   today?: Date;
-  posts: ContentCalendarPost[];
+  posts: ContentCalendarPostDetail[];
   prefs: ContentCalendarDigestPrefs;
   trendingX: XContentTrendSignal[];
   baseUrl: string;
@@ -73,7 +81,10 @@ export function buildContentDailyDigest(options: {
   const upcoming: DigestPostLine[] = [];
   const expiredRecycle: DigestPostLine[] = [];
 
+  const base = options.baseUrl.replace(/\/$/, "");
+
   for (const post of filtered) {
+    const media = buildDigestPostMedia(post.id, post.assets, base);
     const line: DigestPostLine = {
       id: post.id,
       title: post.title,
@@ -83,6 +94,10 @@ export function buildContentDailyDigest(options: {
       script: scriptPreview(post.script),
       notes: post.notes.trim(),
       kind: "upcoming",
+      thumbnailUrl: media.thumbnailUrl,
+      imageUrls: media.imageUrls,
+      references: media.references,
+      postUrl: media.postUrl,
     };
 
     if (
@@ -123,7 +138,6 @@ export function buildContentDailyDigest(options: {
   upcoming.sort(sortLines);
   expiredRecycle.sort((a, b) => (b.daysOverdue ?? 0) - (a.daysOverdue ?? 0));
 
-  const base = options.baseUrl.replace(/\/$/, "");
   const displayDate = today.toLocaleDateString(undefined, {
     weekday: "long",
     month: "long",

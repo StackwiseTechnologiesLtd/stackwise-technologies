@@ -64,8 +64,18 @@ export async function buildDigestPreviewForEmail(email: string) {
       settingsUrl: payload.settingsUrl,
       displayDate: payload.displayDate,
       quickItems: [
-        ...payload.dueToday.slice(0, 3).map((p) => ({ ...p, kind: "due" as const })),
-        ...payload.expiredRecycle.slice(0, 2).map((p) => ({ ...p, kind: "expired" as const })),
+        ...payload.dueToday.slice(0, 3).map((p) => ({
+          kind: "due" as const,
+          title: p.title,
+          scheduledOn: p.scheduledOn,
+          thumbnailUrl: p.thumbnailUrl,
+        })),
+        ...payload.expiredRecycle.slice(0, 2).map((p) => ({
+          kind: "expired" as const,
+          title: p.title,
+          scheduledOn: p.scheduledOn,
+          thumbnailUrl: p.thumbnailUrl,
+        })),
       ],
     };
   });

@@ -21,8 +21,8 @@ type DigestPreview = {
   quickItems: Array<{
     kind: "due" | "expired";
     title: string;
-    channel: string;
     scheduledOn: string;
+    thumbnailUrl?: string | null;
   }>;
   error?: string;
 };
@@ -166,13 +166,23 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
                     {preview.quickItems.map((item) => (
                       <li
                         key={`${item.kind}-${item.title}`}
-                        className="rounded-md border border-[var(--admin-border)] px-2 py-1.5 text-[11px]"
+                        className="flex gap-2 rounded-md border border-[var(--admin-border)] px-2 py-1.5 text-[11px]"
                       >
-                        <span className="font-medium text-foreground">{item.title}</span>
-                        <span className="mt-0.5 block text-muted">
-                          {item.kind === "expired" ? "Missed · " : "Due · "}
-                          {item.scheduledOn}
-                        </span>
+                        {item.thumbnailUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.thumbnailUrl}
+                            alt=""
+                            className="h-10 w-10 shrink-0 rounded-md border border-[var(--admin-border)] object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <span className="font-medium text-foreground">{item.title}</span>
+                          <span className="mt-0.5 block text-muted">
+                            {item.kind === "expired" ? "Missed · " : "Due · "}
+                            {item.scheduledOn}
+                          </span>
+                        </div>
                       </li>
                     ))}
                   </ul>

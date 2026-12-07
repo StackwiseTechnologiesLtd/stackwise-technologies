@@ -88,6 +88,49 @@ function channelBadge(channel: ContentCalendarChannel): string {
   return `<span style="display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;color:#fff;background:${bg};border-radius:4px;padding:2px 6px;margin-right:6px;vertical-align:middle;">${escapeHtml(label)}</span>`;
 }
 
+const REF_CHIP_LABEL: Record<DigestPostLine["references"][number]["kind"], string> = {
+  link: "Web",
+  pdf: "PDF",
+  video: "Video",
+  audio: "Audio",
+  file: "File",
+};
+
+function referenceLinksHtml(line: DigestPostLine): string {
+  if (line.references.length === 0) return "";
+  const chips = line.references
+    .map((ref) => {
+      const tag = REF_CHIP_LABEL[ref.kind];
+      return `<a href="${escapeHtml(ref.href)}" style="display:inline-block;font-size:11px;line-height:1.3;color:#334155;text-decoration:none;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:5px 9px;margin:6px 6px 0 0;"><span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;margin-right:5px;">${escapeHtml(tag)}</span>${escapeHtml(ref.label)}</a>`;
+    })
+    .join("");
+  return `<div style="margin-top:8px;line-height:1.4;">${chips}</div>`;
+}
+
+function postImagesHtml(line: DigestPostLine): string {
+  const urls =
+    line.imageUrls.length > 0 ? line.imageUrls : line.thumbnailUrl ? [line.thumbnailUrl] : [];
+  if (urls.length === 0) return "";
+
+  if (urls.length === 1) {
+    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr>
+      <td style="padding:0;">
+        <img src="${escapeHtml(urls[0]!)}" alt="" width="156" style="display:block;width:156px;max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;" />
+      </td>
+    </tr></table>`;
+  }
+
+  const cells = urls
+    .map(
+      (url) =>
+        `<td style="padding:0 6px 0 0;vertical-align:top;width:${Math.floor(100 / urls.length)}%;">
+          <img src="${escapeHtml(url)}" alt="" width="108" style="display:block;width:100%;max-width:108px;height:auto;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;" />
+        </td>`,
+    )
+    .join("");
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr>${cells}</tr></table>`;
+}
+
 function postCard(line: DigestPostLine, showScript: boolean): string {
   const time = line.scheduledTime ? ` · ${escapeHtml(line.scheduledTime)}` : "";
   const overdue =
@@ -113,13 +156,40 @@ function postCard(line: DigestPostLine, showScript: boolean): string {
       ? `<p style="margin:6px 0 0;font-size:12px;color:#64748b;">${escapeHtml(line.notes.split("\n")[0] ?? "")}</p>`
       : "";
 
+  const sideBySideThumb = line.thumbnailUrl && line.imageUrls.length === 1;
+  const images = sideBySideThumb ? "" : postImagesHtml(line);
+  const refs = referenceLinksHtml(line);
+  const openInCalendar = `<p style="margin:8px 0 0;font-size:11px;"><a href="${escapeHtml(line.postUrl)}" style="color:#541111;text-decoration:underline;">Open in calendar</a></p>`;
+
+  const bodyInner = `
+        <div style="font-size:14px;font-weight:600;color:#0f172a;line-height:1.4;">${channelBadge(line.channel)}${escapeHtml(line.title)}</div>
+        <p style="margin:6px 0 0;font-size:12px;color:#64748b;">${escapeHtml(line.scheduledOn)}${time}${overdue}</p>
+        ${images}
+        ${refs}
+        ${scriptBlock}
+        ${notesLine}
+        ${openInCalendar}`;
+
+  const thumb = line.thumbnailUrl;
+  if (sideBySideThumb && thumb) {
+    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;">
+    <tr>
+      <td style="padding:12px 14px;background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${border};border-radius:8px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+          <td width="132" valign="top" style="padding:0 14px 0 0;">
+            <img src="${escapeHtml(thumb)}" alt="" width="120" style="display:block;width:120px;max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(15,23,42,0.08);" />
+          </td>
+          <td valign="top" style="padding:0;">${bodyInner}</td>
+        </tr></table>
+      </td>
+    </tr>
+  </table>`;
+  }
+
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;">
     <tr>
       <td style="padding:12px 14px;background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${border};border-radius:8px;">
-        <div style="font-size:14px;font-weight:600;color:#0f172a;line-height:1.4;">${channelBadge(line.channel)}${escapeHtml(line.title)}</div>
-        <p style="margin:6px 0 0;font-size:12px;color:#64748b;">${escapeHtml(line.scheduledOn)}${time}${overdue}</p>
-        ${scriptBlock}
-        ${notesLine}
+        ${bodyInner}
       </td>
     </tr>
   </table>`;
@@ -150,6 +220,12 @@ export function buildDigestEmailParts(payload: ContentDailyDigestPayload): Diges
       const ch = contentCalendarChannelLabels[line.channel];
       const time = line.scheduledTime ? ` ${line.scheduledTime}` : "";
       sections.push(`• [${ch}] ${line.title} — ${line.scheduledOn}${time}`);
+      for (const img of line.imageUrls) {
+        sections.push(`  Image: ${img}`);
+      }
+      for (const ref of line.references) {
+        sections.push(`  ↳ ${ref.label}: ${ref.href}`);
+      }
       if (showScript && line.script) sections.push(line.script);
     }
   };
