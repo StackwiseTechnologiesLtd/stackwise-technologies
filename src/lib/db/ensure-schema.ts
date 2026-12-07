@@ -1,6 +1,7 @@
 import { MIGRATION_SQL_FILE_COUNT } from "@/lib/db/migration-file-count";
 import { MIGRATION_STATEMENTS } from "@/lib/db/migration-statements";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { withDbRetry } from "@/lib/db/retry";
 
 let schemaReady = false;
 let schemaPromise: Promise<void> | null = null;
@@ -20,7 +21,7 @@ export async function ensureSchema(): Promise<void> {
   }
   if (schemaPromise) return schemaPromise;
 
-  schemaPromise = (async () => {
+  schemaPromise = withDbRetry("ensure-schema", async () => {
     const sql = getSql();
     try {
       const rows = asRows<{ n: number }>(
@@ -38,7 +39,10 @@ export async function ensureSchema(): Promise<void> {
       await sql.query(statement);
     }
     schemaReady = true;
-  })();
+  }).catch((error: unknown) => {
+    schemaPromise = null;
+    throw error;
+  });
 
   return schemaPromise;
 }

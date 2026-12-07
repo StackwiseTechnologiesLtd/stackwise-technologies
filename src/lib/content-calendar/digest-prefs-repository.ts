@@ -1,6 +1,8 @@
 import { DIGEST_PREFS_SCHEMA_STATEMENTS } from "@/lib/content-calendar/digest-prefs-schema";
 import { ensureSchema } from "@/lib/db/ensure-schema";
+import { dbErrorHttpStatus, formatDbUserError } from "@/lib/db/errors";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { withDbRetry } from "@/lib/db/retry";
 import { toIsoInstant } from "@/lib/content-calendar/dates";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
@@ -18,16 +20,22 @@ export function digestPrefsSetupError(error: unknown): string {
   if (isMissingRelationError(error)) {
     return `Notification settings table is missing. ${MIGRATE_HINT}`;
   }
-  return error instanceof Error ? error.message : "Database error";
+  return formatDbUserError(error);
+}
+
+export function digestPrefsHttpStatus(error: unknown): number {
+  return dbErrorHttpStatus(digestPrefsSetupError(error));
 }
 
 async function ensureDigestPrefsTable(): Promise<void> {
   if (digestPrefsTableReady || !isDatabaseConfigured()) return;
-  await ensureSchema();
-  const sql = getSql();
-  for (const statement of DIGEST_PREFS_SCHEMA_STATEMENTS) {
-    await sql.query(statement);
-  }
+  await withDbRetry("content-calendar-digest-prefs-schema", async () => {
+    await ensureSchema();
+    const sql = getSql();
+    for (const statement of DIGEST_PREFS_SCHEMA_STATEMENTS) {
+      await sql.query(statement);
+    }
+  });
   digestPrefsTableReady = true;
 }
 

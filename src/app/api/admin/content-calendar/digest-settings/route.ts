@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  digestPrefsHttpStatus,
   digestPrefsSetupError,
   ensureDigestPrefsForEmail,
   updateDigestPrefsForEmail,
@@ -18,8 +19,7 @@ export async function GET() {
     return NextResponse.json({ prefs });
   } catch (error) {
     const message = digestPrefsSetupError(error);
-    const status = message.includes("db:migrate") ? 503 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status: digestPrefsHttpStatus(error) });
   }
 }
 
@@ -49,7 +49,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ prefs });
   } catch (error) {
     const message = digestPrefsSetupError(error);
-    const status = message.includes("db:migrate") ? 503 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status: digestPrefsHttpStatus(error) });
   }
 }

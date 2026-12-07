@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { buildDigestPreviewForEmail } from "@/lib/content-calendar/digest-preview-service";
-import { digestPrefsSetupError } from "@/lib/content-calendar/digest-prefs-repository";
+import {
+  digestPrefsHttpStatus,
+  digestPrefsSetupError,
+} from "@/lib/content-calendar/digest-prefs-repository";
 import {
   isContentCalendarApiError,
   requireContentCalendarApiAccess,
@@ -26,7 +29,6 @@ export async function GET() {
     });
   } catch (error) {
     const message = digestPrefsSetupError(error);
-    const status = message.includes("db:migrate") ? 503 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status: digestPrefsHttpStatus(error) });
   }
 }

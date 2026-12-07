@@ -8,6 +8,7 @@ import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates"
 import { expiredLookbackStart } from "@/lib/content-calendar/expired-posts";
 import { listContentCalendarPostsForDigest } from "@/lib/content-calendar/repository";
 import { listRecentXHarvestSignals } from "@/lib/content-calendar/x-trending-signals";
+import { withDbRetry } from "@/lib/db/retry";
 import { renderEmailTemplate } from "@/lib/emails/renderTemplate";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
@@ -15,55 +16,57 @@ export async function buildDigestPreviewForEmail(email: string) {
   const normalized = normalizeAdminEmail(email);
   if (!normalized) throw new Error("Invalid email");
 
-  const prefs = await ensureDigestPrefsForEmail(normalized);
-  const today = startOfDay(new Date());
-  const todayIso = isoDateLocal(today);
-  const fromIso = expiredLookbackStart(today, prefs.expiredLookbackDays);
-  const toIso = isoDateLocal(addDays(today, prefs.lookAheadDays));
+  return withDbRetry("content-digest-preview", async () => {
+    const prefs = await ensureDigestPrefsForEmail(normalized);
+    const today = startOfDay(new Date());
+    const todayIso = isoDateLocal(today);
+    const fromIso = expiredLookbackStart(today, prefs.expiredLookbackDays);
+    const toIso = isoDateLocal(addDays(today, prefs.lookAheadDays));
 
-  const posts = await listContentCalendarPostsForDigest({ from: fromIso, to: toIso });
-  const trendingX = await listRecentXHarvestSignals({ limit: 8, sinceHours: 96 });
-  const baseUrl = publicSiteBase();
+    const posts = await listContentCalendarPostsForDigest({ from: fromIso, to: toIso });
+    const trendingX = await listRecentXHarvestSignals({ limit: 8, sinceHours: 96 });
+    const baseUrl = publicSiteBase();
 
-  const payload = buildContentDailyDigest({
-    today,
-    posts,
-    prefs,
-    trendingX,
-    baseUrl,
+    const payload = buildContentDailyDigest({
+      today,
+      posts,
+      prefs,
+      trendingX,
+      baseUrl,
+    });
+    const formatted = formatDigestForEmail(payload);
+
+    const templateMeta = {
+      digestSubject: formatted.subject,
+      preheader: formatted.preheader,
+      bodyHtml: formatted.bodyHtml,
+      bodyText: formatted.bodyText,
+      calendarUrl: payload.calendarUrl,
+      settingsUrl: payload.settingsUrl,
+    };
+    const { htmlBody: fullHtml } = renderEmailTemplate(
+      "content-daily-digest",
+      "0.0.1",
+      templateMeta,
+    );
+
+    return {
+      payload,
+      prefs,
+      subject: formatted.subject,
+      preheader: formatted.preheader,
+      text: formatted.bodyText,
+      stats: formatted.stats,
+      innerHtml: formatted.bodyHtml,
+      emailMetadata: templateMeta,
+      html: fullHtml,
+      calendarUrl: payload.calendarUrl,
+      settingsUrl: payload.settingsUrl,
+      displayDate: payload.displayDate,
+      quickItems: [
+        ...payload.dueToday.slice(0, 3).map((p) => ({ ...p, kind: "due" as const })),
+        ...payload.expiredRecycle.slice(0, 2).map((p) => ({ ...p, kind: "expired" as const })),
+      ],
+    };
   });
-  const formatted = formatDigestForEmail(payload);
-
-  const templateMeta = {
-    digestSubject: formatted.subject,
-    preheader: formatted.preheader,
-    bodyHtml: formatted.bodyHtml,
-    bodyText: formatted.bodyText,
-    calendarUrl: payload.calendarUrl,
-    settingsUrl: payload.settingsUrl,
-  };
-  const { htmlBody: fullHtml } = renderEmailTemplate(
-    "content-daily-digest",
-    "0.0.1",
-    templateMeta,
-  );
-
-  return {
-    payload,
-    prefs,
-    subject: formatted.subject,
-    preheader: formatted.preheader,
-    text: formatted.bodyText,
-    stats: formatted.stats,
-    innerHtml: formatted.bodyHtml,
-    emailMetadata: templateMeta,
-    html: fullHtml,
-    calendarUrl: payload.calendarUrl,
-    settingsUrl: payload.settingsUrl,
-    displayDate: payload.displayDate,
-    quickItems: [
-      ...payload.dueToday.slice(0, 3).map((p) => ({ kind: "due" as const, ...p })),
-      ...payload.expiredRecycle.slice(0, 2).map((p) => ({ kind: "expired" as const, ...p })),
-    ],
-  };
 }
