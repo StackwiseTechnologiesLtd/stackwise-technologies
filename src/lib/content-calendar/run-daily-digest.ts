@@ -1,0 +1,116 @@
+import { agencyAlertRecipients, publicSiteBase } from "@/lib/admin/agency-alert-config";
+import {
+  buildContentDailyDigest,
+  formatDigestForEmail,
+} from "@/lib/content-calendar/build-daily-digest";
+import {
+  ensureDigestPrefsForEmail,
+  listDigestRecipients,
+  markDigestSent,
+  type ContentCalendarDigestPrefs,
+} from "@/lib/content-calendar/digest-prefs-repository";
+import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
+import { listContentCalendarPostsForDigest } from "@/lib/content-calendar/repository";
+import { listRecentXHarvestSignals } from "@/lib/content-calendar/x-trending-signals";
+import { sendEmail } from "@/lib/emails/sendEmail";
+import { normalizeAdminEmail } from "@/lib/otp/identity";
+
+export type ContentDailyDigestResult =
+  | { ok: true; sent: number; skipped: number; recipients: string[] }
+  | { ok: false; error: string };
+
+function alreadySentToday(prefs: ContentCalendarDigestPrefs, todayIso: string): boolean {
+  if (!prefs.lastSentAt) return false;
+  return prefs.lastSentAt.slice(0, 10) === todayIso;
+}
+
+async function resolveRecipients(todayIso: string): Promise<ContentCalendarDigestPrefs[]> {
+  const fromDb = await listDigestRecipients();
+  if (fromDb.length > 0) {
+    return fromDb.filter((p) => !alreadySentToday(p, todayIso));
+  }
+
+  const fallbackEmails = agencyAlertRecipients();
+  const out: ContentCalendarDigestPrefs[] = [];
+  for (const raw of fallbackEmails) {
+    const email = normalizeAdminEmail(raw);
+    if (!email) continue;
+    const prefs = await ensureDigestPrefsForEmail(email);
+    if (!prefs.dailyDigestEnabled) continue;
+    if (alreadySentToday(prefs, todayIso)) continue;
+    out.push(prefs);
+  }
+  return out;
+}
+
+export async function runContentDailyDigest(options?: {
+  force?: boolean;
+}): Promise<ContentDailyDigestResult> {
+  const today = startOfDay(new Date());
+  const todayIso = isoDateLocal(today);
+  let recipients = await resolveRecipients(todayIso);
+
+  if (options?.force) {
+    const all = await listDigestRecipients();
+    recipients = all.length > 0 ? all : recipients;
+    if (recipients.length === 0) {
+      for (const raw of agencyAlertRecipients()) {
+        const email = normalizeAdminEmail(raw);
+        if (!email) continue;
+        recipients.push(await ensureDigestPrefsForEmail(email));
+      }
+    }
+  }
+
+  if (recipients.length === 0) {
+    return { ok: true, sent: 0, skipped: 0, recipients: [] };
+  }
+
+  const maxLookAhead = Math.max(...recipients.map((r) => r.lookAheadDays), 7);
+  const fromIso = todayIso;
+  const toIso = isoDateLocal(addDays(today, maxLookAhead));
+  const posts = await listContentCalendarPostsForDigest({ from: fromIso, to: toIso });
+  const trendingX = await listRecentXHarvestSignals({ limit: 8, sinceHours: 96 });
+  const baseUrl = publicSiteBase();
+
+  let sent = 0;
+  let skipped = 0;
+
+  for (const prefs of recipients) {
+    if (!options?.force && alreadySentToday(prefs, todayIso)) {
+      skipped += 1;
+      continue;
+    }
+
+    const payload = buildContentDailyDigest({
+      today,
+      posts,
+      prefs,
+      trendingX,
+      baseUrl,
+    });
+    const formatted = formatDigestForEmail(payload);
+
+    await sendEmail({
+      to: prefs.email,
+      template: "content-daily-digest",
+      version: "0.0.1",
+      metadata: {
+        digestSubject: formatted.subject,
+        bodyText: formatted.bodyText,
+        bodyHtml: formatted.bodyHtml,
+        calendarUrl: payload.calendarUrl,
+        settingsUrl: payload.settingsUrl,
+      },
+    });
+    await markDigestSent(prefs.email);
+    sent += 1;
+  }
+
+  return {
+    ok: true,
+    sent,
+    skipped,
+    recipients: recipients.map((r) => r.email),
+  };
+}

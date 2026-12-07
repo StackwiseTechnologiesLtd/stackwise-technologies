@@ -149,6 +149,32 @@ export async function listContentCalendarPosts(options: {
   }));
 }
 
+export async function listContentCalendarPostsForDigest(options: {
+  from: string;
+  to: string;
+}): Promise<ContentCalendarPost[]> {
+  await ready();
+  const sql = getSql();
+  const postRows = asRows<PostRow>(
+    await sql`
+      SELECT
+        id, title, scheduled_on, scheduled_time, channel, status,
+        script, notes, accent, project_id, created_at, updated_at
+      FROM content_calendar_posts
+      WHERE (
+          scheduled_on >= ${options.from}::date
+          AND scheduled_on <= ${options.to}::date
+        )
+        OR (
+          created_at::date >= ${options.from}::date
+          AND created_at::date <= ${options.to}::date
+        )
+      ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+    `,
+  );
+  return postRows.map(mapPost);
+}
+
 export async function getContentCalendarPost(id: string): Promise<ContentCalendarPostDetail | null> {
   await ready();
   const sql = getSql();

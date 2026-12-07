@@ -478,4 +478,34 @@ I’m a full-stack engineer who defaults to that work.
 If you want references for OSS velocity plus production tenancy, Phi PR 268 and WhatsApp in cmnd-ai-api are concrete starting points.`,
     notes: "Bridge / pin alternate.",
   },
+  {
+    slug: "Content systems — calendar + daily digest",
+    audience: "Primary: founders / agency peers",
+    angle: "8 — ops over motivation",
+    script: `“Go post on LinkedIn” is useless advice.
+
+What helped: a content calendar with scripts, creating vs due days, and a morning email that says publish today, work on today, and what’s coming.
+
+X gets the same system—one short post per day plus harvest angles when the growth inbox has signal.
+
+Boring? Yes. It beats staring at a blank composer at 9am.
+
+If you’re building in public while running client delivery, system beats willpower.`,
+    notes: "Dec 2026 re-enrich. Pairs with [daniel-x] daily plan + digest email.",
+  },
+  {
+    slug: "Stackwise — integrations without iframe hell",
+    audience: "Primary: AI hiring / recruiters",
+    angle: "9 — architecture choice",
+    script: `We stopped adding dashboards.
+
+CRM, content calendar, Instagram ops, and growth inbox live in one admin shell—same OTP, same Neon, webhooks on the same Worker.
+
+Huginn and freehire push into one ingest route instead of five tabs.
+
+Constraint: operators shouldn’t learn another login to move a lead or answer a DM.
+
+If you’re hiring full-stack engineers who’ve shipped admin + worker + DB together, ask how they’d avoid the “integration = iframe” trap.`,
+    notes: "Dec 2026 re-enrich. INTEGRATIONS_BUILD_PLAN narrative.",
+  },
 ];

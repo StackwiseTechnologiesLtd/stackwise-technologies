@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentCalendarDigestSettings } from "@/components/admin/content-calendar/ContentCalendarDigestSettings";
 import { ContentCalendarDayExpandModal } from "@/components/admin/content-calendar/ContentCalendarDayExpandModal";
 import { ContentCalendarPostSheet } from "@/components/admin/content-calendar/ContentCalendarPostSheet";
 import {
@@ -320,6 +321,8 @@ export function ContentCalendarPanel() {
           onNew={() => openNew(TODAY_ISO)}
           channels={channelsInView}
         />
+
+        <ContentCalendarDigestSettings />
 
         {error ? (
           <p className="border-b border-red-500/25 bg-red-500/10 px-4 py-3 text-sm sm:px-5">

@@ -310,8 +310,37 @@ Open overview: {{overviewUrl}}
 </html>`,
 };
 
+const contentDailyDigest001: EmailTemplateParts = {
+  subject: "{{digestSubject}}",
+  txt: `{{bodyText}}
+
+— Stackwise Technologies`,
+  html: `<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:24px;background:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#334155;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;">
+      <tr>
+        <td style="background:#ffffff;border-radius:16px;padding:32px 24px;">
+          <div style="border-bottom:1px solid #f1f5f9;padding-bottom:20px;margin-bottom:20px;">
+            <div style="font-size:20px;font-weight:700;color:#541111;">Stackwise</div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px;">Content calendar</div>
+          </div>
+          {{bodyHtml}}
+          <a href="{{calendarUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:14px 20px;margin:20px 0 8px;">Open content calendar</a>
+          <a href="{{settingsUrl}}" style="display:block;text-align:center;color:#64748b;font-size:12px;">Notification settings</a>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:12px 2px;font-size:12px;color:#64748b;">Stackwise Technologies Limited</td>
+      </tr>
+    </table>
+  </body>
+</html>`,
+};
+
 const TEMPLATES: Record<string, Record<string, EmailTemplateParts>> = {
   "agency-attention": { "0.0.1": agencyAttention001 },
+  "content-daily-digest": { "0.0.1": contentDailyDigest001 },
   "login-otp": { "0.0.1": loginOtp001 },
   "payment-link": { "0.0.1": paymentLink001 },
   "payment-receipt": { "0.0.1": paymentReceipt001 },

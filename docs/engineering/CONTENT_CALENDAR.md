@@ -19,6 +19,10 @@ Migration: `migrations/0031_content_calendar.sql` — run `npm run db:migrate`.
 
 **Daniel personal LinkedIn** (`[daniel-li] …`, channel LinkedIn, Tue/Thu 10:00): `npm run content-calendar:plan-daniel-linkedin` — copy in `scripts/lib/daniel-linkedin-posts.mjs`; voice rules in [DANIEL_LINKEDIN_CONTENT_BRIEF.md](./DANIEL_LINKEDIN_CONTENT_BRIEF.md). Re-run replaces all `[daniel-li]` rows. Dry run: `npm run content-calendar:plan-daniel-linkedin:audit`.
 
+**Daniel personal X (daily)** (`[daniel-x] …`, channel X, one slot/day): `npm run content-calendar:plan-daniel-x` — templates in `scripts/lib/daniel-x-daily-posts.mjs`, themes in `scripts/lib/x-daily-themes.mjs`. Notes include recent X harvest signals when `DATABASE_URL` is set. Re-run replaces all `[daniel-x]` rows. Dry run: `CONTENT_CALENDAR_PLAN_DRY=1 npm run content-calendar:plan-daniel-x`.
+
+**Daily email brief** — what to publish today, work-in-progress slots, upcoming schedule, and optional X harvest angles. Enable in the calendar UI (**Daily email brief** / `#digest-settings`) or via `content_calendar_digest_prefs` after `npm run db:migrate`. Cron: `node scripts/content-daily-digest.mjs .env.prod` (same bearer secret as agency alerts). Test resend: `node scripts/content-daily-digest.mjs .env.prod --force`. Falls back to `AGENCY_ALERT_EMAILS` / `ADMIN_EMAILS` until you open settings once.
+
 **Moment marketing baked in:** new-month welcome, Black Friday / Cyber Monday, Giving Tuesday, **Jamhuri Day**, **daily Christmas countdown** (13–24 Dec), Christmas Eve/Day, Boxing Day, New Year’s Eve. First slot(s) on those dates use celebration scripts instead of the rotating angle pool.
 
 **Calendar chips:** **Creating** (solid border / inset on `created_at` day) vs **Due** (dotted border on `scheduled_on` when it differs). Same-day posts show as creating only. Legend in the month toolbar.
