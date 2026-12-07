@@ -23,13 +23,15 @@ Offline copy (Markdown + CSV): `npm run content-calendar:export-daniel-linkedin`
 
 Re-run **replaces** all `[daniel-li]` posts (same pattern as `[dec-plan]`). Edits in admin with heavy `updated_at` drift are warned in the script output.
 
-Source of truth for copy: `scripts/lib/daniel-linkedin-posts.mjs` (26 posts: CMND connectors, Phi, Looial, INSIGHTER, Activepieces/OSS).
+Source of truth for copy: `scripts/lib/daniel-linkedin-posts.mjs` (portfolio posts: agent tool-calling, Phi, Looial, INSIGHTER, Activepieces/OSS).
 
 ## Voice (summary)
 
+- **Hire-me, not product marketing.** Primary reader is a hiring manager or tech lead evaluating Daniel for **AI / agent / tool-calling** work. CMND (or any employer) is **evidence** — mention at most once, usually mid-post as context (“on a founding-team agent stack in TypeScript”), never the hook or CTA.
 - Open on one specific build/fix with constraint and outcome — never "excited to share" or concept definitions.
 - One idea per post; ~120–200 words; short lines.
 - Show orchestration (routing, retries, state, approval, observability) with real decisions — not skill lists.
+- Close on **what you ship** and **what role you want** (agent orchestration, connectors, full-stack on agent UX) — not “try our platform.”
 - No invented metrics, customers, or dates. Ask Daniel before numbers or INSIGHTER year.
 - ≤2 hashtags or none; no engagement-bait questions at the end.
 

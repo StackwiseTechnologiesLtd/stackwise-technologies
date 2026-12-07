@@ -1,120 +1,104 @@
 /**
  * Personal LinkedIn scripts for Daniel "Teddy" Tshikomba.
  * Voice rules: docs/engineering/DANIEL_LINKEDIN_CONTENT_BRIEF.md
+ * CMND = portfolio context only; posts sell Daniel for agent / tool-calling hire.
  */
 
 /** @type {Array<{ slug: string; audience: string; angle: string; script: string; notes: string }>} */
 export const danielLinkedInPosts = [
   {
-    slug: "CMND — dangerous tools + handover",
+    slug: "Tool calling — dangerous tools + handover",
     audience: "Primary: AI hiring / recruiters",
     angle: "1 — blast radius (kickoff)",
-    script: `On CMND, not every tool belongs in the same trust tier.
+    script: `If you’re hiring for agents with real side effects, the interview question I care about is: where do you split propose from commit?
 
-Built-in sendCMNDEmail is marked dangerous: true. The agent can propose it; the product still expects confirmation in the chat loop—tool.confirmed false means no execution, the model rethinks.
+I shipped that on a production TypeScript agent stack: outbound email marked dangerous, execution blocked until the chat loop sets tool.confirmed, plus handoverToHumanOperator when automation should stop.
 
-Same registry includes handoverToHumanOperator—automation ends, a person takes over.
+Same registry philosophy on Gmail connectors—send/list/search/MIME—not treating “function call” as “already sent.”
 
-Early Gmail Activepieces work was the same lesson at the connector layer: send, list, search, multi-recipient MIME—outbound mail isn’t “another function call.”
+Classify tools by blast radius. Validate in getFunctionToRun. Don’t hit APIs on the first JSON blob from the model.
 
-Pattern: classify tools by blast radius, validate args in getFunctionToRun, don’t execute side effects on the first JSON blob.
+Phi was the UI version of the same bug—don’t collapse “recording” and “mirrored” into one badge.
 
-Phi taught me the UI version—don’t collapse “recording” and “mirrored” into one badge. CMND taught me the API version.
-
-If you’re hiring for agents with email or chat side effects, ask how candidates split propose from commit—that’s code I’ve shipped.`,
-    notes: "Good first republish after Phi. built-in/index.ts dangerous + handover.",
+I’m looking for teams building customer-facing agents who want someone on tool contracts and connectors, not slide-deck “agentic workflows.”`,
+    notes: "cmnd-ai-api built-in dangerous + handover. Hire-me opener.",
   },
   {
-    slug: "CMND — getFunctionToRun validation",
+    slug: "Tool calling — validate before execute",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — agentic pattern (validation routing)",
-    script: `The first time a CMND agent “called Gmail,” the model returned JSON that looked fine and still couldn’t send.
+    script: `The first time our agent “called Gmail,” the model returned JSON that looked fine and still couldn’t send.
 
-In getFunctionToRun we don’t run on the first blob. We resolve the tool by name, then branch on functionType: backend tools go through Yup validation with conversation + prior call history; UI tools go through JSON-schema validation.
+I own the boring layer: resolve tool by name, branch on functionType—backend tools through Yup with conversation + prior calls; UI tools through JSON schema. Failed validation goes back as a correction the model can see, not a silent 500.
 
-If validation fails, the failure goes back into the context as a user-visible correction—not a generic 500—so the model can retry with structured feedback.
+That’s orchestration: routing, retries via context, separate paths for “show a chart” vs “hit an API.”
 
-That’s orchestration at the boring layer: routing, retries via context, separate paths for “show a chart” vs “hit an API.”
+I iterated Gmail send/list/search until multi-recipient and MIME edge cases behaved inside the same loop.
 
-I wired Gmail into that loop and iterated on Activepieces send/list/search until multi-recipient and MIME edge cases behaved.
-
-If you’re evaluating agent engineers, ask how they validate tool args before side effects—not which model they default to.`,
-    notes:
-      "cmnd-ai-api: src/utils/chat/getFunctionToRun.ts. Confirm before publish.",
+If you evaluate agent engineers, ask how they validate args before side effects—not which model they default to. That’s the work I want more of.`,
+    notes: "getFunctionToRun.ts. De-emphasize employer brand.",
   },
   {
-    slug: "CMND — WhatsApp webhook verify",
+    slug: "Messaging agents — webhook verify first",
     audience: "Primary: AI hiring / recruiters",
     angle: "1 — design decision (trust boundary)",
-    script: `Shipping the CMND WhatsApp piece, the easy part was sendMessage to Graph API.
+    script: `Shipping WhatsApp tools for agents, the easy part is sendMessage to Graph API.
 
-The part that breaks production is inbound: Meta posts webhooks you must verify before any trigger runs agent logic.
+What breaks production is inbound: you must verify Meta’s signature on the raw body before any trigger runs LLM logic—HMAC sha256, timing-safe compare on the header.
 
-We used verifyMetaWebhookSignature — HMAC sha256 on the raw body, timingSafeEqual on the header—before treating a payload as a new message or status update.
+Agents want instant replies; security wants “prove this is Meta first.” Skip verification and your bot is an open endpoint with a brand on it.
 
-Constraint: agents want instant replies; security wants “prove this is Meta first.”
+I shipped inbound + outbound on one TypeScript monolith—the same place we gate Gmail with tool.confirmed.
 
-If you skip that step, your WhatsApp bot is an open endpoint with a brand attached.
+I’m open to roles where messaging agents are production, not demos: signatures, Graph errors, and where confirmation sits in the loop.
 
-Outbound stays explicit actions (text, media, template, interactive); orchestration stays in CMND; trust stays at the webhook boundary.
-
-I’ve shipped both sides in cmnd-ai-api, same repo as Gmail tool confirmation.
-
-If your stack has customer-facing agents on messaging channels, I’d compare where you verify vs where you generate.`,
-    notes: "Piece: community/whatsapp. Optional: link GitHub PR/commit.",
+If that’s your stack, I can walk through the tradeoffs we shipped under load.`,
+    notes: "WhatsApp piece + verify. Portfolio, not product pitch.",
   },
   {
-    slug: "CMND — propose vs commit (tool.confirmed)",
+    slug: "Tool calling — propose vs commit",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — plan vs commit",
-    script: `When I wired Gmail send into CMND’s chat loop, the bug wasn’t OAuth—it was treating a model-chosen function call as ready to run.
+    script: `When I wired Gmail into a production chat loop, the bug wasn’t OAuth—it was treating a model-chosen function call as ready to run.
 
-The API already had a branch: function call without tool.confirmed doesn’t execute; the user or UI must confirm, or the model gets pushed to reconsider tools and context.
-
-Separately, getFunctionToRun validates backend tools with Yup plus message/call history, and UI tools with JSON schema—failed parse goes back as correction, not a silent 500.
+The fix: no execution without tool.confirmed; the user or UI confirms, or the model is pushed to reconsider tools and context. getFunctionToRun validates backend tools with Yup plus history; UI tools with schema—failures return as corrections.
 
 Tradeoff: more round-trips. Cheaper than an email blast from a hallucinated to field.
 
-That’s the same discipline I use on outbound channels today: plan in the LLM, commit only after validation and confirmation.
+That discipline is what I sell: plan in the LLM, commit only after validation and confirmation.
 
-Happy to compare notes if your agent stack still auto-runs tools on the first JSON blob.`,
-    notes: "src/utils/chat/index.ts — confirmed gate.",
+I’m actively looking for agent orchestration roles—happy to compare notes if your stack still auto-runs tools on the first JSON blob.`,
+    notes: "confirmed gate. Direct hire CTA.",
   },
   {
-    slug: "CMND — built-in UI vs backend tools",
+    slug: "Agent UX — UI tools vs backend tools",
     audience: "Primary: hiring; secondary: operators",
     angle: "4 — UI vs backend FunctionType",
-    script: `Early on CMND I added built-in agent tools that aren’t APIs—they’re UI: show forms from JSON Schema, maps, charts, tables (FunctionType.UI vs backend memory/search/email in built-in).
+    script: `Not every agent tool should hit an API. Some should render UI—forms from JSON Schema, maps, charts—so a human can see state before the next backend step.
 
-Constraint: the model had to both call a tool and render something a human could confirm before the next backend step.
+I built that split: FunctionType.UI vs backend memory/search/email, different validation paths, dangerous flags on anything that actually sends.
 
-UI tools use different validation than backend tools; some backend tools are marked dangerous because they actually send email.
+Hackathon demos and healthcare-style flows needed the agent to show structured data, not narrate it. WhatsApp bots in prod need the same: surface in UI, act only on confirmed backend tools.
 
-Healthcare-demo and hackathon flows needed the agent to show structured data, not narrate it.
+I ship that layer in TypeScript—Activepieces-shaped connectors, chat wiring—not decks about “8 agent steps.”
 
-INSIGHTER at Construct AI ran on CMND; WhatsApp bots in prod need the same split: surface in UI, act only on confirmed backend tools.
-
-I ship that layer—TypeScript, Activepieces pieces, chat wiring—not slides about “8 agent steps.”`,
-    notes: "Healthcare demo era commits (Daniel Teddy, 2024).",
+Looking for teams that treat agent UI and tool registry as engineering work, not an afterthought to prompting.`,
+    notes: "Healthcare demo era. Less CMND naming.",
   },
   {
-    slug: "CMND — workspaces and tenancy",
+    slug: "Multi-tenant agents — workspace scoping",
     audience: "Primary: AI hiring / recruiters",
     angle: "1 — org/workspace scoping",
-    script: `CMND orgs grew faster than “every user sees every integration.”
+    script: `Agent graphs don’t care about tenancy. Your API must—or one team’s connector leaks into another’s.
 
-I worked on workspace APIs in cmnd-ai-api: fetch by user and org, access lists, refresh logic—routes under organizations/.../workspaces and workspace-scoped access.
+I worked workspace APIs: fetch by user and org, access lists, refresh logic, triggers scoped with workspaceId so automation isn’t only org-wide.
 
-Downstream, triggers gained optional workspaceId so automation isn’t only org-wide.
+That’s orchestration plumbing: where tool catalogs are filtered, where webhooks resolve context, where OAuth tokens attach to the right record.
 
-Constraint: an agent graph doesn’t care about tenancy; the API must, or one team’s connector leaks into another’s.
+I’m a full-stack engineer on that stack—connectors plus boundaries—not an “LLM wrapper” line on a CV.
 
-That’s orchestration plumbing: where tool catalogs are filtered, where webhooks resolve context, where refresh tokens attach to the right workspace record.
-
-I’m a full-stack engineer on that stack—Gmail/WhatsApp connectors plus workspace boundaries—not an LLM wrapper résumé line.
-
-If your platform multi-tenants agent tools, I’d compare how you scope connector credentials per workspace.`,
-    notes: "where.is.one workspace commits 2024.",
+If your platform multi-tenants agent tools, I’d compare how you scope credentials per workspace. I’m available for similar work.`,
+    notes: "Workspace commits. Hire framing.",
   },
   {
     slug: "Phi — mirrored vs presenting (PR 268)",
@@ -134,38 +118,38 @@ If you hire people to ship agent UIs—or any UI where backend state is finer th
     notes: "Already posted a longer variant on LinkedIn — tighten or use as republish.",
   },
   {
-    slug: "Phi ↔ CMND — one boolean lying",
+    slug: "One boolean lying (Phi + agents)",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — cross-project pattern",
-    script: `In Phi I split isBeingMirrored from “recording.” In CMND I split backend tool validation from UI tools and mark outbound email dangerous.
+    script: `In Phi I split isBeingMirrored from “recording.” On agent products I split backend tool validation from UI tools and mark outbound email dangerous.
 
 Different domains; same bug class—one boolean that lies to the operator.
 
-Meet users need to know which tab is mirrored, not which tab feels “on.” CMND operators need to know whether a tool already committed, not whether the model sounded confident.
+Meet users need to know which tab is mirrored. Agent operators need to know whether a tool already committed, not whether the model sounded confident.
 
 When I review agent or browser UI, I look for collapsed state that makes recovery harder than the happy path.
 
-Open source let me fix Phi without a vendor queue. Founding-team CMND let me fix confirmations before customer-visible sends.
+Open source let me fix Phi without a vendor queue. Founding-team pace let me fix confirmations before customer-visible sends.
 
-If your team ships agents plus client-facing UI, I’m useful on that seam—not only on prompts.`,
-    notes: "Short bridge post; pin candidate.",
+If your team ships agents plus client-facing UI, I’m useful on that seam—not only on prompts. Open to full-time agent/tooling roles.`,
+    notes: "Bridge post; pin candidate.",
   },
   {
     slug: "Construct AI — INSIGHTER mentoring",
     audience: "Primary: AI hiring / recruiters",
     angle: "6 — hackathon coaching",
-    script: `At the Construct AI Hackathon in İskele I mentored the team that won grand prize with INSIGHTER on CMND—property-market analysis under live demo time, not a slide-deck agent.
+    script: `At the Construct AI Hackathon in İskele I mentored the team that won grand prize with INSIGHTER—property-market analysis under live demo time, not a slide-deck agent.
 
-Noor Ul Zain, Talal Shafei, and Joseph Adepoju had CMND plus ambition; they didn’t have unlimited graph complexity.
+Noor Ul Zain, Talal Shafei, and Joseph Adepoju had ambition and a tight deadline; they didn’t have unlimited graph complexity.
 
 The line I held: one user-visible bottleneck per demo path—enough backend tools to show insight, not every integration on the canvas.
 
-They built; I cut scope so failures were recoverable on stage—same mindset as tool.confirmed and dangerous sends in production CMND.
+They built; I cut scope so failures were recoverable on stage—the same mindset as tool.confirmed and dangerous sends in production agent stacks.
 
 If you hire for agent systems plus coaching juniors under pressure, that weekend is as relevant as my Phi PR.
 
 Confirm hackathon year in notes before publish.`,
-    notes: "FACT CHECK: year (2024 vs 2025). Add scope ‘no’ if you remember one.",
+    notes: "FACT CHECK: year (2024 vs 2025). CMND only in notes if needed.",
   },
   {
     slug: "Looial — Nairobi counter, no app",
@@ -173,39 +157,37 @@ Confirm hackathon year in notes before publish.`,
     angle: "8 — M-Pesa-era checkout",
     script: `I’m in Nairobi until mid-December shipping Looial—loyalty through WhatsApp and Apple/Google Wallet, no customer app, no extra hardware.
 
-Background: CMND and WhatsApp in production, wallet flows, full-stack alone from Düsseldorf—now watching real counters.
-
-The constraint isn’t points logic. It’s whether signup finishes before the next person leans in, on connections and patience that don’t forgive an App Store detour.
+Day job muscle: production agents, WhatsApp webhooks, wallet flows. Side project constraint: signup finishes before the next person leans in.
 
 Pilots are live with merchants here. I care less about “AI loyalty” headlines than whether staff can recognize someone in one motion on a busy afternoon.
 
-If you run checkout-heavy SMBs in East Africa and you’ve killed an app-only programme, tell me what broke at the counter—I’ll say honestly if chat plus pass fits.`,
+If you run checkout-heavy SMBs in East Africa and you’ve killed an app-only programme, tell me what broke at the counter—I’ll say honestly if chat plus pass fits.
+
+I’m also open to agent-engineering roles remote or hybrid while I finish this travel window.`,
     notes: "Update ‘until mid-December’ when travel changes.",
   },
   {
-    slug: "Solo Looial vs founding CMND",
+    slug: "Solo founder vs agent founding team",
     audience: "Primary: AI hiring / recruiters",
     angle: "7 — solo vs team",
-    script: `On CMND I worked inside a founding team: chat loop, tool.confirmed, Gmail and dozens of Activepieces connectors—including WhatsApp—so agents could plan in the model and commit only after validation.
-
-On Looial I ship alone: loyalty in WhatsApp and wallet passes, no customer app, pilots in Nairobi.
+    script: `I’ve done both: founding-team agent work—chat loop, tool.confirmed, dozens of connectors including WhatsApp—and solo product in Nairobi (Looial, no customer app).
 
 Same muscle, different constraint.
 
-CMND punishes you when tools run too early; a coffee shop punishes you when signup takes longer than the person behind your customer.
+Agent stacks punish you when tools run too early. A coffee shop punishes you when signup takes longer than the person behind your customer.
 
 Teams force clear interfaces. Solo forces one person to own product, counter, and webhook bugs.
 
-I’m looking for roles where production agent orchestration matters; I’m building Looial where checkout speed matters.`,
-    notes: "",
+I’m looking for roles where production agent orchestration is the job description—not a feature bullet on someone else’s platform pitch.`,
+    notes: "Career narrative, not CMND ad.",
   },
   {
-    slug: "CMND — partial failure retries (concept)",
+    slug: "Orchestration — partial failure retries",
     audience: "Primary: AI hiring / recruiters",
     angle: "1 — checkpoint mindset",
-    script: `A multi-step CMND run used to fail as one big red block.
+    script: `Multi-step agent runs used to fail as one big red block.
 
-The constraint: early tool calls weren’t always safe to repeat. A flaky step in the middle meant restarting from the top—or guessing what had already hit the outside world.
+The constraint: early tool calls aren’t always safe to repeat. A flaky step in the middle meant restarting from the top—or guessing what had already hit the outside world.
 
 What I push for: checkpoint after each successful tool response, retry only the failing node, show that state in the run view—not a generic error string.
 
@@ -213,25 +195,25 @@ Human approval stays ahead of side-effecting tools—messages, writes, anything 
 
 Tradeoff: more persisted state and a busier timeline. Worth it because production orchestration is graded on recovery, not demo happy paths.
 
-If you’re shipping agentic workflows with real side effects, I’m interested in how you draw retry boundaries and approval gates.`,
-    notes: "Align wording with what shipped on main today—soft conceptual post.",
+I want work on agentic workflows with real side effects—retry boundaries and approval gates are where I add value.`,
+    notes: "Conceptual; align with what shipped.",
   },
   {
-    slug: "CMND — Gmail multi-recipient MIME",
+    slug: "Connectors — Gmail MIME edge cases",
     audience: "Primary: AI hiring / recruiters",
     angle: "2 — integration bug",
-    script: `CMND’s Gmail send action looked done until someone tried the boring case: multiple recipients and an attachment in one agent turn.
+    script: `Gmail “send” looked done until someone tried the boring case: multiple recipients and an attachment in one agent turn.
 
 The model produced valid-looking args. MailComposer still built a MIME draft that failed silently or addressed the wrong thread when cc/bcc and base64 attachments overlapped.
 
 I fixed send/list/search in the Activepieces Gmail piece and threaded it through the same chat loop as tool.confirmed—not a one-off script.
 
-Constraint: agents don’t fail on happy path demos; they fail on the second cc with a PDF.
+Agents don’t fail on happy-path demos; they fail on the second cc with a PDF.
 
-That’s why I care about connector code in cmnd-ai-api as much as prompts—tool calling is product surface.
+That’s why I care about connector code as much as prompts—tool calling is the product surface I want to own on your team.
 
-If you evaluate agent platforms, ask who owns email MIME edge cases, not who picked the embedding model.`,
-    notes: "Commits: bb52addd, 11f55fc0, 5887a4d0 (Daniel Teddy).",
+Ask candidates who owns email MIME edge cases, not who picked the embedding model.`,
+    notes: "Commits: bb52addd, 11f55fc0, 5887a4d0.",
   },
   {
     slug: "Looial — cashier problem (verify vs first use)",
@@ -249,234 +231,198 @@ Engineering choices I care about: signup in the chat they already use, staff UI 
 
 I’m in Nairobi with pilots until mid-December watching that transition, not chasing feature parity with app-first programmes.
 
-If you’ve launched loyalty or payments where the first real Saturday mattered, I’d hear what broke—we might be solving the same gap.`,
+Parallel track: I’m interviewing for agent/tooling engineering—this post is the SMB side of the same builder.`,
     notes: "Angle 5. No invented merchant metrics.",
   },
   {
-    slug: "CMND — connectors are the agent API",
+    slug: "Hire — connectors are the agent API",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — Activepieces as tool surface",
     script: `Models are interchangeable. What sticks in production is which tools your graph can call without lying about state.
 
-On CMND I spent a lot of cmnd-ai-api in Activepieces community pieces—WhatsApp inbound/outbound, Gmail depth, Trello reads, later calendar and docs connectors—the same registry the runtime exposes to agents.
+I spent years in cmnd-ai-api-style work: Activepieces community pieces—WhatsApp, Gmail depth, Trello, calendar, docs—the same registry the runtime exposes to agents.
 
-Adding a piece isn’t marketing. It’s schema, auth, error shapes, and tests so getFunctionToRun can validate args before a customer sees a send.
+Adding a piece isn’t marketing. It’s schema, auth, error shapes, and tests so validation runs before a customer sees a send.
 
-When community/index grew huge, refactoring imports was tedious—but the alternative is agents that reference tools that don’t load in some tenants.
+When the catalog grew, refactoring imports was tedious—but the alternative is agents that reference tools that don’t load in some tenants.
 
-I ship on that layer: orchestration assumes connectors exist; I made more of them exist, including WhatsApp webhooks with verified signatures.
+If your hiring bar is “prompt engineer,” we’ll talk past each other. If it’s “who extends and hardens tool calling,” that’s my résumé—TypeScript, webhooks, multi-tenant connectors.
 
-If your hiring bar is “prompt engineer,” we’ll talk past each other. If it’s “tooling in production,” that’s my CMND footprint.`,
-    notes: "WhatsApp 8690b76b; community index refactor f9097c12.",
+Open to conversations for senior IC / founding engineer on agent infrastructure.`,
+    notes: "WhatsApp 8690b76b; index refactor. Explicit hire CTA.",
   },
   {
-    slug: "CMND — YouTube trigger dedupe",
+    slug: "Triggers — YouTube dedupe",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — polling + state",
     script: `YouTube agents fail in boring ways: the “new video” trigger fires twice for one upload, and your graph spam comments or Slack posts.
 
-I extended the YouTube piece in cmnd-ai-api—actions for search, playlists, captions, upload—and refactored the new-video trigger around robust deduplication (polling + store keys, not hope).
+I refactored a new-video trigger around deduplication—polling + store keys, not hope—plus actions for search, playlists, captions, upload.
 
-Constraint: RSS and feed shapes shift; agents don’t care—they only see “run again.”
-
-Orchestration needs idempotent triggers the same way it needs confirmed sends: if the scheduler can’t remember what it already emitted, humans lose trust in automation.
+RSS and feed shapes shift; agents only see “run again.” Orchestration needs idempotent triggers the same way it needs confirmed sends.
 
 That’s the work I like: connector-level state, not prettier prompts.
 
-If you run agent workflows on social or content webhooks, ask how triggers dedupe—not how often you poll.`,
+I’m looking for teams who treat triggers and side effects as engineering ownership. Happy to walk through dedupe patterns I shipped.`,
     notes: "73bc1ebe new-video dedupe.",
   },
   {
-    slug: "CMND — Calendly as agent tools",
+    slug: "Scheduling tools — Calendly for agents",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — scheduling actions",
-    script: `An agent that “schedules a meeting” without tools is just a polite hallucination.
+    script: `An agent that “schedules a meeting” without tools is a polite hallucination.
 
-I added Calendly actions and triggers to CMND’s Activepieces layer—event types, invitees, scheduling links, availability—so graphs can book from real APIs, not invented calendar URLs.
+I added Calendly actions and triggers—event types, invitees, scheduling links, availability—so graphs book from real APIs, not invented URLs.
 
-Constraint: Calendly tokens are scope-sensitive; a demo token can read but not book.
+Calendly tokens are scope-sensitive; a demo token can read but not book. Each action documents what it needs; failures surface as tool errors the model can replan.
 
-So each action documents what it needs, and failures surface as tool errors the model can replan—not silent success text.
+Revenue and support agents that book time need the same discipline as email: validate args, confirm when it’s outbound, dedupe inbound triggers.
 
-Agents that touch customers need scheduling with the same discipline as email: validate args, confirm when it’s outbound, dedupe triggers when it’s inbound.
+I ship those connectors in TypeScript on the same registry as messaging tools.
 
-I ship those connectors in TypeScript on the same registry WhatsApp and Gmail use.
-
-If your use case is revenue agents or support agents that actually book time, that’s production tool work.`,
+If you’re hiring for agents that actually move calendar state—not chat-only copilots—I’ve done that integration work.`,
     notes: "aa353c30 Calendly piece.",
   },
   {
-    slug: "CMND — Google Calendar polling",
+    slug: "Calendar — polling and quotas",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — triggers",
     script: `Google Calendar triggers are deceptively hard: “event created” isn’t one webhook shape for every tenant.
 
-On CMND I worked on Calendar actions and triggers—create, get, cancel, search-style flows—with polling where push subscriptions aren’t reliable.
+I worked Calendar actions and triggers—create, get, cancel, search—with polling where push isn’t reliable.
 
-Constraint: agent graphs want instant reaction; Google gives quotas, sync tokens, and partial failures.
-
-So the connector owns backoff and dedupe, not the LLM.
+Agent graphs want instant reaction; Google gives quotas, sync tokens, and partial failures. The connector owns backoff and dedupe, not the LLM.
 
 That split is the orchestration story: models propose; infrastructure remembers what already fired.
 
-Calendly plus Calendar pieces mean CMND agents can reason about time in tools, not in prose.
+Calendar integrations are a good interview for agent backends—errors are messy, users notice immediately.
 
-If you’re hiring for agent backends, calendar integrations are a good interview—errors are messy, users notice immediately.`,
-    notes: "70ccf685 Calendar; ddf596ae polling refactor.",
+I want more roles where that boring infrastructure is valued.`,
+    notes: "70ccf685 Calendar; ddf596ae polling.",
   },
   {
-    slug: "CMND — Notion page ID resolution",
+    slug: "Notion — resolve before execute",
     audience: "Primary: AI hiring / recruiters",
     angle: "2 — integration gotcha",
     script: `Notion agents break when the model cites a pretty page title but the API wants an ID.
 
-I worked on Notion integration updates in cmnd-ai-api—resolving page IDs, clearer errors on comments and updates—so tool calls fail with something the graph can correct, not a generic 404.
+I shipped resolver logic and clearer errors on comments and updates—tool calls fail with something the graph can correct, not a generic 404.
 
-Constraint: users speak in titles; Notion speaks in UUIDs.
+Users speak in titles; Notion speaks in UUIDs. The fix isn’t “smarter prompt,” it’s resolver logic at the connector—same class as pushing validation errors back into context.
 
-Same class as getFunctionToRun pushing validation errors back into context: the fix isn’t “smarter prompt,” it’s resolver logic at the connector.
+Knowledge agents need read paths that survive messy inputs—search then act.
 
-Knowledge agents need read paths that survive messy inputs—search then act—not one-shot JSON from the model.
-
-I extend CMND’s Activepieces Notion piece with that mindset: agents are only as good as the tools they’re allowed to call correctly.
-
-If your stack connects Notion to agents, compare how you resolve entities before execute.`,
+I extend Activepieces-style Notion tools with that mindset. Hiring signal: I’ve debugged entity resolution in production agent stacks, not only RAG slides.`,
     notes: "d3610ffd Notion page ID.",
   },
   {
-    slug: "CMND — Google Docs and Sheets tools",
+    slug: "Docs/Sheets — small verbs for agents",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — document automation",
     script: `“Update the doc” sounds like one step. In practice it’s insert text, batchUpdate ranges, Sheets row appends, and auth that expires mid-run.
 
-I shipped Google Docs and Sheets integrations in cmnd-ai-api so CMND agents manipulate documents through Activepieces actions—not copy-paste from chat.
+I shipped Google Docs and Sheets integrations so agents manipulate documents through explicit actions—not copy-paste from chat.
 
-Constraint: a partial batchUpdate leaves the document in a worse state than before the agent touched it.
+A partial batchUpdate leaves the document worse than before the agent touched it. Tools need clear args, idempotent patterns where possible, and errors that map to user-meaningful chunks.
 
-Tools need explicit args, idempotent patterns where possible, and errors that map to user-meaningful chunks.
+Enterprise agents need someone who wrote the Docs/Sheets tools, not who tuned temperature.
 
-That’s agent orchestration for office workflows: connectors expose small verbs; graphs compose them; humans confirm when the verb is destructive.
-
-Founding-team pace meant I owned boring API glue while others owned model routing—and customers still see “the agent edited my sheet.”
-
-If you hire for enterprise agents, ask who wrote the Docs/Sheets tools, not who tuned temperature.`,
-    notes: "Google docs/sheets commits May–Jun 2024 where.is.one.",
+Founding-team pace meant I owned API glue while others owned model routing—and customers still saw “the agent edited my sheet.” That’s the IC work I’m seeking.`,
+    notes: "Google docs/sheets commits May–Jun 2024.",
   },
   {
-    slug: "CMND — Discord bot actions",
+    slug: "Discord — ops agents",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — community ops agents",
-    script: `Community agents need Discord tools that match how moderators think: roles, channels, bans, sends—not one generic “HTTP request.”
+    script: `Community agents need Discord tools that match how moderators think: roles, channels, bans, sends—not one generic HTTP wrapper.
 
-I added Discord actions and a new-member trigger to CMND’s Activepieces Discord piece—create channel, guild roles, ban/remove ban, send with bot—alongside triggers that can start graphs on real server events.
+I added Discord actions and a new-member trigger—create channel, guild roles, ban/remove ban, bot send—alongside triggers that start graphs on real server events.
 
-Constraint: Discord rate limits and permission errors are user-visible instantly.
+Rate limits and permission errors are user-visible instantly. Each action maps to API shapes with clear props; failures belong in tool results the orchestrator can branch on.
 
-So each action maps to Graph API shapes with clear props; failures belong in tool results the orchestrator can branch on.
+Same validation path as email and WhatsApp—another channel where tool calling is the product.
 
-Messaging agents often start with Slack or WhatsApp; ops teams still live in Discord for communities and support labs.
-
-Same CMND registry, same validation path as email—another channel where tool calling is the product.
-
-If you’re building agents that moderate or notify in Discord, I’ve extended production connectors there.`,
+If you’re building agents that moderate or notify in Discord, I’ve extended production connectors there and I’m open to similar greenfield work.`,
     notes: "ff67ca27 Discord piece.",
   },
   {
-    slug: "CMND — Trello read before write",
+    slug: "Trello — read before write",
     audience: "Primary: AI hiring / recruiters",
     angle: "2 — design decision",
-    script: `The first Trello tools I added to CMND were create-heavy—cards, lists, comments.
+    script: `My first Trello tools were create-heavy—cards, lists, comments. Agent demos kept duplicating cards because the model never listed boards first.
 
-Then agent demos kept duplicating cards because the model never listed boards first.
+I added list-boards and list-cards so graphs could read state before write—a small API surface change, a large reduction in messy boards.
 
-I added list-boards and list-cards actions so graphs could read state before write—a small API surface change, a large reduction in messy boards.
+Agents default to action verbs; product needs guardrail verbs. Expose safe reads, mark writes higher risk, confirmations in front of dangerous ones.
 
-Constraint: agents default to action verbs; product needs guardrail verbs.
+Same pattern on Gmail and WhatsApp—know what’s true before you send.
 
-That’s orchestration design: expose safe reads, mark writes as higher risk, let getFunctionToRun and confirmations sit in front of the dangerous ones.
-
-Same pattern later on Gmail and WhatsApp—know what’s already true before you send.
-
-If you evaluate agent engineers, ask whether they’ve shipped read tools, not only “create” wrappers.`,
-    notes: "ee3bb170 Trello WIP; Daniel Teddy 2024.",
+If you evaluate agent engineers, ask whether they’ve shipped read tools, not only “create” wrappers. That’s the design instinct I bring.`,
+    notes: "ee3bb170 Trello WIP.",
   },
   {
-    slug: "CMND — conversation memory tools",
+    slug: "Agent memory — schema, not prompt stuffing",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — state in agents",
     script: `Stateless agents forget; stateful agents without schema leak keys across turns.
 
-CMND built-ins include memory tools—set, get, remove item—with Yup schemas and backend FunctionType so the model can persist conversation-scoped facts without ad-hoc prompt stuffing.
+I worked on built-in memory tools—set, get, remove—with Yup schemas and backend FunctionType so the model persists conversation-scoped facts without ad-hoc prompt stuffing.
 
-Constraint: memory keys must parse consistently (we normalized MySQL JSON paths) or retries write garbage.
+Memory keys must parse consistently (we normalized MySQL JSON paths) or retries write garbage. Tools receive conversationId injection—don’t trust the LLM for identity.
 
-Orchestration connects memory to chatbot conversations: tools receive conversationId injection, not trust from the LLM.
+That’s controlled recall across tool calls, not “agent with RAG” on a slide.
 
-That’s the difference between “agent with RAG” and “agent with controlled recall across tool calls.”
-
-I worked on that built-in registry alongside UI tools—maps, charts, tables—so agents both remember and show.
-
-If your hiring loop tests memory design, I can walk through what we shipped in built-in/index—not theory.`,
-    notes: "built-in memory tools; parseMySqlJsonKey.",
+I worked that registry alongside UI tools—maps, charts, tables. If your hiring loop tests memory design, I can walk through what we shipped—not theory.`,
+    notes: "built-in memory tools.",
   },
   {
-    slug: "CMND — WhatsApp as chatbot type",
+    slug: "Omnichannel — WhatsApp as first-class surface",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — product wiring",
-    script: `A WhatsApp connector in git isn’t the same as WhatsApp as a first-class CMND chatbot.
+    script: `A messaging connector in git isn’t the same as WhatsApp as a first-class agent surface.
 
-I updated chatbot type constants and conversation title logic so WhatsApp sits beside other agent surfaces—not a bolt-on demo.
+I updated chatbot types and conversation routing so WhatsApp sits beside other channels—not a bolt-on demo.
 
-Constraint: inbound messages need verified webhooks; outbound needs phone-number auth; the UX needs to know which channel shaped the thread.
+Inbound needs verified webhooks; outbound needs phone-number auth; support needs to know which channel shaped the thread. Product and API had to agree.
 
-Product + API had to agree, or support chases ghosts in logs.
+That’s full-stack agent work: Meta signatures, Graph errors, admin labels on threads—plus the send/template/interactive actions.
 
-That’s why I care about both the WhatsApp piece (send, template, interactive, triggers) and the types that route conversations in the monolith.
-
-Messaging agents are full-stack: Meta signatures, Graph errors, and how the admin UI labels the thread.
-
-If you hire for omnichannel agents, ask who connected channel types end-to-end—not only who wrote the sendMessage action.`,
+If you hire for omnichannel agents, ask who connected channel types end-to-end. That’s the wiring I did and want to do again.`,
     notes: "8adc1a33 chatbot types.",
   },
   {
     slug: "Activepieces — extend, don’t fork",
     audience: "Primary: AI hiring / recruiters",
     angle: "4 — OSS + platform",
-    script: `I contribute to open-source Activepieces and ship extensions inside CMND’s cmnd-ai-api fork of the community catalog.
+    script: `I contribute to open-source Activepieces and ship extensions inside production agent catalogs—the same action/trigger model, loaded in a tool registry with validation before execute.
 
-The pattern: keep pieces compatible with Activepieces’ action/trigger model, load them in CMND’s tool registry, let getFunctionToRun validate what agents call.
+Upstream pieces drift; tenants expect Gmail, WhatsApp, Calendar, Notion to keep working after dependency bumps.
 
-Constraint: upstream pieces drift; CMND tenants expect Gmail, WhatsApp, Calendar, Notion to keep working after dependency bumps.
-
-So work is import hygiene, auth docs in piece markdown, and error handling that survives agent retries—not rebrand someone else’s connector as “AI magic.”
-
-When community/index grew, reorganizing imports was unglamorous—and necessary—or pieces fail to register at boot.
+Work is import hygiene, auth docs in piece markdown, and error handling that survives agent retries—not rebranding someone else’s connector as “AI magic.”
 
 Phi taught me to fix browser state in public. Activepieces taught me to keep connector contracts boring and versioned.
 
-If your stack is agents on top of workflow tools, I’m a fit on the integration seam.`,
-    notes: "Brief: OSS Activepieces + in-repo community/. f9097c12 index refactor.",
+If your stack is agents on top of workflow tools, I’m a fit on the integration seam—available for contract or full-time.`,
+    notes: "OSS + cmnd-ai-api community/. f9097c12 index refactor.",
   },
   {
-    slug: "Activepieces — Phi parallel (OSS shipping)",
+    slug: "OSS habit — Phi + connector refactors",
     audience: "Primary: AI hiring / recruiters",
     angle: "7 — solo OSS habit",
     script: `Two repos, same habit: ship the unglamorous fix where the operator loses trust.
 
 Phi: split mirrored vs presenting so Meet users aren’t lied to by one “recording” flag.
 
-CMND Activepieces layer: split propose vs confirm on dangerous tools; verify Meta webhooks before triggers; dedupe YouTube polling fires.
+Agent stack: propose vs confirm on dangerous tools; verify Meta webhooks before triggers; dedupe YouTube polling fires.
 
-Constraint: nobody shares screenshots of import refactors or HMAC checks—they share demos that only work on Wi‑Fi.
+Nobody shares screenshots of import refactors or HMAC checks—they share demos that only work on Wi‑Fi.
 
-I still do the refactors because hiring managers who’ve operated agents ask what happens on the second run or the duplicate webhook—not what model you picked.
+Hiring managers who’ve operated agents ask what happens on the second run or the duplicate webhook—not what model you picked.
 
-Open source Phi means I don’t wait for a vendor. CMND community pieces mean customers get connectors that stay registered after we ship.
+I’m a full-stack engineer who defaults to that work. References: Phi PR 268; WhatsApp + Gmail tool paths in TypeScript on a founding-team agent product.
 
-I’m a full-stack engineer who defaults to that work.
-
-If you want references for OSS velocity plus production tenancy, Phi PR 268 and WhatsApp in cmnd-ai-api are concrete starting points.`,
-    notes: "Bridge / pin alternate.",
+Open to agent infrastructure roles—remote-friendly.`,
+    notes: "Bridge / pin alternate. CMND only as reference line.",
   },
   {
     slug: "Content systems — calendar + daily digest",
@@ -494,18 +440,18 @@ If you’re building in public while running client delivery, system beats willp
     notes: "Dec 2026 re-enrich. Pairs with [daniel-x] daily plan + digest email.",
   },
   {
-    slug: "Stackwise — integrations without iframe hell",
+    slug: "Full-stack agents — one admin shell",
     audience: "Primary: AI hiring / recruiters",
     angle: "9 — architecture choice",
-    script: `We stopped adding dashboards.
+    script: `On Stackwise agency work I keep integrations inside one admin shell—CRM, content calendar, Instagram ops, growth inbox—same OTP, same DB, webhooks on the same Worker.
 
-CRM, content calendar, Instagram ops, and growth inbox live in one admin shell—same OTP, same Neon, webhooks on the same Worker.
+Not a pitch for another dashboard. A hiring signal: I ship full-stack agent-adjacent systems without iframe sprawl.
 
-Huginn and freehire push into one ingest route instead of five tabs.
+Huginn and job harvesters push into one ingest route. Operators don’t learn five logins to move a lead or answer a DM.
 
-Constraint: operators shouldn’t learn another login to move a lead or answer a DM.
+If you’re hiring engineers who’ve shipped admin + worker + DB together for ops-heavy AI products, that’s the shape of work I do—alongside pure agent orchestration roles.
 
-If you’re hiring full-stack engineers who’ve shipped admin + worker + DB together, ask how they’d avoid the “integration = iframe” trap.`,
-    notes: "Dec 2026 re-enrich. INTEGRATIONS_BUILD_PLAN narrative.",
+Open to either lane; agent tool-calling remains the core story.`,
+    notes: "Stackwise as portfolio, hire CTA.",
   },
 ];
