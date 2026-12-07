@@ -99,6 +99,7 @@ export async function runContentDailyDigest(options?: {
       version: "0.0.1",
       metadata: {
         digestSubject: formatted.subject,
+        preheader: formatted.preheader,
         bodyText: formatted.bodyText,
         bodyHtml: formatted.bodyHtml,
         calendarUrl: payload.calendarUrl,

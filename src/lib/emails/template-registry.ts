@@ -316,22 +316,56 @@ const contentDailyDigest001: EmailTemplateParts = {
 
 — Stackwise Technologies`,
   html: `<!DOCTYPE html>
-<html>
-  <body style="margin:0;padding:24px;background:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#334155;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;">
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{digestSubject}}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef2f6;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#334155;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{preheader}}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:32px 16px;">
       <tr>
-        <td style="background:#ffffff;border-radius:16px;padding:32px 24px;">
-          <div style="border-bottom:1px solid #f1f5f9;padding-bottom:20px;margin-bottom:20px;">
-            <div style="font-size:20px;font-weight:700;color:#541111;">Stackwise</div>
-            <div style="font-size:12px;color:#64748b;margin-top:4px;">Content calendar</div>
-          </div>
-          {{bodyHtml}}
-          <a href="{{calendarUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:14px 20px;margin:20px 0 8px;">Open content calendar</a>
-          <a href="{{settingsUrl}}" style="display:block;text-align:center;color:#64748b;font-size:12px;">Notification settings</a>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;">
+            <tr>
+              <td style="padding:0 0 16px;text-align:center;">
+                <div style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;">Daily brief</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border-radius:16px;padding:28px 24px 24px;box-shadow:0 4px 24px rgba(15,23,42,0.06);border:1px solid #e2e8f0;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid #f1f5f9;">
+                  <tr>
+                    <td>
+                      <div style="font-size:22px;font-weight:700;color:#541111;letter-spacing:-0.02em;">Stackwise</div>
+                      <div style="font-size:13px;color:#64748b;margin-top:4px;">Content calendar · {{digestSubject}}</div>
+                    </td>
+                  </tr>
+                </table>
+                {{bodyHtml}}
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:24px;">
+                  <tr>
+                    <td>
+                      <a href="{{calendarUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:8px;padding:14px 20px;">Open content calendar</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top:12px;text-align:center;">
+                      <a href="{{settingsUrl}}" style="color:#64748b;font-size:12px;text-decoration:underline;">Notification settings</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 8px 0;font-size:12px;line-height:1.5;color:#94a3b8;text-align:center;">
+                Stackwise Technologies Limited<br />
+                You receive this because daily digest is enabled for your admin account.
+              </td>
+            </tr>
+          </table>
         </td>
-      </tr>
-      <tr>
-        <td style="padding:12px 2px;font-size:12px;color:#64748b;">Stackwise Technologies Limited</td>
       </tr>
     </table>
   </body>

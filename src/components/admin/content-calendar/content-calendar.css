@@ -68,6 +68,17 @@
   padding: 0.75rem 1.25rem;
 }
 
+.content-cal-email-preview-frame {
+  display: block;
+  min-height: 32rem;
+  height: 70vh;
+  max-height: 48rem;
+}
+
+.content-cal-digest-settings--page {
+  border-bottom: none;
+}
+
 .content-cal-digest-settings {
   border-bottom: 1px solid var(--admin-border);
   padding: 1rem 1.25rem;
