@@ -742,6 +742,13 @@ CREATE INDEX IF NOT EXISTS idx_content_calendar_digest_prefs_enabled
   WHERE daily_digest_enabled = TRUE;
 `;
 
+const CONTENT_CALENDAR_DIGEST_EXPIRED_SQL = `
+ALTER TABLE content_calendar_digest_prefs
+  ADD COLUMN IF NOT EXISTS include_expired_recycle BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE content_calendar_digest_prefs
+  ADD COLUMN IF NOT EXISTS expired_lookback_days SMALLINT NOT NULL DEFAULT 60;
+`;
+
 const SCHEMA_MIGRATIONS_SQL = `
 CREATE TABLE IF NOT EXISTS stackwise_schema_migrations (
   name TEXT PRIMARY KEY,
@@ -820,5 +827,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(CONTENT_CALENDAR_OPERATOR_GRANTS_SQL),
   ...splitStatements(ADMIN_PORTAL_SCOPE_GRANTS_SQL),
   ...splitStatements(CONTENT_CALENDAR_DIGEST_PREFS_SQL),
+  ...splitStatements(CONTENT_CALENDAR_DIGEST_EXPIRED_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

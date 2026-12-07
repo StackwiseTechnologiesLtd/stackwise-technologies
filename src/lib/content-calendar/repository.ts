@@ -8,6 +8,7 @@ import {
   getContentCalendarBucket,
   isAllowedMediaType,
 } from "@/lib/content-calendar/media-storage";
+import { appendRecycleNote } from "@/lib/content-calendar/expired-posts";
 import {
   contentCalendarChannels,
   contentCalendarStatuses,
@@ -443,6 +444,79 @@ export async function getContentCalendarAssetBlob(assetId: string): Promise<{
   }
 
   return null;
+}
+
+export async function listExpiredContentCalendarPosts(options: {
+  before: string;
+  from: string;
+  limit?: number;
+}): Promise<ContentCalendarPost[]> {
+  await ready();
+  const sql = getSql();
+  const limit = options.limit ?? 50;
+  const postRows = asRows<PostRow>(
+    await sql`
+      SELECT
+        id, title, scheduled_on, scheduled_time, channel, status,
+        script, notes, accent, project_id, created_at, updated_at
+      FROM content_calendar_posts
+      WHERE status != 'published'
+        AND scheduled_on < ${options.before}::date
+        AND scheduled_on >= ${options.from}::date
+      ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+      LIMIT ${limit}
+    `,
+  );
+  return postRows.map(mapPost);
+}
+
+export async function recycleContentCalendarPosts(options: {
+  scheduledOn: string;
+  ids?: string[];
+  before?: string;
+  from?: string;
+}): Promise<{ updated: number; ids: string[] }> {
+  await ready();
+  const sql = getSql();
+  let targets: ContentCalendarPost[];
+
+  if (options.ids?.length) {
+    const rows = asRows<PostRow>(
+      await sql`
+        SELECT *
+        FROM content_calendar_posts
+        WHERE id = ANY(${options.ids}::uuid[])
+          AND status != 'published'
+      `,
+    );
+    targets = rows.map(mapPost);
+  } else if (options.before && options.from) {
+    targets = await listExpiredContentCalendarPosts({
+      before: options.before,
+      from: options.from,
+      limit: 100,
+    });
+  } else {
+    throw new Error("ids or before+from required");
+  }
+
+  const updatedIds: string[] = [];
+  for (const post of targets) {
+    if (post.scheduledOn >= options.scheduledOn) continue;
+    const notes = appendRecycleNote(post.notes, post.scheduledOn, options.scheduledOn);
+    await sql`
+      UPDATE content_calendar_posts
+      SET
+        scheduled_on = ${options.scheduledOn}::date,
+        status = 'scheduled',
+        notes = ${notes},
+        updated_at = NOW()
+      WHERE id = ${post.id}::uuid
+    `;
+    updatedIds.push(post.id);
+  }
+
+  return { updated: updatedIds.length, ids: updatedIds };
 }
 
 export async function countUpcomingContentPosts(days = 7): Promise<number> {

@@ -42,7 +42,9 @@ export function ContentCalendarDigestSettings() {
           includeLinkedin: partial.includeLinkedin ?? prefs.includeLinkedin,
           includeX: partial.includeX ?? prefs.includeX,
           includeTrendingX: partial.includeTrendingX ?? prefs.includeTrendingX,
+          includeExpiredRecycle: partial.includeExpiredRecycle ?? prefs.includeExpiredRecycle,
           lookAheadDays: partial.lookAheadDays ?? prefs.lookAheadDays,
+          expiredLookbackDays: partial.expiredLookbackDays ?? prefs.expiredLookbackDays,
         }),
       });
       const data = (await res.json()) as { prefs?: ContentCalendarDigestPrefs; error?: string };
@@ -126,6 +128,15 @@ export function ContentCalendarDigestSettings() {
           />
           <span>Include X harvest / trending angles</span>
         </label>
+        <label className="content-cal-digest-toggle">
+          <input
+            type="checkbox"
+            checked={prefs.includeExpiredRecycle}
+            disabled={saving || !prefs.dailyDigestEnabled}
+            onChange={(e) => void patch({ includeExpiredRecycle: e.target.checked })}
+          />
+          <span>Include missed posts to recycle</span>
+        </label>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -138,6 +149,21 @@ export function ContentCalendarDigestSettings() {
             onChange={(e) => void patch({ lookAheadDays: Number(e.target.value) })}
           >
             {[3, 5, 7, 10, 14].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-xs text-foreground">
+          <span>Missed lookback (days)</span>
+          <select
+            className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1 text-xs"
+            value={prefs.expiredLookbackDays}
+            disabled={saving || !prefs.dailyDigestEnabled || !prefs.includeExpiredRecycle}
+            onChange={(e) => void patch({ expiredLookbackDays: Number(e.target.value) })}
+          >
+            {[30, 45, 60, 90, 120].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

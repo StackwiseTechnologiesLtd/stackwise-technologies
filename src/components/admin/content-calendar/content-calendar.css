@@ -62,6 +62,12 @@
   }
 }
 
+.content-cal-expired-banner {
+  border-bottom: 1px solid color-mix(in srgb, #b45309 35%, var(--admin-border));
+  background: color-mix(in srgb, #f59e0b 8%, var(--admin-canvas));
+  padding: 0.75rem 1.25rem;
+}
+
 .content-cal-digest-settings {
   border-bottom: 1px solid var(--admin-border);
   padding: 1rem 1.25rem;

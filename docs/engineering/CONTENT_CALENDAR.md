@@ -21,7 +21,9 @@ Migration: `migrations/0031_content_calendar.sql` — run `npm run db:migrate`.
 
 **Daniel personal X (daily)** (`[daniel-x] …`, channel X, one slot/day): `npm run content-calendar:plan-daniel-x` — templates in `scripts/lib/daniel-x-daily-posts.mjs`, themes in `scripts/lib/x-daily-themes.mjs`. Notes include recent X harvest signals when `DATABASE_URL` is set. Re-run replaces all `[daniel-x]` rows. Dry run: `CONTENT_CALENDAR_PLAN_DRY=1 npm run content-calendar:plan-daniel-x`.
 
-**Daily email brief** — what to publish today, work-in-progress slots, upcoming schedule, and optional X harvest angles. Enable in the calendar UI (**Daily email brief** / `#digest-settings`) or via `content_calendar_digest_prefs` after `npm run db:migrate`. Cron: `node scripts/content-daily-digest.mjs .env.prod` (same bearer secret as agency alerts). Test resend: `node scripts/content-daily-digest.mjs .env.prod --force`. Falls back to `AGENCY_ALERT_EMAILS` / `ADMIN_EMAILS` until you open settings once.
+**Daily email brief** — what to publish today, work-in-progress slots, upcoming schedule, **missed posts to recycle** (unpublished with `scheduled_on` in the past), and optional X harvest angles. Enable in the calendar UI (**Daily email brief** / `#digest-settings`) or via `content_calendar_digest_prefs` after `npm run db:migrate`. Cron: `node scripts/content-daily-digest.mjs .env.prod` (same bearer secret as agency alerts). Test resend: `node scripts/content-daily-digest.mjs .env.prod --force`. Falls back to `AGENCY_ALERT_EMAILS` / `ADMIN_EMAILS` until you open settings once.
+
+**Expired / recycle** — calendar shows an amber banner when missed posts exist; **Reschedule missed to today** calls `POST /api/admin/content-calendar/recycle` (adds a `[recycled]` note). Digest uses the same rules when “Include missed posts to recycle” is on.
 
 **Moment marketing baked in:** new-month welcome, Black Friday / Cyber Monday, Giving Tuesday, **Jamhuri Day**, **daily Christmas countdown** (13–24 Dec), Christmas Eve/Day, Boxing Day, New Year’s Eve. First slot(s) on those dates use celebration scripts instead of the rotating angle pool.
 

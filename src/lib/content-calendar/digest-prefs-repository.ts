@@ -8,7 +8,9 @@ export type ContentCalendarDigestPrefs = {
   includeLinkedin: boolean;
   includeX: boolean;
   includeTrendingX: boolean;
+  includeExpiredRecycle: boolean;
   lookAheadDays: number;
+  expiredLookbackDays: number;
   lastSentAt: string | null;
   updatedAt: string;
 };
@@ -19,7 +21,9 @@ type PrefsRow = {
   include_linkedin: boolean;
   include_x: boolean;
   include_trending_x: boolean;
+  include_expired_recycle?: boolean;
   look_ahead_days: number;
+  expired_lookback_days?: number;
   last_sent_at: string | null;
   updated_at: string;
 };
@@ -31,7 +35,9 @@ function mapRow(row: PrefsRow): ContentCalendarDigestPrefs {
     includeLinkedin: row.include_linkedin,
     includeX: row.include_x,
     includeTrendingX: row.include_trending_x,
+    includeExpiredRecycle: row.include_expired_recycle ?? true,
     lookAheadDays: row.look_ahead_days,
+    expiredLookbackDays: row.expired_lookback_days ?? 60,
     lastSentAt: row.last_sent_at,
     updatedAt: row.updated_at,
   };
@@ -42,7 +48,9 @@ const DEFAULT_PREFS: Omit<ContentCalendarDigestPrefs, "email" | "lastSentAt" | "
   includeLinkedin: true,
   includeX: true,
   includeTrendingX: true,
+  includeExpiredRecycle: true,
   lookAheadDays: 7,
+  expiredLookbackDays: 60,
 };
 
 async function ready() {
@@ -82,14 +90,16 @@ export async function ensureDigestPrefsForEmail(
     await sql`
       INSERT INTO content_calendar_digest_prefs (
         email, daily_digest_enabled, include_linkedin, include_x,
-        include_trending_x, look_ahead_days
+        include_trending_x, look_ahead_days, include_expired_recycle, expired_lookback_days
       ) VALUES (
         ${normalized},
         ${DEFAULT_PREFS.dailyDigestEnabled},
         ${DEFAULT_PREFS.includeLinkedin},
         ${DEFAULT_PREFS.includeX},
         ${DEFAULT_PREFS.includeTrendingX},
-        ${DEFAULT_PREFS.lookAheadDays}
+        ${DEFAULT_PREFS.lookAheadDays},
+        ${DEFAULT_PREFS.includeExpiredRecycle},
+        ${DEFAULT_PREFS.expiredLookbackDays}
       )
       ON CONFLICT (email) DO NOTHING
       RETURNING *
@@ -106,7 +116,9 @@ export type UpdateDigestPrefsInput = {
   includeLinkedin?: boolean;
   includeX?: boolean;
   includeTrendingX?: boolean;
+  includeExpiredRecycle?: boolean;
   lookAheadDays?: number;
+  expiredLookbackDays?: number;
 };
 
 export async function updateDigestPrefsForEmail(
@@ -126,8 +138,11 @@ export async function updateDigestPrefsForEmail(
   const includeLinkedin = input.includeLinkedin ?? current.includeLinkedin;
   const includeX = input.includeX ?? current.includeX;
   const includeTrendingX = input.includeTrendingX ?? current.includeTrendingX;
+  const includeExpiredRecycle = input.includeExpiredRecycle ?? current.includeExpiredRecycle;
   let lookAheadDays = input.lookAheadDays ?? current.lookAheadDays;
   lookAheadDays = Math.min(30, Math.max(1, lookAheadDays));
+  let expiredLookbackDays = input.expiredLookbackDays ?? current.expiredLookbackDays;
+  expiredLookbackDays = Math.min(365, Math.max(7, expiredLookbackDays));
 
   const rows = asRows<PrefsRow>(
     await sql`
@@ -137,7 +152,9 @@ export async function updateDigestPrefsForEmail(
         include_linkedin = ${includeLinkedin},
         include_x = ${includeX},
         include_trending_x = ${includeTrendingX},
+        include_expired_recycle = ${includeExpiredRecycle},
         look_ahead_days = ${lookAheadDays},
+        expired_lookback_days = ${expiredLookbackDays},
         updated_at = NOW()
       WHERE email = ${normalized}
       RETURNING *

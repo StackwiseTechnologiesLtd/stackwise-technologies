@@ -10,6 +10,7 @@ import {
   type ContentCalendarDigestPrefs,
 } from "@/lib/content-calendar/digest-prefs-repository";
 import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
+import { expiredLookbackStart } from "@/lib/content-calendar/expired-posts";
 import { listContentCalendarPostsForDigest } from "@/lib/content-calendar/repository";
 import { listRecentXHarvestSignals } from "@/lib/content-calendar/x-trending-signals";
 import { sendEmail } from "@/lib/emails/sendEmail";
@@ -67,7 +68,8 @@ export async function runContentDailyDigest(options?: {
   }
 
   const maxLookAhead = Math.max(...recipients.map((r) => r.lookAheadDays), 7);
-  const fromIso = todayIso;
+  const maxLookback = Math.max(...recipients.map((r) => r.expiredLookbackDays), 60);
+  const fromIso = expiredLookbackStart(today, maxLookback);
   const toIso = isoDateLocal(addDays(today, maxLookAhead));
   const posts = await listContentCalendarPostsForDigest({ from: fromIso, to: toIso });
   const trendingX = await listRecentXHarvestSignals({ limit: 8, sinceHours: 96 });

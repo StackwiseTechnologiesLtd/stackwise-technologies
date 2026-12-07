@@ -39,6 +39,10 @@ export async function PATCH(request: Request) {
       includeX: typeof body.includeX === "boolean" ? body.includeX : undefined,
       includeTrendingX: typeof body.includeTrendingX === "boolean" ? body.includeTrendingX : undefined,
       lookAheadDays: typeof body.lookAheadDays === "number" ? body.lookAheadDays : undefined,
+      includeExpiredRecycle:
+        typeof body.includeExpiredRecycle === "boolean" ? body.includeExpiredRecycle : undefined,
+      expiredLookbackDays:
+        typeof body.expiredLookbackDays === "number" ? body.expiredLookbackDays : undefined,
     });
     return NextResponse.json({ prefs });
   } catch (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { ContentCalendarDigestSettings } from "@/components/admin/content-calendar/ContentCalendarDigestSettings";
+import { ContentCalendarExpiredBanner } from "@/components/admin/content-calendar/ContentCalendarExpiredBanner";
 import { ContentCalendarDayExpandModal } from "@/components/admin/content-calendar/ContentCalendarDayExpandModal";
 import { ContentCalendarPostSheet } from "@/components/admin/content-calendar/ContentCalendarPostSheet";
 import {
@@ -322,6 +323,7 @@ export function ContentCalendarPanel() {
           channels={channelsInView}
         />
 
+        <ContentCalendarExpiredBanner onRecycled={() => void load({ force: true })} />
         <ContentCalendarDigestSettings />
 
         {error ? (

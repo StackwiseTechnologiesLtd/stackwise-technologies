@@ -1,4 +1,5 @@
 import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
+import { daysOverdue, isExpiredContentPost } from "@/lib/content-calendar/expired-posts";
 import type { ContentCalendarDigestPrefs } from "@/lib/content-calendar/digest-prefs-repository";
 import type { XContentTrendSignal } from "@/lib/content-calendar/x-trending-signals";
 import {
@@ -15,7 +16,8 @@ export type DigestPostLine = {
   scheduledTime: string | null;
   script: string;
   notes: string;
-  kind: "due_today" | "work_today" | "upcoming";
+  kind: "due_today" | "work_today" | "upcoming" | "expired_recycle";
+  daysOverdue?: number;
 };
 
 export type ContentDailyDigestPayload = {
@@ -24,6 +26,7 @@ export type ContentDailyDigestPayload = {
   dueToday: DigestPostLine[];
   workToday: DigestPostLine[];
   upcoming: DigestPostLine[];
+  expiredRecycle: DigestPostLine[];
   trendingX: XContentTrendSignal[];
   calendarUrl: string;
   settingsUrl: string;
@@ -68,6 +71,7 @@ export function buildContentDailyDigest(options: {
   const dueToday: DigestPostLine[] = [];
   const workToday: DigestPostLine[] = [];
   const upcoming: DigestPostLine[] = [];
+  const expiredRecycle: DigestPostLine[] = [];
 
   for (const post of filtered) {
     const line: DigestPostLine = {
@@ -80,6 +84,20 @@ export function buildContentDailyDigest(options: {
       notes: post.notes.trim(),
       kind: "upcoming",
     };
+
+    if (
+      options.prefs.includeExpiredRecycle &&
+      isExpiredContentPost(post, todayIso)
+    ) {
+      const overdue = daysOverdue(post.scheduledOn, todayIso);
+      expiredRecycle.push({
+        ...line,
+        kind: "expired_recycle",
+        daysOverdue: overdue,
+        notes: line.notes || `Missed ${overdue} day(s) ago — reschedule or publish today.`,
+      });
+      continue;
+    }
 
     const isDueToday = post.scheduledOn === todayIso && post.status !== "published";
     const isWorkToday =
@@ -103,6 +121,7 @@ export function buildContentDailyDigest(options: {
   dueToday.sort(sortLines);
   workToday.sort(sortLines);
   upcoming.sort(sortLines);
+  expiredRecycle.sort((a, b) => (b.daysOverdue ?? 0) - (a.daysOverdue ?? 0));
 
   const base = options.baseUrl.replace(/\/$/, "");
   const displayDate = today.toLocaleDateString(undefined, {
@@ -118,6 +137,7 @@ export function buildContentDailyDigest(options: {
     dueToday,
     workToday,
     upcoming,
+    expiredRecycle,
     trendingX: options.prefs.includeTrendingX ? options.trendingX : [],
     calendarUrl: `${base}/admin/content-calendar`,
     settingsUrl: `${base}/admin/content-calendar#digest-settings`,
@@ -143,7 +163,11 @@ export function formatDigestForEmail(payload: ContentDailyDigestPayload): {
     for (const line of lines) {
       const ch = contentCalendarChannelLabels[line.channel];
       const time = line.scheduledTime ? ` ${line.scheduledTime}` : "";
-      const head = `• [${ch}] ${line.title} — ${line.scheduledOn}${time}`;
+      const overdue =
+        line.kind === "expired_recycle" && line.daysOverdue
+          ? ` (${line.daysOverdue}d overdue)`
+          : "";
+      const head = `• [${ch}] ${line.title} — ${line.scheduledOn}${time}${overdue}`;
       items.push(head);
       if (showScript && line.script) {
         items.push(`  Post:\n${line.script.split("\n").map((l) => `  ${l}`).join("\n")}`);
@@ -165,6 +189,19 @@ export function formatDigestForEmail(payload: ContentDailyDigestPayload): {
 
   pushSection("Publish today", payload.dueToday, true);
   pushSection("Work on today (creating)", payload.workToday, true);
+  if (payload.expiredRecycle.length > 0) {
+    pushSection(
+      `Missed — recycle (${payload.expiredRecycle.length})`,
+      payload.expiredRecycle.slice(0, 8),
+      true,
+    );
+    sections.push(
+      "\nTip: open the calendar → “Reschedule missed to today” or drag posts to a new day.\n",
+    );
+    htmlSections.push(
+      `<p style="font-size:12px;color:#64748b;margin:8px 0 0;">Open the calendar and use <strong>Reschedule missed to today</strong> so scripts don’t go to waste.</p>`,
+    );
+  }
   pushSection(`Upcoming (${payload.upcoming.length})`, payload.upcoming.slice(0, 12), false);
 
   if (payload.trendingX.length > 0) {
@@ -207,12 +244,20 @@ ${sections.join("\n")}`;
 
   const dueCount = payload.dueToday.length;
   const workCount = payload.workToday.length;
-  const subject =
-    dueCount > 0
-      ? `Today: ${dueCount} to publish${workCount > 0 ? `, ${workCount} to work on` : ""}`
-      : workCount > 0
-        ? `Today: work on ${workCount} post(s)`
-        : "Your content calendar for today";
+  const expiredCount = payload.expiredRecycle.length;
+  let subject = "Your content calendar for today";
+  if (dueCount > 0) {
+    subject = `Today: ${dueCount} to publish${workCount > 0 ? `, ${workCount} to work on` : ""}`;
+  } else if (workCount > 0) {
+    subject = `Today: work on ${workCount} post(s)`;
+  }
+  if (expiredCount > 0) {
+    if (dueCount === 0 && workCount === 0) {
+      subject = `${expiredCount} missed post(s) to recycle`;
+    } else {
+      subject += `; ${expiredCount} to recycle`;
+    }
+  }
 
   return { subject, bodyText, bodyHtml };
 }
