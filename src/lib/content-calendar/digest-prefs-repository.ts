@@ -1,6 +1,34 @@
+import { DIGEST_PREFS_SCHEMA_STATEMENTS } from "@/lib/content-calendar/digest-prefs-schema";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
+
+const MIGRATE_HINT =
+  "Run npm run db:migrate (local) or npm run db:migrate:prod (production) to apply migrations 0035–0036.";
+
+let digestPrefsTableReady = false;
+
+function isMissingRelationError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return msg.includes("content_calendar_digest_prefs") && msg.includes("does not exist");
+}
+
+export function digestPrefsSetupError(error: unknown): string {
+  if (isMissingRelationError(error)) {
+    return `Notification settings table is missing. ${MIGRATE_HINT}`;
+  }
+  return error instanceof Error ? error.message : "Database error";
+}
+
+async function ensureDigestPrefsTable(): Promise<void> {
+  if (digestPrefsTableReady || !isDatabaseConfigured()) return;
+  await ensureSchema();
+  const sql = getSql();
+  for (const statement of DIGEST_PREFS_SCHEMA_STATEMENTS) {
+    await sql.query(statement);
+  }
+  digestPrefsTableReady = true;
+}
 
 export type ContentCalendarDigestPrefs = {
   email: string;
@@ -55,7 +83,7 @@ const DEFAULT_PREFS: Omit<ContentCalendarDigestPrefs, "email" | "lastSentAt" | "
 
 async function ready() {
   if (!isDatabaseConfigured()) throw new Error("DATABASE_URL is required");
-  await ensureSchema();
+  await ensureDigestPrefsTable();
 }
 
 export async function getDigestPrefsForEmail(

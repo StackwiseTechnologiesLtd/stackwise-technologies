@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
+import { AdminNotificationsLink } from "@/components/admin/AdminNotificationsLink";
 import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import Mark from "@/components/Mark";
 import { useToast } from "@/components/ToastProvider";
@@ -388,6 +389,12 @@ export function AdminShell({
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <AdminNotificationsLink
+              show={
+                Boolean(user) &&
+                (portalAccess?.kind === "owner" || Boolean(portalAccess?.hasContentCalendar))
+              }
+            />
             {user ? (
               <AdminUserAvatar
                 email={user.email}

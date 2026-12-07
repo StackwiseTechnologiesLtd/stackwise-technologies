@@ -52,7 +52,7 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         id: "agency.content_calendar",
         label: "Content calendar",
         description: "Scripts, schedule, and media",
-        paths: ["/admin/content-calendar"],
+        paths: ["/admin/content-calendar", "/admin/notifications"],
       },
     ],
   },

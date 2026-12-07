@@ -138,6 +138,7 @@ export function adminPageTitle(pathname: string): string {
   if (pathname === "/admin") return "Overview";
   if (pathname === "/admin/projects") return "Projects";
   if (pathname.startsWith("/admin/projects/")) return "Project";
+  if (pathname === "/admin/notifications") return "Notifications";
   if (pathname.startsWith("/admin/content-calendar")) {
     return contentCalendarPageTitle(pathname);
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  digestPrefsSetupError,
   ensureDigestPrefsForEmail,
   updateDigestPrefsForEmail,
 } from "@/lib/content-calendar/digest-prefs-repository";
@@ -16,8 +17,9 @@ export async function GET() {
     const prefs = await ensureDigestPrefsForEmail(ctx.session.email);
     return NextResponse.json({ prefs });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Load failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const message = digestPrefsSetupError(error);
+    const status = message.includes("db:migrate") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -46,7 +48,8 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ prefs });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Update failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const message = digestPrefsSetupError(error);
+    const status = message.includes("db:migrate") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

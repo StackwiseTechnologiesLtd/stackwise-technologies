@@ -5,7 +5,11 @@ import { ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useCallback, useState } from "react";
 
-export function ContentCalendarDigestSettings() {
+export function ContentCalendarDigestSettings({
+  variant = "embedded",
+}: {
+  variant?: "embedded" | "page";
+}) {
   const [prefs, setPrefs] = useState<ContentCalendarDigestPrefs | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -16,7 +20,10 @@ export function ContentCalendarDigestSettings() {
     try {
       const res = await fetch("/api/admin/content-calendar/digest-settings");
       const data = (await res.json()) as { prefs?: ContentCalendarDigestPrefs; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Failed to load");
+      if (!res.ok) {
+        const err = data.error ?? "Failed to load";
+        throw new Error(err);
+      }
       setPrefs(data.prefs ?? null);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Load failed");
@@ -58,9 +65,12 @@ export function ContentCalendarDigestSettings() {
     }
   }
 
+  const sectionClass =
+    variant === "page" ? "content-cal-digest-settings content-cal-digest-settings--page" : "content-cal-digest-settings";
+
   if (loading) {
     return (
-      <section id="digest-settings" className="content-cal-digest-settings">
+      <section id="digest-settings" className={sectionClass}>
         <p className="text-sm text-muted">Loading notification settings…</p>
       </section>
     );
@@ -68,20 +78,28 @@ export function ContentCalendarDigestSettings() {
 
   if (!prefs) {
     return (
-      <section id="digest-settings" className="content-cal-digest-settings">
+      <section id="digest-settings" className={sectionClass}>
         <p className="text-sm text-red-600">{message ?? "Could not load settings."}</p>
+        {message?.includes("db:migrate") ? (
+          <p className="mt-2 text-xs text-muted">
+            Or ask an owner to run <code className="text-foreground">npm run db:migrate:prod</code> on the
+            server.
+          </p>
+        ) : null}
       </section>
     );
   }
 
   return (
-    <section id="digest-settings" className="content-cal-digest-settings">
+    <section id="digest-settings" className={sectionClass}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Daily email brief</h2>
+          <h2 className="text-sm font-semibold text-foreground">
+            {variant === "page" ? "Content calendar email" : "Daily email brief"}
+          </h2>
           <p className="mt-1 max-w-xl text-xs text-muted">
-            Morning digest with what to publish today, what to work on, upcoming schedule, and X harvest
-            angles when available. Turn sections on or off below.
+            Morning digest with what to publish today, what to work on, upcoming schedule, missed posts to
+            recycle, and X harvest angles when available.
           </p>
         </div>
         {message ? (

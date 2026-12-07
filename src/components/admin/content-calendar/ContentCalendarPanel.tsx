@@ -1,7 +1,8 @@
 "use client";
 
-import { ContentCalendarDigestSettings } from "@/components/admin/content-calendar/ContentCalendarDigestSettings";
+import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
 import { ContentCalendarExpiredBanner } from "@/components/admin/content-calendar/ContentCalendarExpiredBanner";
+import Link from "next/link";
 import { ContentCalendarDayExpandModal } from "@/components/admin/content-calendar/ContentCalendarDayExpandModal";
 import { ContentCalendarPostSheet } from "@/components/admin/content-calendar/ContentCalendarPostSheet";
 import {
@@ -324,7 +325,15 @@ export function ContentCalendarPanel() {
         />
 
         <ContentCalendarExpiredBanner onRecycled={() => void load({ force: true })} />
-        <ContentCalendarDigestSettings />
+        <div className="content-cal-notifications-cta border-b border-[var(--admin-border)] px-4 py-2 sm:px-5">
+          <Link
+            href="/admin/notifications"
+            className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-foreground"
+          >
+            <AdminNavIcon name="bell" className="size-4" />
+            Notification settings
+          </Link>
+        </div>
 
         {error ? (
           <p className="border-b border-red-500/25 bg-red-500/10 px-4 py-3 text-sm sm:px-5">
