@@ -1,4 +1,5 @@
 import type { ContentDailyDigestPayload, DigestPostLine } from "@/lib/content-calendar/build-daily-digest";
+import { buildDigestBentoImagesHtml } from "@/lib/content-calendar/digest-email-bento";
 import { contentCalendarChannelLabels, type ContentCalendarChannel } from "@/lib/content-calendar/types";
 
 export type DigestEmailStats = {
@@ -110,25 +111,7 @@ function referenceLinksHtml(line: DigestPostLine): string {
 function postImagesHtml(line: DigestPostLine): string {
   const urls =
     line.imageUrls.length > 0 ? line.imageUrls : line.thumbnailUrl ? [line.thumbnailUrl] : [];
-  if (urls.length === 0) return "";
-
-  if (urls.length === 1) {
-    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr>
-      <td style="padding:0;">
-        <img src="${escapeHtml(urls[0]!)}" alt="" width="156" style="display:block;width:156px;max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;" />
-      </td>
-    </tr></table>`;
-  }
-
-  const cells = urls
-    .map(
-      (url) =>
-        `<td style="padding:0 6px 0 0;vertical-align:top;width:${Math.floor(100 / urls.length)}%;">
-          <img src="${escapeHtml(url)}" alt="" width="108" style="display:block;width:100%;max-width:108px;height:auto;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;" />
-        </td>`,
-    )
-    .join("");
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr>${cells}</tr></table>`;
+  return buildDigestBentoImagesHtml(urls);
 }
 
 function postCard(line: DigestPostLine, showScript: boolean): string {
@@ -156,8 +139,7 @@ function postCard(line: DigestPostLine, showScript: boolean): string {
       ? `<p style="margin:6px 0 0;font-size:12px;color:#64748b;">${escapeHtml(line.notes.split("\n")[0] ?? "")}</p>`
       : "";
 
-  const sideBySideThumb = line.thumbnailUrl && line.imageUrls.length === 1;
-  const images = sideBySideThumb ? "" : postImagesHtml(line);
+  const images = postImagesHtml(line);
   const refs = referenceLinksHtml(line);
   const openInCalendar = `<p style="margin:8px 0 0;font-size:11px;"><a href="${escapeHtml(line.postUrl)}" style="color:#541111;text-decoration:underline;">Open in calendar</a></p>`;
 
@@ -169,22 +151,6 @@ function postCard(line: DigestPostLine, showScript: boolean): string {
         ${scriptBlock}
         ${notesLine}
         ${openInCalendar}`;
-
-  const thumb = line.thumbnailUrl;
-  if (sideBySideThumb && thumb) {
-    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;">
-    <tr>
-      <td style="padding:12px 14px;background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${border};border-radius:8px;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-          <td width="132" valign="top" style="padding:0 14px 0 0;">
-            <img src="${escapeHtml(thumb)}" alt="" width="120" style="display:block;width:120px;max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(15,23,42,0.08);" />
-          </td>
-          <td valign="top" style="padding:0;">${bodyInner}</td>
-        </tr></table>
-      </td>
-    </tr>
-  </table>`;
-  }
 
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;">
     <tr>
