@@ -163,6 +163,15 @@ export async function regenerateContractDraft(
     updatedAt: Date.now(),
   };
   await saveContractEngagement(updated);
+
+  if (updated.bodyMarkdown.trim()) {
+    try {
+      await sendContractAdminReviewEmail(updated);
+    } catch (error) {
+      console.error("[contracts] admin review email failed", error);
+    }
+  }
+
   return updated;
 }
 

@@ -372,8 +372,43 @@ const contentDailyDigest001: EmailTemplateParts = {
 </html>`,
 };
 
+const opsApproval001: EmailTemplateParts = {
+  subject: "Approve: {{headline}} — Stackwise",
+  txt: `{{headline}}
+
+{{bodyText}}
+
+Approve or deny (the link opens a confirm step; opening this email does not send anything):
+{{decideUrl}}
+
+— Stackwise Technologies`,
+  html: `<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:24px;background:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#334155;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;">
+      <tr>
+        <td style="background:#ffffff;border-radius:16px;padding:32px 24px;">
+          <div style="border-bottom:1px solid #f1f5f9;padding-bottom:24px;margin-bottom:20px;">
+            <div style="font-size:20px;font-weight:700;color:#541111;">Stackwise</div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px;">Needs your permission</div>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#541111;">{{headline}}</div>
+          <div style="font-size:13px;line-height:1.5;margin:12px 0;">{{bodyHtml}}</div>
+          <a href="{{decideUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:16px 24px;margin:16px 0;">Review and decide</a>
+          <div style="font-size:12px;color:#64748b;line-height:1.45;">Opening this email does not send anything. Confirm on the next page.</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:12px 2px;font-size:12px;color:#64748b;">Stackwise Technologies Limited · RC: 9398438</td>
+      </tr>
+    </table>
+  </body>
+</html>`,
+};
+
 const TEMPLATES: Record<string, Record<string, EmailTemplateParts>> = {
   "agency-attention": { "0.0.1": agencyAttention001 },
+  "ops-approval": { "0.0.1": opsApproval001 },
   "content-daily-digest": { "0.0.1": contentDailyDigest001 },
   "login-otp": { "0.0.1": loginOtp001 },
   "payment-link": { "0.0.1": paymentLink001 },

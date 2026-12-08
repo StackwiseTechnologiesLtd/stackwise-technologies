@@ -6,6 +6,7 @@ import {
 } from "@/lib/contracts/urls";
 import { parseNotifyEmails } from "@/lib/emails/deliveryConfig";
 import { sendEmail } from "@/lib/emails/sendEmail";
+import { requestOperatorApproval } from "@/lib/ops/approvals";
 
 const VERSION = "0.0.1";
 
@@ -20,6 +21,28 @@ export async function sendContractAdminReviewEmail(
 
   const reviewUrl = contractAdminReviewUrl(engagement);
   const kind = contractDocumentKindLabel(engagement.documentKind);
+  const excerpt = engagement.bodyMarkdown.replace(/\s+/g, " ").trim().slice(0, 500);
+
+  try {
+    await requestOperatorApproval({
+      kind: "contract_send",
+      resourceKey: engagement.id,
+      title: `Send ${engagement.reference} to ${engagement.customerName}`,
+      summary: [
+        `AI drafted a ${kind} for ${engagement.customerName} (${engagement.customerEmail}).`,
+        `Title: ${engagement.title}`,
+        "Approving sends this draft to the client.",
+        `Edit first: ${reviewUrl}`,
+        excerpt ? `Excerpt: ${excerpt}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      payload: { contractId: engagement.id },
+    });
+    return;
+  } catch (error) {
+    console.error("[contracts] approval request failed; sending review link", error);
+  }
 
   await sendEmail({
     to: adminEmails[0]!,

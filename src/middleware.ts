@@ -26,6 +26,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/admin") ||
+    pathname.startsWith("/approve") ||
     pathname.startsWith("/branding") ||
     pathname.startsWith("/pay") ||
     pathname.startsWith("/r/") ||

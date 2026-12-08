@@ -15,7 +15,9 @@ import {
 import type { GrowthPlatform } from "@/lib/growth/types";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { outreachSendMode } from "@/lib/growth/outreach-send-mode";
 import { getIcpConfig } from "@/lib/growth/repository";
+import { requestOperatorApproval } from "@/lib/ops/approvals";
 
 async function ready() {
   if (!isDatabaseConfigured()) {
@@ -199,8 +201,7 @@ export async function runOutreachCampaign(
   const sql = getSql();
   const limit = Math.min(500, Math.max(1, options.limit ?? 200));
   const offset = Math.max(0, options.offset ?? 0);
-  const send =
-    options.send !== false && process.env.GROWTH_OUTREACH_SEND !== "0";
+  const sendMode = outreachSendMode(process.env.GROWTH_OUTREACH_SEND, options.send);
   const config = await getIcpConfig();
 
   const runId = crypto.randomUUID();
@@ -351,8 +352,10 @@ export async function runOutreachCampaign(
         usedAi = draft.usedAi;
         if (draft.usedAi) totals.used_ai += 1;
 
-        if (!send) {
+        if (sendMode === "dry") {
           status = "dry_run";
+        } else if (sendMode === "approval") {
+          status = "awaiting_approval";
         } else {
           const bodyHtml = textToHtmlParagraphs(bodyText);
           const result = await sendEmail({
@@ -453,19 +456,46 @@ export async function runOutreachCampaign(
       }),
     );
 
-    await new Promise((r) => setTimeout(r, 250));
+    if (sendMode === "immediate") {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+
+  const awaiting = items.filter((item) => item.status === "awaiting_approval");
+  let runStatus = "completed";
+  if (awaiting.length > 0) {
+    runStatus = "awaiting_approval";
+    const preview = awaiting
+      .slice(0, 8)
+      .map(
+        (item) =>
+          `${item.recipientName ?? "Contact"} <${item.recipientEmail ?? ""}> — ${item.subjectLine}`,
+      )
+      .join("\n");
+    const extra = awaiting.length > 8 ? `\n…and ${awaiting.length - 8} more` : "";
+    try {
+      await requestOperatorApproval({
+        kind: "outreach_send",
+        resourceKey: runId,
+        title: `Send ${awaiting.length} outreach email${awaiting.length === 1 ? "" : "s"}`,
+        summary: `These drafts are ready. Approving sends them from the company address.\n\n${preview}${extra}`,
+        payload: { runId },
+      });
+    } catch (error) {
+      console.error("[outreach] approval request failed", error);
+    }
   }
 
   const completedAt = new Date().toISOString();
   await sql`
     UPDATE growth_outreach_runs
-    SET status = 'completed', completed_at = ${completedAt}::timestamptz, totals = ${JSON.stringify(totals)}::jsonb
+    SET status = ${runStatus}, completed_at = ${completedAt}::timestamptz, totals = ${JSON.stringify(totals)}::jsonb
     WHERE id = ${runId}::uuid
   `;
 
   const run = mapRun({
     id: runId,
-    status: "completed",
+    status: runStatus,
     started_at: startedAt,
     completed_at: completedAt,
     totals,
