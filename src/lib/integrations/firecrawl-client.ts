@@ -1,5 +1,10 @@
+const LOCAL_FIRECRAWL = "http://localhost:3002";
+
+/** Local Next and scripts use the Docker stack. Production uses FIRECRAWL_API_BASE only. */
 export function firecrawlApiBase(): string {
-  return (process.env.FIRECRAWL_API_BASE ?? "http://localhost:3002").replace(/\/$/, "");
+  const configured = process.env.FIRECRAWL_API_BASE?.trim().replace(/\/$/, "") ?? "";
+  if (process.env.NODE_ENV !== "production") return configured || LOCAL_FIRECRAWL;
+  return configured;
 }
 
 function authHeaders(): Record<string, string> {
@@ -18,6 +23,7 @@ export type FirecrawlSearchHit = {
 /** v2.11+ self-hosted serves GET `/` (200); older stacks used `/v0/health/readiness`. */
 export async function firecrawlHealth(): Promise<boolean> {
   const base = firecrawlApiBase();
+  if (!base) return false;
   const paths = ["/", "/v0/health/readiness"];
   for (const path of paths) {
     try {
@@ -47,6 +53,11 @@ async function firecrawlPost(
   timeoutMs: number,
 ): Promise<Response> {
   const base = firecrawlApiBase();
+  if (!base) {
+    throw new Error(
+      "FIRECRAWL_API_BASE is not set. Locally this is http://localhost:3002 after npm run integrations:firecrawl:up.",
+    );
+  }
   let last: Response | null = null;
   for (const path of paths) {
     const res = await fetch(`${base}${path}`, {

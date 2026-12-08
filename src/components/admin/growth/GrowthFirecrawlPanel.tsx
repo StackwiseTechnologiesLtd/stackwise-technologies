@@ -20,6 +20,7 @@ export function GrowthFirecrawlPanel() {
   const [query, setQuery] = useState("founder hiring full stack developer remote");
   const [limit, setLimit] = useState(10);
   const [apiOk, setApiOk] = useState<boolean | null>(null);
+  const [apiBase, setApiBase] = useState("http://localhost:3002");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<DiscoverResult | null>(null);
 
@@ -27,7 +28,8 @@ export function GrowthFirecrawlPanel() {
     try {
       const res = await fetch("/api/admin/growth/firecrawl/discover");
       if (!res.ok) throw new Error("status");
-      const json = (await res.json()) as { ok: boolean };
+      const json = (await res.json()) as { ok: boolean; apiBase?: string };
+      if (json.apiBase) setApiBase(json.apiBase);
       setApiOk(json.ok);
     } catch {
       setApiOk(false);
@@ -101,7 +103,7 @@ export function GrowthFirecrawlPanel() {
       <section className="rounded-xl border border-line bg-panel p-5 sm:p-6">
         <p className="text-sm text-muted">
           Local API:{" "}
-          <code className="text-foreground">http://localhost:3002</code>
+          <code className="text-foreground">{apiBase}</code>
           {" · "}
           {apiOk === null ? "Checking…" : apiOk ? "Connected" : "Down — run npm run integrations:firecrawl:up"}
         </p>

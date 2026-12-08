@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
 import { discoverFirecrawlLeads } from "@/lib/growth/firecrawl-leads";
-import { firecrawlHealth } from "@/lib/integrations/firecrawl-client";
+import { firecrawlApiBase, firecrawlHealth } from "@/lib/integrations/firecrawl-client";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const ok = await firecrawlHealth();
-  return NextResponse.json({ ok, apiBase: process.env.FIRECRAWL_API_BASE ?? "http://localhost:3002" });
+  return NextResponse.json({ ok, apiBase: firecrawlApiBase() || "not configured" });
 }
 
 export async function POST(request: Request) {
