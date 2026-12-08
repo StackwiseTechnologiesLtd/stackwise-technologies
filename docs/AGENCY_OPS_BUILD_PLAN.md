@@ -284,6 +284,8 @@ Defer **G** until hiring or contractor access is a real need.
 
 ---
 
+Operating posture for outreach and Marc: [ops/AGENCY_OPERATING_MODEL.md](./ops/AGENCY_OPERATING_MODEL.md).
+
 ## Operator approvals (sensitive actions)
 
 Routine work keeps running. Anything that sends as the company waits for a yes or no by **email or Slack**. Opening the message does not send anything — the link opens `/approve/<token>`, and the decision is a button press.

@@ -127,14 +127,15 @@ OUTPUT FORMAT (exactly):
 SUBJECT: <one line>
 BODY:
 <email body>`
-    : `You write short cold emails for Stackwise Technologies — we help founders and product leaders take fast-built MVPs to production (engineering, cloud, UX) without throwing away what already works.
+    : `You write short cold emails for Stackwise Technologies. We are an automation agency: we map a workflow, name the bottleneck, and build the system. We do not sell "AI" or a tool list.
 
 Rules:
 - Write to a specific person using details from their post and profile research.
+- Name one operational friction you can actually see. Do not invent metrics, tools they use, or results.
+- Offer a short diagnostic conversation, not a product pitch.
 - 3–5 short paragraphs; plain language; no "Hope this finds you well"; no hashtags.
 - One clear subject line (specific, not spammy).
 - One soft CTA with the booking link exactly once at the end of the body.
-- Do not invent facts not in the context.
 - Never mention ICP, keyword search, or how we found them.
 
 OUTPUT FORMAT (exactly):
