@@ -21,8 +21,8 @@ function dockerOk() {
   return spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
 }
 
-/** Firecrawl API + Playwright + FDB often OOM below ~6 GiB Docker VM RAM. */
-const MIN_DOCKER_MEMORY_GIB = 5.5;
+/** Capped stack (see docker-compose.lowmem.yaml). Do not raise the Docker VM to fit the upstream 12 GB limits. */
+const MIN_DOCKER_MEMORY_GIB = 3.5;
 
 function dockerMemoryGib() {
   const r = spawnSync("docker", ["info", "--format", "{{.MemTotal}}"], {
@@ -47,8 +47,8 @@ if (!dockerOk()) {
 const memGib = dockerMemoryGib();
 if (memGib != null && memGib < MIN_DOCKER_MEMORY_GIB) {
   console.error(
-    `Docker VM has ~${memGib.toFixed(1)} GiB RAM; Firecrawl needs ~6 GiB+ (Settings → Resources → Memory).\n` +
-      "After increasing, restart Docker Desktop, then run this command again.",
+    `Docker VM has ~${memGib.toFixed(1)} GiB RAM; the capped Firecrawl stack needs about 3.5 GiB inside Docker.\n` +
+      "Do not raise Docker memory on this machine. Free some containers, then run this again.",
   );
   process.exit(1);
 }
@@ -64,14 +64,35 @@ if (!fs.existsSync(composeEnvSrc)) {
 if (!fs.existsSync(composeEnvDst)) {
   fs.copyFileSync(composeEnvSrc, composeEnvDst);
   console.log("Wrote vendor/firecrawl/.env from deploy/integrations/firecrawl/compose.env");
+} else {
+  const current = fs.readFileSync(composeEnvDst, "utf8");
+  const missing = [];
+  for (const line of fs.readFileSync(composeEnvSrc, "utf8").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+    const key = trimmed.slice(0, trimmed.indexOf("="));
+    if (!new RegExp(`^${key}=`, "m").test(current)) missing.push(trimmed);
+  }
+  if (missing.length > 0) {
+    fs.appendFileSync(composeEnvDst, `\n${missing.join("\n")}\n`);
+    console.log("Added low-memory settings to vendor/firecrawl/.env");
+  }
 }
 
-console.log("Building and starting local Firecrawl (this can take several minutes)…\n");
-run("docker", ["compose", "up", "--build", "-d"], { cwd: firecrawlDir });
+const composeArgs = [
+  "compose",
+  "-f",
+  "docker-compose.yaml",
+  "-f",
+  path.join(root, "deploy/integrations/firecrawl/docker-compose.lowmem.yaml"),
+];
+const services = ["redis", "rabbitmq", "nuq-postgres", "playwright-service", "api"];
 
-// API harness often needs a second start after deps are warm (slow first boot).
+console.log("Starting local Firecrawl with a memory cap (no image rebuild)…\n");
+run("docker", [...composeArgs, "up", "-d", ...services], { cwd: firecrawlDir });
+
 console.log("\nEnsuring API container is up…");
-run("docker", ["compose", "up", "-d", "api"], { cwd: firecrawlDir });
+run("docker", [...composeArgs, "up", "-d", "api"], { cwd: firecrawlDir });
 await new Promise((r) => setTimeout(r, 90_000));
 
 async function waitFor(url, maxMs = 900_000) {

@@ -1,0 +1,23 @@
+# Caps for an 8 GB Mac. The upstream compose asks for 8 GB (API) + 4 GB (Playwright).
+services:
+  playwright-service:
+    cpus: "1.0"
+    mem_limit: 1536m
+    memswap_limit: 1536m
+  api:
+    cpus: "1.5"
+    mem_limit: 1536m
+    memswap_limit: 1536m
+  redis:
+    mem_limit: 192m
+    memswap_limit: 192m
+  rabbitmq:
+    mem_limit: 512m
+    memswap_limit: 512m
+  nuq-postgres:
+    mem_limit: 256m
+    memswap_limit: 256m
+  foundationdb:
+    profiles: ["fdb"]
+  foundationdb-init:
+    profiles: ["fdb"]
