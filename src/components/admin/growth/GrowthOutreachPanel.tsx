@@ -140,11 +140,11 @@ export function GrowthOutreachPanel() {
             <h3 className="text-base font-semibold tracking-tight">Campaign</h3>
             <p className="mt-1 max-w-2xl text-sm text-muted">
               Generates a personalized message per lead, wraps it in the Stackwise email template, and
-              sends via SMTP when an email is on file. Each address is syntax-checked and verified for a
-              domain MX record before send; invalid addresses are logged, not sent. Sent messages are
-              listed below so you can mark reply status later. Set{" "}
-              <code className="text-foreground">GROWTH_OUTREACH_SEND=0</code> in{" "}
-              <code className="text-foreground">.env.local</code> to draft only (no SMTP).{" "}
+              queues them for an approve link in email or Slack before anything is sent. Each address is
+              syntax-checked and verified for a domain MX record; invalid addresses are logged, not sent.
+              Sent messages are listed below so you can mark reply status later. Set{" "}
+              <code className="text-foreground">GROWTH_OUTREACH_SEND=0</code> to draft only, or{" "}
+              <code className="text-foreground">GROWTH_OUTREACH_SEND=immediate</code> to send with no ask.{" "}
               <strong className="font-medium text-foreground">firecrawl</strong> leads (and{" "}
               <code className="text-foreground">GROWTH_OUTREACH_SKIP_SCORE=1</code>) skip the minimum
               fit score for AI tailoring.

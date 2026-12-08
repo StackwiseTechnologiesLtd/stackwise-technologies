@@ -13,12 +13,6 @@ const VERSION = "0.0.1";
 export async function sendContractAdminReviewEmail(
   engagement: ContractEngagement,
 ): Promise<void> {
-  const adminEmails = parseNotifyEmails();
-  if (!adminEmails.length) {
-    console.info("[contracts] no ADMIN_NOTIFY_EMAILS — skip admin review email");
-    return;
-  }
-
   const reviewUrl = contractAdminReviewUrl(engagement);
   const kind = contractDocumentKindLabel(engagement.documentKind);
   const excerpt = engagement.bodyMarkdown.replace(/\s+/g, " ").trim().slice(0, 500);
@@ -42,6 +36,12 @@ export async function sendContractAdminReviewEmail(
     return;
   } catch (error) {
     console.error("[contracts] approval request failed; sending review link", error);
+  }
+
+  const adminEmails = parseNotifyEmails();
+  if (!adminEmails.length) {
+    console.info("[contracts] no ADMIN_NOTIFY_EMAILS — skip admin review email");
+    return;
   }
 
   await sendEmail({

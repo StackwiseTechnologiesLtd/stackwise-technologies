@@ -71,6 +71,7 @@ export const adminNavSections: AdminNavSection[] = [
     label: "Agency",
     items: [
       { href: "/admin", label: "Overview", icon: "overview", match: "exact" },
+      { href: "/admin/approvals", label: "Approvals", icon: "logs", match: "prefix" },
       { href: "/admin/projects", label: "Projects", icon: "projects", match: "prefix" },
       {
         href: "/admin/content-calendar",
@@ -140,6 +141,7 @@ export const adminGrowthNavChildren = adminPipelineNavChildren;
 
 export function adminPageTitle(pathname: string): string {
   if (pathname === "/admin") return "Overview";
+  if (pathname === "/admin/approvals") return "Approvals";
   if (pathname === "/admin/projects") return "Projects";
   if (pathname.startsWith("/admin/projects/")) return "Project";
   if (pathname === "/admin/notifications") return "Notifications";

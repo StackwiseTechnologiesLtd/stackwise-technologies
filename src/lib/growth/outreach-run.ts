@@ -519,6 +519,119 @@ export async function runOutreachCampaign(
   return { run, items };
 }
 
+export async function sendAwaitingOutreach(runId: string): Promise<{
+  sent: number;
+  failed: number;
+  logged: number;
+}> {
+  await ready();
+  const sql = getSql();
+  const itemRows = asRows<ItemRow>(
+    await sql`
+      SELECT *
+      FROM growth_outreach_items
+      WHERE run_id = ${runId}::uuid AND status = 'awaiting_approval'
+      ORDER BY created_at ASC
+    `,
+  );
+  if (itemRows.length === 0) {
+    throw new Error("No outreach drafts are waiting for approval");
+  }
+
+  let sent = 0;
+  let failed = 0;
+  let logged = 0;
+
+  for (const row of itemRows) {
+    const recipientEmail = row.recipient_email?.trim();
+    if (!recipientEmail) {
+      failed += 1;
+      await sql`
+        UPDATE growth_outreach_items
+        SET status = 'failed', error_message = 'Missing recipient email'
+        WHERE id = ${row.id}::uuid
+      `;
+      continue;
+    }
+
+    try {
+      const bodyText = row.body_text;
+      const result = await sendEmail({
+        to: recipientEmail,
+        template: "growth-outreach",
+        version: "0.0.1",
+        metadata: {
+          displayName: (row.recipient_name ?? "there").split(/\s+/)[0] || "there",
+          subjectLine: row.subject_line,
+          bodyText,
+          bodyHtml: textToHtmlParagraphs(bodyText),
+        },
+      });
+      if (result) {
+        sent += 1;
+        await sql`
+          UPDATE growth_outreach_items
+          SET status = 'sent', sent_at = NOW(), error_message = NULL
+          WHERE id = ${row.id}::uuid
+        `;
+        if (row.lead_id) {
+          await sql`
+            UPDATE growth_leads
+            SET pipeline_status = 'outreach', updated_at = NOW()
+            WHERE id = ${row.lead_id}::uuid
+          `;
+        }
+      } else {
+        logged += 1;
+        await sql`
+          UPDATE growth_outreach_items
+          SET status = 'smtp_dev_log', error_message = 'SMTP not configured — draft logged in dev console only'
+          WHERE id = ${row.id}::uuid
+        `;
+      }
+    } catch (error) {
+      failed += 1;
+      const message = error instanceof Error ? error.message : "Outreach failed";
+      await sql`
+        UPDATE growth_outreach_items
+        SET status = 'failed', error_message = ${message}
+        WHERE id = ${row.id}::uuid
+      `;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+
+  const runRows = asRows<RunRow>(
+    await sql`
+      SELECT id, status, started_at, completed_at, totals, created_by
+      FROM growth_outreach_runs
+      WHERE id = ${runId}::uuid
+      LIMIT 1
+    `,
+  );
+  const totals = runRows[0]?.totals ?? {
+    processed: itemRows.length,
+    sent: 0,
+    no_email: 0,
+    invalid_email: 0,
+    failed: 0,
+    used_ai: 0,
+  };
+  totals.sent = (totals.sent ?? 0) + sent;
+  totals.failed = (totals.failed ?? 0) + failed;
+  await sql`
+    UPDATE growth_outreach_runs
+    SET status = 'completed', completed_at = NOW(), totals = ${JSON.stringify(totals)}::jsonb
+    WHERE id = ${runId}::uuid
+  `;
+
+  if (failed > 0 && sent === 0 && logged === 0) {
+    throw new Error(`Outreach send failed for ${failed} recipient${failed === 1 ? "" : "s"}`);
+  }
+
+  return { sent, failed, logged };
+}
+
 export async function updateOutreachItemResponse(
   itemId: string,
   input: { responseStatus: OutreachResponseStatus; responseNotes?: string | null },

@@ -27,10 +27,18 @@ export async function POST(request: Request) {
   if (claimed.outcome === "ready") {
     try {
       const detail = await executeApprovedAction(claimed.approval);
-      await finishApproval(claimed.approval.id, { ok: true, detail });
+      try {
+        await finishApproval(claimed.approval.id, { ok: true, detail });
+      } catch (error) {
+        console.error("[approvals] could not record success", error);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Approval action failed";
-      await finishApproval(claimed.approval.id, { ok: false, error: message });
+      try {
+        await finishApproval(claimed.approval.id, { ok: false, error: message });
+      } catch (finishError) {
+        console.error("[approvals] could not record failure", finishError);
+      }
     }
   }
 
