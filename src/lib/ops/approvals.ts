@@ -413,6 +413,30 @@ export async function claimApprovalDecision(
   return claimKnownApproval(current, decision, via);
 }
 
+export async function getPendingApprovalForResource(
+  kind: ApprovalKind,
+  resourceKey: string,
+): Promise<OperatorApproval | null> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ApprovalRow>(
+    await sql`
+      SELECT
+        id, kind, resource_key, title, summary, payload, status, channels,
+        decided_via, result_note, error_message, expires_at, decided_at, created_at
+      FROM agency_approvals
+      WHERE kind = ${kind}
+        AND resource_key = ${resourceKey}
+        AND status = 'pending'
+        AND expires_at > NOW()
+      ORDER BY created_at DESC
+      LIMIT 1
+    `,
+  );
+  const row = rows[0];
+  return row ? mapRow(row) : null;
+}
+
 /** Same claim, for Marc in Slack. Callers must already know the sender is an operator. */
 export async function claimApprovalById(
   id: string,

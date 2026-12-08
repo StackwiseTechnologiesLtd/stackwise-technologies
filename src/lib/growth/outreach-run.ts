@@ -768,6 +768,59 @@ export async function sendDueFollowUps(limit = 8): Promise<{
   return { sent, failed, logged };
 }
 
+export async function updateOutreachDraft(
+  itemId: string,
+  input: { subjectLine: string; bodyText: string },
+): Promise<GrowthOutreachItem | null> {
+  await ready();
+  const subjectLine = input.subjectLine.trim().slice(0, 200);
+  const bodyText = input.bodyText.trim();
+  if (!subjectLine || !bodyText) {
+    throw new Error("Subject and body are required");
+  }
+  const sql = getSql();
+  const rows = asRows<ItemRow>(
+    await sql`
+      UPDATE growth_outreach_items
+      SET subject_line = ${subjectLine}, body_text = ${bodyText}
+      WHERE id = ${itemId}::uuid AND status = 'awaiting_approval'
+      RETURNING *
+    `,
+  );
+  const row = rows[0];
+  return row ? mapItem(row) : null;
+}
+
+export async function holdOutreachDraft(itemId: string): Promise<GrowthOutreachItem | null> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ItemRow>(
+    await sql`
+      UPDATE growth_outreach_items
+      SET status = 'held', error_message = 'Left out of this send'
+      WHERE id = ${itemId}::uuid AND status = 'awaiting_approval'
+      RETURNING *
+    `,
+  );
+  const row = rows[0];
+  return row ? mapItem(row) : null;
+}
+
+export async function restoreOutreachDraft(itemId: string): Promise<GrowthOutreachItem | null> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ItemRow>(
+    await sql`
+      UPDATE growth_outreach_items
+      SET status = 'awaiting_approval', error_message = NULL
+      WHERE id = ${itemId}::uuid AND status = 'held'
+      RETURNING *
+    `,
+  );
+  const row = rows[0];
+  return row ? mapItem(row) : null;
+}
+
 export async function updateOutreachItemResponse(
   itemId: string,
   input: { responseStatus: OutreachResponseStatus; responseNotes?: string | null },

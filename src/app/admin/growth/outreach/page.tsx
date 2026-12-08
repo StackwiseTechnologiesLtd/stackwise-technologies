@@ -8,7 +8,7 @@ export default function GrowthOutreachPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Email outreach"
-        description="Tailored cold emails from the Stackwise template. Sends only when a lead or CRM person has an email on file."
+        description="Read each draft, edit it, and approve the ones that should go out."
       />
       <GrowthOutreachPanel />
     </div>

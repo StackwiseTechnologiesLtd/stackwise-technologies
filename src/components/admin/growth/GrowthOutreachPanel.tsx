@@ -11,7 +11,20 @@ import type {
 import { outreachResponseStatuses } from "@/lib/growth/outreach-types";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { StackwiseSelect } from "@/components/stackwise";
+import {
+  ADMIN_BTN_GHOST,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_INPUT,
+  ADMIN_PANEL_PAD,
+} from "@/lib/ui/admin";
 import { useCallback, useState } from "react";
+
+function draftSender(body: string): string {
+  if (/stackwise/i.test(body)) return "Stackwise";
+  if (/daniel|teddy/i.test(body)) return "Daniel";
+  return "Draft";
+}
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
@@ -30,6 +43,9 @@ export function GrowthOutreachPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [runItems, setRunItems] = useState<GrowthOutreachItem[]>([]);
   const [itemsLoading, setItemsLoading] = useState(false);
+  const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [approving, setApproving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -38,7 +54,10 @@ export function GrowthOutreachPanel() {
       if (!res.ok) throw new Error("Could not load outreach runs");
       const json = (await res.json()) as { runs: GrowthOutreachRun[] };
       setRuns(json.runs);
-      if (!selectedId && json.runs[0]) setSelectedId(json.runs[0].id);
+      if (!selectedId && json.runs[0]) {
+        const waiting = json.runs.find((run) => run.status === "awaiting_approval");
+        setSelectedId(waiting?.id ?? json.runs[0].id);
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Load failed");
     } finally {
@@ -75,6 +94,97 @@ export function GrowthOutreachPanel() {
   useDeferredEffect(() => {
     void loadRunItems(selectedId);
   }, [selectedId, loadRunItems]);
+
+  function draftText(item: GrowthOutreachItem): { subject: string; body: string } {
+    return edits[item.id] ?? { subject: item.subjectLine, body: item.bodyText };
+  }
+
+  function editDraft(item: GrowthOutreachItem, patch: Partial<{ subject: string; body: string }>) {
+    const current = draftText(item);
+    setEdits((prev) => ({ ...prev, [item.id]: { ...current, ...patch } }));
+  }
+
+  async function saveDraft(item: GrowthOutreachItem) {
+    const next = draftText(item);
+    setSavingId(item.id);
+    try {
+      const res = await fetch(`/api/admin/growth/outreach/items/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subjectLine: next.subject, bodyText: next.body }),
+      });
+      const json = (await res.json()) as { error?: string; item?: GrowthOutreachItem };
+      if (!res.ok || !json.item) throw new Error(json.error ?? "Could not save the draft");
+      setRunItems((prev) => prev.map((row) => (row.id === json.item!.id ? json.item! : row)));
+      setEdits((prev) => {
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      });
+      toast.success("Draft saved");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Save failed");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function holdDraft(item: GrowthOutreachItem, restore = false) {
+    setSavingId(item.id);
+    try {
+      const res = await fetch(`/api/admin/growth/outreach/items/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(restore ? { restore: true } : { hold: true }),
+      });
+      const json = (await res.json()) as { error?: string; item?: GrowthOutreachItem };
+      if (!res.ok || !json.item) throw new Error(json.error ?? "Could not update the draft");
+      setRunItems((prev) => prev.map((row) => (row.id === json.item!.id ? json.item! : row)));
+      toast.success(restore ? "Put back in the send" : "Left out of this send");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not hold the draft");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function approveSend() {
+    if (!selectedId) return;
+    const waiting = runItems.filter((item) => item.status === "awaiting_approval");
+    if (waiting.length === 0) return;
+    if (!window.confirm(`Send ${waiting.length} email${waiting.length === 1 ? "" : "s"} now?`)) {
+      return;
+    }
+    setApproving(true);
+    try {
+      for (const item of waiting) {
+        if (!edits[item.id]) continue;
+        const res = await fetch(`/api/admin/growth/outreach/items/${item.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subjectLine: edits[item.id].subject,
+            bodyText: edits[item.id].body,
+          }),
+        });
+        const json = (await res.json()) as { error?: string };
+        if (!res.ok) throw new Error(json.error ?? "Could not save a draft before sending");
+      }
+      const res = await fetch(`/api/admin/growth/outreach/runs/${selectedId}/approve`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as { error?: string; detail?: string };
+      if (!res.ok) throw new Error(json.error ?? "Send failed");
+      toast.success(json.detail ?? "Sent");
+      setEdits({});
+      await load();
+      await loadRunItems(selectedId);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Send failed");
+    } finally {
+      setApproving(false);
+    }
+  }
 
   async function markResponse(
     itemId: string,
@@ -226,6 +336,105 @@ export function GrowthOutreachPanel() {
         </p>
       </section>
 
+      {selectedId && runItems.some((item) => item.status === "awaiting_approval" || item.status === "held") ? (
+        <section className={ADMIN_PANEL_PAD}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold tracking-tight text-foreground">Ready to send</h3>
+              <p className="mt-1 max-w-2xl text-sm text-muted">
+                Read each letter, change it, and leave anyone out. Approve sends only the ones still in this list.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={ADMIN_BTN_PRIMARY}
+              disabled={approving || !runItems.some((item) => item.status === "awaiting_approval")}
+              onClick={() => void approveSend()}
+            >
+              {approving
+                ? "Sending…"
+                : `Approve and send ${runItems.filter((item) => item.status === "awaiting_approval").length}`}
+            </button>
+          </div>
+          <ul className="mt-6 space-y-4">
+            {runItems
+              .filter((item) => item.status === "awaiting_approval")
+              .map((item) => {
+                const draft = draftText(item);
+                const dirty =
+                  draft.subject !== item.subjectLine || draft.body !== item.bodyText;
+                return (
+                  <li key={item.id} className="rounded-lg border border-[var(--admin-border)] p-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-medium text-foreground">
+                        {item.companyName || item.recipientName || "Lead"}
+                      </p>
+                      <p className="text-xs text-muted">
+                        From {draftSender(draft.body)} · {item.recipientEmail}
+                      </p>
+                    </div>
+                    <label className="mt-3 block text-xs text-muted" htmlFor={`subject-${item.id}`}>
+                      Subject
+                    </label>
+                    <input
+                      id={`subject-${item.id}`}
+                      className={`${ADMIN_INPUT} mt-1`}
+                      value={draft.subject}
+                      onChange={(event) => editDraft(item, { subject: event.target.value })}
+                    />
+                    <label className="mt-3 block text-xs text-muted" htmlFor={`body-${item.id}`}>
+                      Letter
+                    </label>
+                    <textarea
+                      id={`body-${item.id}`}
+                      className={`${ADMIN_INPUT} mt-1 min-h-40 resize-y`}
+                      value={draft.body}
+                      onChange={(event) => editDraft(item, { body: event.target.value })}
+                    />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={ADMIN_BTN_SECONDARY}
+                        disabled={!dirty || savingId === item.id}
+                        onClick={() => void saveDraft(item)}
+                      >
+                        {savingId === item.id ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        className={ADMIN_BTN_GHOST}
+                        disabled={savingId === item.id}
+                        onClick={() => void holdDraft(item)}
+                      >
+                        Leave out
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+          </ul>
+          {runItems.some((item) => item.status === "held") ? (
+            <ul className="mt-4 space-y-2">
+              {runItems
+                .filter((item) => item.status === "held")
+                .map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                    <span>Left out: {item.companyName || item.recipientName || "Lead"}</span>
+                    <button
+                      type="button"
+                      className={ADMIN_BTN_GHOST}
+                      disabled={savingId === item.id}
+                      onClick={() => void holdDraft(item, true)}
+                    >
+                      Put back
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
       {selectedId ? (
         <section className="rounded-xl border border-line bg-panel p-5 sm:p-6">
           <h3 className="text-base font-semibold tracking-tight">Sent &amp; tracked</h3>
@@ -238,7 +447,7 @@ export function GrowthOutreachPanel() {
           ) : (
             <ul className="mt-4 max-h-[28rem] space-y-2 overflow-y-auto">
               {runItems
-                .filter((item) => item.status === "sent" || item.recipientEmail)
+                .filter((item) => item.status === "sent")
                 .map((item) => (
                   <li
                     key={item.id}
