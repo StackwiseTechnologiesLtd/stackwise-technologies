@@ -7,7 +7,9 @@ import {
   runOutreachCampaign,
   sendDueFollowUps,
 } from "@/lib/growth/outreach-run";
+import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { executeApprovedAction } from "@/lib/ops/approval-execute";
+import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import {
   claimApprovalById,
   finishApproval,
@@ -168,6 +170,38 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "status") {
     return statusReply(await listPendingApprovals(), await listFollowUpsDue(8));
+  }
+
+  if (intent.type === "standup") {
+    return { text: await buildDailyStandup(), asked: null };
+  }
+
+  if (intent.type === "discover") {
+    return {
+      text: "Looking for companies that need the work. I won't email anyone until you say so.",
+      asked: null,
+      later: async () => {
+        const batch = await discoverFirecrawlBatch({
+          queries: [
+            "small business looking for workflow automation help",
+            "founder hiring agency to automate operations",
+          ],
+          limitPerQuery: 6,
+          redditOnly: false,
+        });
+        const created = batch.totals.leadsCreated;
+        if (created === 0) {
+          return {
+            text: `Searched ${batch.totals.pagesScanned} pages. No new contacts with a real email.`,
+            asked: null,
+          };
+        }
+        return {
+          text: `Found ${created} new contact${created === 1 ? "" : "s"}. Say run outreach when you want drafts. Nothing sends until you approve.`,
+          asked: null,
+        };
+      },
+    };
   }
 
   if (intent.type === "list_followups") {

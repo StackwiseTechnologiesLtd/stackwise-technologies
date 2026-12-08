@@ -11,6 +11,7 @@ import {
   listUnannouncedApprovals,
   markApprovalSlackAnnounced,
 } from "@/lib/ops/approvals";
+import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
 import { slackOperatorIds, type PendingQuestion } from "@/lib/ops/slack-intent";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
@@ -143,7 +144,37 @@ async function main() {
   await announcePending();
   setInterval(() => {
     void announcePending();
+    void maybePostStandup();
   }, 45_000);
+}
+
+let standupDay = "";
+
+async function maybePostStandup() {
+  const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
+  if (!channel) return;
+  const timeZone = process.env.TIMEZONE || "Africa/Nairobi";
+  const hour = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+  if (Number(hour) < 8) return;
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  if (standupDay === day) return;
+  standupDay = day;
+  try {
+    const text = await buildDailyStandup();
+    await app.client.chat.postMessage({ channel, text: toSlackMrkdwn(text) });
+  } catch (error) {
+    standupDay = "";
+    console.error("[marc] standup failed", error);
+  }
 }
 
 main().catch((error) => {

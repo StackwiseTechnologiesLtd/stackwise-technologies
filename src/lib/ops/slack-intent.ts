@@ -6,6 +6,8 @@ export type MarcIntent =
   | { type: "deny"; target: ApprovalTarget }
   | { type: "approve"; target: ApprovalTarget }
   | { type: "run_outreach" }
+  | { type: "discover" }
+  | { type: "standup" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -43,6 +45,13 @@ export function classifyMarcIntent(
 ): MarcIntent {
   const normalized = normalize(text);
   if (!normalized) return { type: "status" };
+
+  if (/\b(standup|stand-up|daily report|what did we do|end of day)\b/.test(normalized)) {
+    return { type: "standup" };
+  }
+  if (/\b(discover|find leads|look for leads|search for leads|new leads)\b/.test(normalized)) {
+    return { type: "discover" };
+  }
 
   const mentionsFollowUp = /\bfollow(?:-| )?ups?\b/.test(normalized);
   if (mentionsFollowUp && /\b(send|bump|ship|do|run)\b/.test(normalized)) {
