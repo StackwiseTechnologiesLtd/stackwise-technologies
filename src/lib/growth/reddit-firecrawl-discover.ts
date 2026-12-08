@@ -28,6 +28,7 @@ export async function discoverFirecrawlBatch(options?: {
   queries?: string[];
   limitPerQuery?: number;
   redditOnly?: boolean;
+  pauseMs?: number;
 }): Promise<RedditDiscoverBatchResult> {
   const redditOnly = options?.redditOnly === true;
   const queries = options?.queries?.length
@@ -36,7 +37,9 @@ export async function discoverFirecrawlBatch(options?: {
   const limit = Math.min(20, Math.max(1, options?.limitPerQuery ?? 12));
   const runs: FirecrawlDiscoverResult[] = [];
 
-  const pauseMs = Number.parseInt(process.env.GROWTH_FIRECRAWL_SEARCH_PAUSE_MS ?? "25000", 10);
+  const pauseMs =
+    options?.pauseMs ??
+    Number.parseInt(process.env.GROWTH_FIRECRAWL_SEARCH_PAUSE_MS ?? "25000", 10);
   for (let i = 0; i < queries.length; i++) {
     const q = queries[i];
     if (i > 0 && pauseMs > 0) {

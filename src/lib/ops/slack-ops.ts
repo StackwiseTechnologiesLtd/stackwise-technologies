@@ -188,6 +188,7 @@ export async function handleMarcTurn(input: {
           ],
           limitPerQuery: 6,
           redditOnly: false,
+          pauseMs: 2000,
         });
         const created = batch.totals.leadsCreated;
         if (created === 0) {
