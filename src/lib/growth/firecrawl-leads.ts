@@ -23,6 +23,14 @@ function extractEmails(text: string): string[] {
   return extractPlausibleEmails(text);
 }
 
+function personName(title: string | undefined, email: string): string {
+  const fromEmail = nameFromEmail(email);
+  const headline = title?.trim() ?? "";
+  const words = headline.split(/\s+/).filter(Boolean);
+  if (!headline || words.length > 8 || headline.includes(":")) return fromEmail;
+  return headline.slice(0, 120);
+}
+
 function nameFromEmail(email: string): string {
   const local = email.split("@")[0] ?? "there";
   const parts = local.split(/[._-]+/).filter(Boolean);
@@ -60,7 +68,18 @@ function isRedditUrl(url: string): boolean {
 
 /** Low-signal hosts for Teddy / company email discovery (builders, marketplaces). */
 const DISCOVERY_URL_BLOCK_RE =
-  /(?:^|\.)wix\.com|webneed\.com|squarespace\.com|weebly\.com|godaddy\.com|shopify\.com|wordpress\.com|fiverr\.com|upwork\.com|indeed\.com|glassdoor\.com|clutch\.co$/i;
+  /(?:^|\.)(?:wix\.com|webneed\.com|squarespace\.com|weebly\.com|godaddy\.com|shopify\.com|wordpress\.com|fiverr\.com|upwork\.com|indeed\.com|glassdoor\.com|clutch\.co|microsoft\.com|live\.com|google\.com|facebook\.com|linkedin\.com|youtube\.com|wikipedia\.org|amazon\.com)$/i;
+
+/** The site's /contact page, when the result itself has no address. */
+function contactPageUrl(pageUrl: string): string | null {
+  try {
+    const page = new URL(pageUrl);
+    if (/contact|get-in-touch|enquir/i.test(page.pathname)) return null;
+    return new URL("/contact", page.origin).href;
+  } catch {
+    return null;
+  }
+}
 
 function isBlockedDiscoveryUrl(url: string): boolean {
   try {
@@ -122,7 +141,28 @@ export async function discoverFirecrawlLeads(options: {
       }
     }
 
-    const emails = extractEmails(text);
+    let emails = extractEmails(text);
+    if (emails.length === 0 && hit.url) {
+      const contactUrl = contactPageUrl(hit.url);
+      if (contactUrl) {
+        try {
+          const contactText = await firecrawlScrapeMarkdown(contactUrl);
+          if (contactText.trim()) {
+            emails = extractEmails(contactText);
+            text = `${contactText}\n\n${text}`.slice(0, 8000);
+          }
+        } catch (error) {
+          summary.errors.push(
+            `${contactUrl}: ${error instanceof Error ? error.message : "contact scrape failed"}`,
+          );
+        }
+      }
+    }
+    const genericInbox = /^(info|hello|contact|enquiries|enquiry|inquiry|office|admin)$/i;
+    emails = emails.filter((email) => !/qatest/i.test(email.split("@")[0] ?? ""));
+    if (emails.length > 3) {
+      emails = emails.filter((email) => genericInbox.test(email.split("@")[0] ?? "")).slice(0, 1);
+    }
     summary.emailsFound += emails.length;
 
     for (const email of emails) {
@@ -137,7 +177,7 @@ export async function discoverFirecrawlLeads(options: {
       }
       seenEmails.add(email);
 
-      const authorName = hit.title?.slice(0, 120) || nameFromEmail(email);
+      const authorName = personName(hit.title, email);
       const companyName = companyFromUrl(hit.url);
       const bodyText = text.slice(0, 8000) || `Discovered via Firecrawl search: ${query}`;
       const scored = scoreLead({

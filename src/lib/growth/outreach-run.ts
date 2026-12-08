@@ -250,6 +250,7 @@ export async function runOutreachCampaign(
           LEFT JOIN growth_signals s ON s.id = l.signal_id
           LEFT JOIN crm_people p ON p.growth_lead_id = l.id
           WHERE l.lead_source = ${leadSource}
+            AND l.pipeline_status IN ('new', 'reviewed')
             AND l.email IS NOT NULL
             AND trim(l.email) <> ''
             AND NOT EXISTS (
@@ -286,14 +287,11 @@ export async function runOutreachCampaign(
           FROM growth_leads l
           LEFT JOIN growth_signals s ON s.id = l.signal_id
           LEFT JOIN crm_people p ON p.growth_lead_id = l.id
-          WHERE (
-            (l.profile_url IS NOT NULL AND trim(l.profile_url) <> '')
-            OR (
-              l.lead_source = 'firecrawl'
-              AND l.email IS NOT NULL
-              AND trim(l.email) <> ''
+          WHERE l.pipeline_status IN ('new', 'reviewed')
+            AND (
+              (l.email IS NOT NULL AND trim(l.email) <> '')
+              OR (p.email IS NOT NULL AND trim(p.email) <> '')
             )
-          )
           AND NOT EXISTS (
             SELECT 1 FROM growth_outreach_items oi
             WHERE oi.lead_id = l.id AND oi.status = 'sent'
