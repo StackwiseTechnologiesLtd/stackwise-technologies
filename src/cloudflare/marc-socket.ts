@@ -1,0 +1,242 @@
+import { buildDailyStandup } from "@/lib/ops/daily-standup";
+import { handleMarcTurn } from "@/lib/ops/slack-ops";
+import { slackOperatorIds, type PendingQuestion } from "@/lib/ops/slack-intent";
+import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
+
+type SocketState = {
+  storage: {
+    get<T>(key: string): Promise<T | undefined>;
+    put(key: string, value: unknown): Promise<void>;
+    delete(key: string): Promise<boolean>;
+    setAlarm(scheduledTime: number): Promise<void>;
+  };
+  waitUntil(promise: Promise<unknown>): void;
+};
+
+type MarcEnv = Record<string, unknown>;
+
+type SlackEvent = {
+  type?: string;
+  user?: string;
+  text?: string;
+  channel?: string;
+  channel_type?: string;
+  subtype?: string;
+  ts?: string;
+  thread_ts?: string;
+  client_msg_id?: string;
+};
+
+const seen = new Set<string>();
+
+function applyProcessEnv(env: MarcEnv) {
+  const target = process.env as Record<string, string | undefined>;
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value === "string" && value) target[key] = value;
+  }
+}
+
+async function slackApi(
+  token: string,
+  method: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const response = await fetch(`https://slack.com/api/${method}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json; charset=utf-8",
+    },
+    body: JSON.stringify(body),
+  });
+  const payload = (await response.json()) as { ok?: boolean; error?: string };
+  if (!payload.ok) {
+    console.error(`[marc] slack ${method}`, payload.error ?? response.status);
+  }
+}
+
+export class MarcSocket {
+  private socket: WebSocket | null = null;
+  private connecting = false;
+
+  constructor(
+    private readonly ctx: SocketState,
+    private readonly env: MarcEnv,
+  ) {
+    applyProcessEnv(env);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    applyProcessEnv(this.env);
+    const path = new URL(request.url).pathname;
+    if (path.endsWith("/standup")) {
+      await this.postStandup(true);
+      return new Response("ok");
+    }
+    await this.ensureConnected();
+    await this.postStandup(false);
+    await this.ctx.storage.setAlarm(Date.now() + 30_000);
+    return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
+  }
+
+  async alarm(): Promise<void> {
+    applyProcessEnv(this.env);
+    try {
+      await this.ensureConnected();
+      await this.postStandup(false);
+    } catch (error) {
+      console.error("[marc] alarm failed", error);
+    }
+    await this.ctx.storage.setAlarm(Date.now() + 30_000);
+  }
+
+  private token(): string | undefined {
+    return process.env.MARC_SLACK_USER_TOKEN?.trim();
+  }
+
+  private async ensureConnected(): Promise<void> {
+    if (this.socket?.readyState === WebSocket.OPEN || this.connecting) return;
+    const appToken = process.env.MARC_SLACK_APP_TOKEN?.trim();
+    if (!appToken || !this.token() || !process.env.MARC_PERSONA_USER_ID?.trim()) {
+      console.error("[marc] missing Slack tokens on the Worker");
+      return;
+    }
+    this.connecting = true;
+    try {
+      const opened = await fetch("https://slack.com/api/apps.connections.open", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${appToken}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+      });
+      const payload = (await opened.json()) as { ok?: boolean; url?: string; error?: string };
+      if (!payload.ok || !payload.url) {
+        console.error("[marc] socket open failed", payload.error ?? opened.status);
+        return;
+      }
+      const upgraded = (await fetch(payload.url, {
+        headers: { Upgrade: "websocket" },
+      })) as Response & { webSocket?: WebSocket };
+      const ws = upgraded.webSocket;
+      if (!ws) {
+        console.error("[marc] socket upgrade failed");
+        return;
+      }
+      ws.accept();
+      this.socket = ws;
+      ws.addEventListener("message", (event) => {
+        this.ctx.waitUntil(this.onSocketMessage(ws, event.data));
+      });
+      ws.addEventListener("close", () => {
+        if (this.socket === ws) this.socket = null;
+      });
+      ws.addEventListener("error", () => {
+        if (this.socket === ws) this.socket = null;
+      });
+      console.log("[marc] socket connected");
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  private async onSocketMessage(ws: WebSocket, data: unknown): Promise<void> {
+    let body: {
+      envelope_id?: string;
+      type?: string;
+      payload?: { event?: SlackEvent };
+    };
+    try {
+      const text = typeof data === "string" ? data : new TextDecoder().decode(data as ArrayBuffer);
+      body = JSON.parse(text) as typeof body;
+    } catch {
+      return;
+    }
+    if (body.envelope_id) {
+      ws.send(JSON.stringify({ envelope_id: body.envelope_id }));
+    }
+    if (body.type === "disconnect") {
+      ws.close();
+      if (this.socket === ws) this.socket = null;
+      return;
+    }
+    const event = body.payload?.event;
+    if (!event || event.type !== "message") return;
+    await this.handleSlackMessage(event);
+  }
+
+  private async handleSlackMessage(event: SlackEvent): Promise<void> {
+    const personaId = process.env.MARC_PERSONA_USER_ID?.trim();
+    const token = this.token();
+    if (!personaId || !token || !event.user || !event.channel || !event.ts || !event.text) return;
+    if (event.user === personaId) return;
+    if (event.subtype && event.subtype !== "file_share") return;
+
+    const isDm = event.channel_type === "im" || event.channel.startsWith("D");
+    const mentioned = event.text.includes(`<@${personaId}>`) || /\bmarc\b/i.test(event.text);
+    if (!isDm && !mentioned) return;
+
+    const key = event.client_msg_id ?? `${event.channel}:${event.ts}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (seen.size > 400) seen.clear();
+
+    const operators = slackOperatorIds();
+    const pending =
+      (await this.ctx.storage.get<PendingQuestion>(`ask:${event.channel}`)) ?? null;
+    const clean = event.text.replaceAll(`<@${personaId}>`, "").trim();
+    const reply = await handleMarcTurn({
+      text: clean,
+      isOperator: operators.includes(event.user),
+      operatorsConfigured: operators.length > 0,
+      pendingQuestion: pending,
+    });
+    await this.rememberAsk(event.channel, reply.asked);
+    await slackApi(token, "chat.postMessage", {
+      channel: event.channel,
+      text: toSlackMrkdwn(reply.text),
+      thread_ts: event.thread_ts,
+    });
+    if (!reply.later) return;
+    const follow = await reply.later();
+    await this.rememberAsk(event.channel, follow.asked);
+    await slackApi(token, "chat.postMessage", {
+      channel: event.channel,
+      text: toSlackMrkdwn(follow.text),
+      thread_ts: event.thread_ts,
+    });
+  }
+
+  private async rememberAsk(channel: string, asked: PendingQuestion): Promise<void> {
+    const key = `ask:${channel}`;
+    if (asked) await this.ctx.storage.put(key, asked);
+    else await this.ctx.storage.delete(key);
+  }
+
+  private async postStandup(force: boolean): Promise<void> {
+    const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
+    const token = this.token();
+    if (!channel || !token) return;
+    const timeZone = process.env.TIMEZONE || "Africa/Nairobi";
+    const now = new Date();
+    const hour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(now),
+    );
+    const day = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    if (!force && hour < 8) return;
+    const posted = await this.ctx.storage.get<string>("standup-day");
+    if (!force && posted === day) return;
+    const text = await buildDailyStandup(now);
+    await slackApi(token, "chat.postMessage", { channel, text: toSlackMrkdwn(text) });
+    await this.ctx.storage.put("standup-day", day);
+  }
+}

@@ -1,8 +1,7 @@
 /**
- * Marc Anthony on Slack Socket Mode — same app tokens as agency/slack_bot.
- * Run one instance only. If the other Marc worker is connected, Slack drops one of them.
- *
- *   npm run ops:slack
+ * Local Socket Mode loop. Production runs on the Cloudflare Worker
+ * (`MarcSocket` Durable Object, cron every 2 minutes). Do not run this
+ * while the Worker is connected — Slack allows one socket per app.
  */
 import fs from "node:fs";
 import path from "node:path";

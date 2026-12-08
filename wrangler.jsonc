@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "stackwise-technologies",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2024-12-30",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
@@ -16,6 +16,23 @@
   // Secrets live in Cloudflare only — never commit keys here.
   // Deploy: node scripts/sync-cloudflare-env.mjs .env.prod
   "vars": {},
+  "triggers": {
+    "crons": ["*/2 * * * *"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MARC_SOCKET",
+        "class_name": "MarcSocket"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-marc-socket",
+      "new_classes": ["MarcSocket"]
+    }
+  ],
   // Free-tier R2: wrangler r2 bucket create stackwise-content-calendar
   "r2_buckets": [
     {
