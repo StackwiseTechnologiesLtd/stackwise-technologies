@@ -35,8 +35,11 @@ export function asCompanyVoice(body: string): string {
     .replace(/\bI'd\b/g, "We'd")
     .replace(/\bI\b/g, "We")
     .replace(/\b[Mm]y\b/g, "our")
-    .replace(/\b[Mm]e\b/g, "us");
-  if (/stackwise/i.test(spoken)) return spoken;
+    .replace(/\b[Mm]e\b/g, "us")
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !/Daniel|Teddy/i.test(sentence))
+    .join(" ");
+  if (/stackwise/i.test(spoken)) return spoken.trim();
   return `${spoken.trim()}\n\nStackwise Technologies`;
 }
 
