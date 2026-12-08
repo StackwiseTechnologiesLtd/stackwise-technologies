@@ -293,7 +293,7 @@ Routine work keeps running. Anything that sends as the company waits for a yes o
 | `contract_send` | AI finishes an agreement draft, or a draft is regenerated | Emails that draft to the client |
 | `outreach_send` | An outreach run has deliverable drafts | Sends those drafts |
 
-Recipients are `AGENCY_ALERT_EMAILS`, otherwise `ADMIN_NOTIFY_EMAILS` / `ADMIN_EMAILS`. Slack posts when `SLACK_APPROVAL_WEBHOOK_URL` is an `https://hooks.slack.com/...` incoming webhook. History is at `/admin/approvals`. Apply `migrations/0037_agency_approvals.sql` (`npm run db:migrate`).
+Recipients are `AGENCY_ALERT_EMAILS`, otherwise `ADMIN_NOTIFY_EMAILS` / `ADMIN_EMAILS`. The person you talk to in Slack is **Marc Anthony** (the marketing-ops persona from `agency/slack_bot`), on the same Socket Mode app: `npm run ops:slack`. Run only one Marc connection. `SUPER_ADMIN_USER_IDS` are the Slack users who can tell him to send. `OPS_SLACK_CHANNEL_ID` is where he posts new asks. A webhook (`SLACK_APPROVAL_WEBHOOK_URL`) is optional. History is at `/admin/approvals`. Apply `migrations/0037_agency_approvals.sql` (`npm run db:migrate`).
 
 `GROWTH_OUTREACH_SEND=0` still drafts only. `GROWTH_OUTREACH_SEND=immediate` sends with no ask. Any other value, including unset, queues `outreach_send`.
 

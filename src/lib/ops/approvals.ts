@@ -265,6 +265,78 @@ export async function getApprovalByToken(token: string): Promise<OperatorApprova
   return row ? mapRow(row) : null;
 }
 
+const APPROVAL_COLUMNS = `
+  id, kind, resource_key, title, summary, payload, status, channels,
+  decided_via, result_note, error_message, expires_at, decided_at, created_at
+`;
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
+export async function getApprovalById(id: string): Promise<OperatorApproval | null> {
+  if (!isUuid(id)) return null;
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ApprovalRow>(
+    await sql.query(
+      `SELECT ${APPROVAL_COLUMNS} FROM agency_approvals WHERE id = $1::uuid LIMIT 1`,
+      [id],
+    ),
+  );
+  const row = rows[0];
+  return row ? mapRow(row) : null;
+}
+
+export async function listPendingApprovals(): Promise<OperatorApproval[]> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ApprovalRow>(
+    await sql.query(
+      `SELECT ${APPROVAL_COLUMNS}
+       FROM agency_approvals
+       WHERE status = 'pending' AND expires_at > NOW()
+       ORDER BY created_at ASC
+       LIMIT 20`,
+    ),
+  );
+  return rows.map(mapRow);
+}
+
+export async function listUnannouncedApprovals(): Promise<OperatorApproval[]> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ApprovalRow>(
+    await sql.query(
+      `SELECT ${APPROVAL_COLUMNS}
+       FROM agency_approvals
+       WHERE status = 'pending'
+         AND expires_at > NOW()
+         AND (channels IS NULL OR channels NOT LIKE '%slack%')
+       ORDER BY created_at ASC
+       LIMIT 10`,
+    ),
+  );
+  return rows.map(mapRow);
+}
+
+export async function markApprovalSlackAnnounced(id: string): Promise<void> {
+  if (!isUuid(id)) return;
+  await ready();
+  const sql = getSql();
+  await sql`
+    UPDATE agency_approvals
+    SET channels = CASE
+      WHEN channels IS NULL OR channels = '' THEN 'slack'
+      WHEN channels LIKE '%slack%' THEN channels
+      ELSE channels || ',slack'
+    END
+    WHERE id = ${id}::uuid
+  `;
+}
+
 export async function listOperatorApprovals(limit = 40): Promise<OperatorApproval[]> {
   await ready();
   const sql = getSql();
@@ -288,16 +360,11 @@ export type DecidedApproval =
   | { outcome: "done"; approval: OperatorApproval }
   | { outcome: "missing" };
 
-/** Claim a pending approval. `ready` means the caller should run the action. */
-export async function claimApprovalDecision(
-  token: string,
+async function claimKnownApproval(
+  current: OperatorApproval,
   decision: ApprovalDecision,
   via: "email" | "slack" | "link",
 ): Promise<DecidedApproval> {
-  if (!isApprovalToken(token)) return { outcome: "missing" };
-  await ready();
-  const current = await getApprovalByToken(token);
-  if (!current) return { outcome: "missing" };
   if (current.status === "expired") {
     const sql = getSql();
     await sql`
@@ -314,27 +381,48 @@ export async function claimApprovalDecision(
   const sql = getSql();
   const next = decision === "approve" ? "running" : "denied";
   const rows = asRows<ApprovalRow>(
-    await sql`
-      UPDATE agency_approvals
-      SET
-        status = ${next},
-        decided_via = ${via},
-        decided_at = NOW()
-      WHERE id = ${current.id}::uuid AND status = 'pending'
-      RETURNING
-        id, kind, resource_key, title, summary, payload, status, channels,
-        decided_via, result_note, error_message, expires_at, decided_at, created_at
-    `,
+    await sql.query(
+      `UPDATE agency_approvals
+       SET status = $2, decided_via = $3, decided_at = NOW()
+       WHERE id = $1::uuid AND status = 'pending'
+       RETURNING ${APPROVAL_COLUMNS}`,
+      [current.id, next, via],
+    ),
   );
   const row = rows[0];
   if (!row) {
-    const latest = await getApprovalByToken(token);
+    const latest = await getApprovalById(current.id);
     if (!latest) return { outcome: "missing" };
     return { outcome: "done", approval: latest };
   }
   const approval = mapRow(row);
   if (decision === "deny") return { outcome: "done", approval };
   return { outcome: "ready", approval };
+}
+
+/** Claim a pending approval. `ready` means the caller should run the action. */
+export async function claimApprovalDecision(
+  token: string,
+  decision: ApprovalDecision,
+  via: "email" | "slack" | "link",
+): Promise<DecidedApproval> {
+  if (!isApprovalToken(token)) return { outcome: "missing" };
+  await ready();
+  const current = await getApprovalByToken(token);
+  if (!current) return { outcome: "missing" };
+  return claimKnownApproval(current, decision, via);
+}
+
+/** Same claim, for Marc in Slack. Callers must already know the sender is an operator. */
+export async function claimApprovalById(
+  id: string,
+  decision: ApprovalDecision,
+  via: "email" | "slack" | "link",
+): Promise<DecidedApproval> {
+  await ready();
+  const current = await getApprovalById(id);
+  if (!current) return { outcome: "missing" };
+  return claimKnownApproval(current, decision, via);
 }
 
 export async function finishApproval(

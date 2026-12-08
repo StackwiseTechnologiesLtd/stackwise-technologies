@@ -1,0 +1,98 @@
+export type ApprovalTarget = "latest" | "contract_send" | "outreach_send";
+
+export type MarcIntent =
+  | { type: "send_followups" }
+  | { type: "list_followups" }
+  | { type: "deny"; target: ApprovalTarget }
+  | { type: "approve"; target: ApprovalTarget }
+  | { type: "run_outreach" }
+  | { type: "status" }
+  | { type: "chat" };
+
+export type PendingQuestion = "approval" | "followups" | null;
+
+const BARE_YES =
+  /^(yes|yep|yeah|approve|approved|send it|go ahead|do it|ship it)\b/;
+
+export function slackOperatorIds(
+  raw = process.env.SUPER_ADMIN_USER_IDS ?? process.env.ADMIN_USER_IDS ?? "",
+): string[] {
+  return raw
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^U[A-Z0-9]{8,}$/.test(id));
+}
+
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function targetFrom(text: string): ApprovalTarget {
+  if (/\b(agreement|contract)\b/.test(text)) return "contract_send";
+  if (/\boutreach\b/.test(text) || /\bemails?\b/.test(text)) return "outreach_send";
+  return "latest";
+}
+
+export function classifyMarcIntent(
+  text: string,
+  pending: PendingQuestion = null,
+): MarcIntent {
+  const normalized = normalize(text);
+  if (!normalized) return { type: "status" };
+
+  const mentionsFollowUp = /\bfollow(?:-| )?ups?\b/.test(normalized);
+  if (mentionsFollowUp && /\b(send|bump|ship|do|run)\b/.test(normalized)) {
+    return { type: "send_followups" };
+  }
+  if (mentionsFollowUp) return { type: "list_followups" };
+
+  if (
+    /^(no|nope|deny|stop|hold off|hold|don't|do not)\b/.test(normalized) ||
+    /\b(don't send|do not send|deny)\b/.test(normalized)
+  ) {
+    return { type: "deny", target: targetFrom(normalized) };
+  }
+
+  const bareYes = BARE_YES.test(normalized) && normalized.split(" ").length <= 4;
+  if (
+    bareYes &&
+    pending === "followups" &&
+    !/\b(agreement|contract|outreach)\b/.test(normalized)
+  ) {
+    return { type: "send_followups" };
+  }
+  if (bareYes || /\bapprove\b/.test(normalized)) {
+    return { type: "approve", target: targetFrom(normalized) };
+  }
+
+  if (
+    /\boutreach\b/.test(normalized) &&
+    /\b(run|start|draft|queue|batch)\b/.test(normalized)
+  ) {
+    return { type: "run_outreach" };
+  }
+  if (/^(outreach|run outreach)$/.test(normalized)) return { type: "run_outreach" };
+
+  if (
+    /\b(status|pending|waiting)\b/.test(normalized) ||
+    /\bwhat(?:'s| is) (?:up|pending|waiting)\b/.test(normalized) ||
+    /\banything (?:for me|waiting)\b/.test(normalized)
+  ) {
+    return { type: "status" };
+  }
+
+  return { type: "chat" };
+}
+
+export function pickApproval<T extends { kind: string }>(
+  pending: T[],
+  target: ApprovalTarget,
+): T | null {
+  if (pending.length === 0) return null;
+  if (target === "latest") return pending[0] ?? null;
+  return pending.find((item) => item.kind === target) ?? null;
+}

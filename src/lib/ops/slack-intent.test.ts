@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { followUpCopy } from "@/lib/growth/outreach-run";
+import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
+import {
+  classifyMarcIntent,
+  pickApproval,
+  slackOperatorIds,
+} from "@/lib/ops/slack-intent";
+
+describe("Marc intent", () => {
+  it("treats a bare yes as approval unless he just asked about follow-ups", () => {
+    expect(classifyMarcIntent("yes", "approval")).toEqual({
+      type: "approve",
+      target: "latest",
+    });
+    expect(classifyMarcIntent("go ahead", "followups")).toEqual({
+      type: "send_followups",
+    });
+  });
+
+  it("separates listing follow-ups from sending them", () => {
+    expect(classifyMarcIntent("what follow-ups are due")).toEqual({
+      type: "list_followups",
+    });
+    expect(classifyMarcIntent("send the follow-ups")).toEqual({
+      type: "send_followups",
+    });
+  });
+
+  it("names the agreement or the outreach batch", () => {
+    expect(classifyMarcIntent("approve the agreement")).toEqual({
+      type: "approve",
+      target: "contract_send",
+    });
+    expect(classifyMarcIntent("don't send the outreach")).toEqual({
+      type: "deny",
+      target: "outreach_send",
+    });
+  });
+
+  it("starts outreach only when asked to run it", () => {
+    expect(classifyMarcIntent("run outreach")).toEqual({ type: "run_outreach" });
+    expect(classifyMarcIntent("how's outreach going")).toEqual({ type: "chat" });
+  });
+
+  it("picks the matching pending send", () => {
+    const pending = [
+      { kind: "outreach_send", title: "batch" },
+      { kind: "contract_send", title: "agreement" },
+    ];
+    expect(pickApproval(pending, "latest")?.title).toBe("batch");
+    expect(pickApproval(pending, "contract_send")?.title).toBe("agreement");
+    expect(pickApproval([], "latest")).toBeNull();
+  });
+
+  it("reads Slack operator ids", () => {
+    expect(slackOperatorIds("U0123456789, nope, UABCDEFGH")).toEqual([
+      "U0123456789",
+      "UABCDEFGH",
+    ]);
+  });
+});
+
+describe("Slack formatting and follow-up copy", () => {
+  it("turns markdown bold into Slack mrkdwn", () => {
+    expect(toSlackMrkdwn("**Sent** the note")).toBe("*Sent* the note");
+  });
+
+  it("writes a short bump, not a resend of the original pitch", () => {
+    const copy = followUpCopy("Ada Lovelace", "Re: a site for the shop");
+    expect(copy.subject).toBe("Re: a site for the shop");
+    expect(copy.body).toContain("Ada");
+    expect(copy.body.toLowerCase()).not.toContain("stackwise builds");
+  });
+});

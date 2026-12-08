@@ -201,7 +201,8 @@ export async function runOutreachCampaign(
   const sql = getSql();
   const limit = Math.min(500, Math.max(1, options.limit ?? 200));
   const offset = Math.max(0, options.offset ?? 0);
-  const sendMode = outreachSendMode(process.env.GROWTH_OUTREACH_SEND, options.send);
+  const sendMode =
+    options.delivery ?? outreachSendMode(process.env.GROWTH_OUTREACH_SEND, options.send);
   const config = await getIcpConfig();
 
   const runId = crypto.randomUUID();
@@ -627,6 +628,117 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
 
   if (failed > 0 && sent === 0 && logged === 0) {
     throw new Error(`Outreach send failed for ${failed} recipient${failed === 1 ? "" : "s"}`);
+  }
+
+  return { sent, failed, logged };
+}
+
+const FOLLOW_UP_NOTE = "follow-up sent";
+
+export function followUpAfterDays(): number {
+  const parsed = Number.parseInt(process.env.OPS_FOLLOW_UP_DAYS ?? "4", 10);
+  if (!Number.isFinite(parsed)) return 4;
+  return Math.min(30, Math.max(1, parsed));
+}
+
+export async function listFollowUpsDue(limit = 8): Promise<
+  Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    subject: string;
+    sentAt: string | null;
+  }>
+> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<ItemRow>(
+    await sql.query(
+      `SELECT *
+       FROM growth_outreach_items
+       WHERE status = 'sent'
+         AND sent_at IS NOT NULL
+         AND sent_at < NOW() - make_interval(days => $1::int)
+         AND response_status IN ('unknown', 'no_reply')
+         AND (response_notes IS NULL OR response_notes NOT LIKE 'follow-up sent%')
+       ORDER BY sent_at ASC
+       LIMIT $2`,
+      [followUpAfterDays(), Math.min(20, Math.max(1, limit))],
+    ),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.recipient_name,
+    email: row.recipient_email,
+    subject: row.subject_line,
+    sentAt: row.sent_at,
+  }));
+}
+
+export function followUpCopy(name: string | null, subject: string): {
+  subject: string;
+  body: string;
+} {
+  const first = (name ?? "").trim().split(/\s+/)[0] || "there";
+  const topic = subject.replace(/^re:\s*/i, "").trim() || "my last note";
+  return {
+    subject: `Re: ${topic}`,
+    body: `Hi ${first},\n\nWanted to bump this in case it got buried. Happy to drop it if the timing is off.\n`,
+  };
+}
+
+export async function sendDueFollowUps(limit = 8): Promise<{
+  sent: number;
+  failed: number;
+  logged: number;
+}> {
+  await ready();
+  const due = await listFollowUpsDue(limit);
+  if (due.length === 0) {
+    return { sent: 0, failed: 0, logged: 0 };
+  }
+  const sql = getSql();
+  let sent = 0;
+  let failed = 0;
+  let logged = 0;
+
+  for (const item of due) {
+    const email = item.email?.trim();
+    if (!email) {
+      failed += 1;
+      continue;
+    }
+    const copy = followUpCopy(item.name, item.subject);
+    try {
+      const result = await sendEmail({
+        to: email,
+        template: "growth-outreach",
+        version: "0.0.1",
+        metadata: {
+          displayName: (item.name ?? "there").split(/\s+/)[0] || "there",
+          subjectLine: copy.subject,
+          bodyText: copy.body,
+          bodyHtml: textToHtmlParagraphs(copy.body),
+        },
+      });
+      if (!result) {
+        logged += 1;
+        continue;
+      }
+      sent += 1;
+      const note = `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`;
+      await sql`
+        UPDATE growth_outreach_items
+        SET
+          response_status = 'no_reply',
+          response_marked_at = NOW(),
+          response_notes = ${note}
+        WHERE id = ${item.id}::uuid
+      `;
+    } catch {
+      failed += 1;
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
 
   return { sent, failed, logged };

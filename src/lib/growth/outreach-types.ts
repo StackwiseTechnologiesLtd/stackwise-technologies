@@ -55,4 +55,6 @@ export type RunOutreachOptions = {
   leadSource?: string | null;
   /** Write CSV/MD under repo exports/ (CLI only). */
   writeExportFiles?: boolean;
+  /** Overrides GROWTH_OUTREACH_SEND. Slack always passes approval. */
+  delivery?: "dry" | "immediate" | "approval";
 };

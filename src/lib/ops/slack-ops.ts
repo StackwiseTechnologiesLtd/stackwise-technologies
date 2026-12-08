@@ -1,0 +1,235 @@
+import {
+  isOpenRouterConfigured,
+  openRouterChat,
+} from "@/lib/growth/openrouter";
+import {
+  listFollowUpsDue,
+  runOutreachCampaign,
+  sendDueFollowUps,
+} from "@/lib/growth/outreach-run";
+import { executeApprovedAction } from "@/lib/ops/approval-execute";
+import {
+  claimApprovalById,
+  finishApproval,
+  listPendingApprovals,
+  type OperatorApproval,
+} from "@/lib/ops/approvals";
+import {
+  classifyMarcIntent,
+  pickApproval,
+  type PendingQuestion,
+} from "@/lib/ops/slack-intent";
+
+export type MarcReply = {
+  text: string;
+  asked: PendingQuestion;
+  later?: () => Promise<MarcReply>;
+};
+
+const MARC_SYSTEM = `You are Marc Anthony, head of marketing. You talk like a colleague in Slack: direct, warm, contractions, short. You are not a bot and you never say you are one.
+
+You run Stackwise client growth from this chat: outreach emails, follow-ups, and agreement sends. You never claim a send happened unless the facts say it did. Slack mrkdwn only: *bold* with single asterisks, no # headers, no **double asterisks**. Under 80 words.`;
+
+function operatorRefusal(operatorsConfigured: boolean): MarcReply {
+  const extra = operatorsConfigured
+    ? ""
+    : " No admins are set yet. Add SUPER_ADMIN_USER_IDS.";
+  return {
+    text: `Hey. I run client outreach from here, but I only send when an admin tells me to.${extra}`,
+    asked: null,
+  };
+}
+
+function statusReply(
+  pending: OperatorApproval[],
+  followUps: { name: string | null; subject: string }[],
+): MarcReply {
+  if (pending.length === 0 && followUps.length === 0) {
+    return {
+      text: "Nothing waiting on you. No sends queued, and nobody is due a bump yet.",
+      asked: null,
+    };
+  }
+  const lines: string[] = [];
+  if (pending.length > 0) {
+    lines.push(
+      pending.length === 1
+        ? "One send is waiting on you:"
+        : `${pending.length} sends are waiting on you:`,
+    );
+    for (const item of pending.slice(0, 5)) lines.push(`• ${item.title}`);
+    lines.push("Say approve, or name the agreement versus the outreach.");
+  }
+  if (followUps.length > 0) {
+    lines.push(
+      `${followUps.length} follow-up${followUps.length === 1 ? "" : "s"} due. Say send the follow-ups if you want me to bump them.`,
+    );
+  }
+  return { text: lines.join("\n"), asked: pending.length > 0 ? "approval" : "followups" };
+}
+
+async function settleApproval(
+  approval: OperatorApproval,
+  decision: "approve" | "deny",
+): Promise<MarcReply> {
+  const claimed = await claimApprovalById(approval.id, decision, "slack");
+  if (claimed.outcome === "missing") {
+    return { text: "I couldn't find that one anymore.", asked: null };
+  }
+  if (claimed.outcome === "done") {
+    if (claimed.approval.status === "denied") {
+      return { text: `Held. *${claimed.approval.title}* is not going out.`, asked: null };
+    }
+    return {
+      text: `That's already ${claimed.approval.status}. *${claimed.approval.title}*`,
+      asked: null,
+    };
+  }
+  try {
+    const detail = await executeApprovedAction(claimed.approval);
+    try {
+      await finishApproval(claimed.approval.id, { ok: true, detail });
+    } catch (error) {
+      console.error("[marc] could not record approval", error);
+    }
+    return { text: `Done. ${detail}`, asked: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "That send failed";
+    try {
+      await finishApproval(claimed.approval.id, { ok: false, error: message });
+    } catch (finishError) {
+      console.error("[marc] could not record failure", finishError);
+    }
+    return {
+      text: `I tried *${claimed.approval.title}* and it failed. ${message}`,
+      asked: null,
+    };
+  }
+}
+
+async function chatReply(text: string): Promise<MarcReply> {
+  const pending = await listPendingApprovals();
+  const followUps = await listFollowUpsDue(5);
+  const facts = [
+    pending.length
+      ? `Waiting sends: ${pending.map((item) => item.title).join("; ")}`
+      : "No sends waiting.",
+    followUps.length
+      ? `${followUps.length} follow-ups due.`
+      : "No follow-ups due.",
+  ].join(" ");
+
+  if (!isOpenRouterConfigured()) {
+    return {
+      text: "I'm here. Ask what's pending, tell me to run outreach, or say send the follow-ups.",
+      asked: pending.length ? "approval" : followUps.length ? "followups" : null,
+    };
+  }
+
+  const result = await openRouterChat(
+    [
+      { role: "system", content: MARC_SYSTEM },
+      {
+        role: "user",
+        content: `Facts: ${facts}\n\nThey said: ${text}\n\nReply as Marc. Do not invent a send.`,
+      },
+    ],
+    { maxTokens: 220, temperature: 0.4 },
+  );
+  if ("error" in result || !result.text) {
+    return statusReply(pending, followUps);
+  }
+  return {
+    text: result.text,
+    asked: pending.length ? "approval" : followUps.length ? "followups" : null,
+  };
+}
+
+export function marcApprovalPing(approval: { title: string; summary: string }): string {
+  const excerpt = approval.summary
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join("\n");
+  return `Need a yes before this goes out.\n*${approval.title}*\n${excerpt}\n\nSay approve or deny.`;
+}
+
+export async function handleMarcTurn(input: {
+  text: string;
+  isOperator: boolean;
+  operatorsConfigured: boolean;
+  pendingQuestion: PendingQuestion;
+}): Promise<MarcReply> {
+  const intent = classifyMarcIntent(input.text, input.pendingQuestion);
+  if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
+
+  if (intent.type === "status") {
+    return statusReply(await listPendingApprovals(), await listFollowUpsDue(8));
+  }
+
+  if (intent.type === "list_followups") {
+    const due = await listFollowUpsDue(8);
+    if (due.length === 0) return { text: "Nobody is due a bump yet.", asked: null };
+    const lines = due.map(
+      (item) => `• ${item.name?.trim() || "Someone"} — ${item.subject}`,
+    );
+    return {
+      text: `These haven't replied.\n${lines.join("\n")}\n\nWant me to bump them?`,
+      asked: "followups",
+    };
+  }
+
+  if (intent.type === "send_followups") {
+    const result = await sendDueFollowUps(8);
+    if (result.sent === 0 && result.failed === 0 && result.logged === 0) {
+      return { text: "Nobody was due a bump.", asked: null };
+    }
+    const bits = [`Bumped ${result.sent}.`];
+    if (result.failed) bits.push(`${result.failed} failed.`);
+    if (result.logged) bits.push(`${result.logged} stayed in the log because mail isn't configured.`);
+    return { text: bits.join(" "), asked: null };
+  }
+
+  if (intent.type === "approve" || intent.type === "deny") {
+    const pending = await listPendingApprovals();
+    const approval = pickApproval(pending, intent.target);
+    if (!approval) {
+      const which =
+        intent.target === "contract_send"
+          ? "an agreement"
+          : intent.target === "outreach_send"
+            ? "an outreach batch"
+            : "anything";
+      return { text: `Nothing pending for ${which}.`, asked: null };
+    }
+    return settleApproval(approval, intent.type === "approve" ? "approve" : "deny");
+  }
+
+  if (intent.type === "run_outreach") {
+    return {
+      text: "Drafting a small batch now. I won't send it until you say so.",
+      asked: null,
+      later: async () => {
+        const { items } = await runOutreachCampaign({
+          limit: 8,
+          createdBy: "marc",
+          delivery: "approval",
+        });
+        const waiting = items.filter((item) => item.status === "awaiting_approval").length;
+        if (waiting === 0) {
+          return {
+            text: "I looked. Nothing new was ready to draft.",
+            asked: null,
+          };
+        }
+        return {
+          text: `Drafted ${waiting}. Nothing has gone out. Say approve when you want me to send them.`,
+          asked: "approval",
+        };
+      },
+    };
+  }
+
+  return chatReply(input.text);
+}
