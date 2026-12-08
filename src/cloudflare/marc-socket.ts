@@ -109,7 +109,8 @@ export class MarcSocket extends DurableObject<MarcEnv> {
         console.error("[marc] socket open failed", payload.error ?? opened.status);
         return;
       }
-      const upgraded = (await fetch(payload.url, {
+      const socketUrl = payload.url.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+      const upgraded = (await fetch(socketUrl, {
         headers: { Upgrade: "websocket" },
       })) as Response & { webSocket?: WebSocket };
       const ws = upgraded.webSocket;
@@ -129,6 +130,9 @@ export class MarcSocket extends DurableObject<MarcEnv> {
         if (this.socket === ws) this.socket = null;
       });
       console.log("[marc] socket connected");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "connect failed";
+      console.error("[marc] socket connect failed", message.replace(/wss?:\/\/\S+/g, "[socket]"));
     } finally {
       this.connecting = false;
     }
