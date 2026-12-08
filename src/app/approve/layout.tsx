@@ -29,7 +29,9 @@ export default function ApproveLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>
-          <div className="mx-auto w-full max-w-lg px-4 py-16">{children}</div>
+          <div className="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4 py-16">
+            {children}
+          </div>
         </ClientProviders>
       </body>
     </html>
