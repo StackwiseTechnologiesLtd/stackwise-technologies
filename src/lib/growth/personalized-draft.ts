@@ -22,6 +22,8 @@ export type PersonalizedDraftInput = {
   config: IcpConfig;
   /** Firecrawl / manual outreach: still tailor email when composite is below GROWTH_MIN_DRAFT_SCORE. */
   skipScoreThreshold?: boolean;
+  /** Teddy is Daniel writing as himself. Company is Stackwise as the contractor. */
+  voice?: "teddy" | "company";
 };
 
 /** Admin-only metadata (e.g. harvest keyword). Never surface in reply copy. */

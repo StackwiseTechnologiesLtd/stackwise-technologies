@@ -12,7 +12,7 @@ The sequence is always:
 2. **Fixed build** — scoped after the map, not priced by the hour.
 3. **Retainer** — only if the system needs an owner after handoff.
 
-A first email asks for the diagnostic. It does not quote a package or list tools.
+A first email asks for the diagnostic. It does not quote a package or list tools. The sender depends on the company. A one-person practice gets Daniel (Teddy), writing as himself. A business with a team or a system gets Stackwise, writing as the contractor who would do the work.
 
 ## How Marc behaves
 

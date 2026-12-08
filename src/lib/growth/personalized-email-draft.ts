@@ -1,8 +1,5 @@
 import { bookingUrl } from "@/lib/booking";
-import {
-  isTeddyWebdevOutreach,
-  teddyPortfolioUrl,
-} from "@/lib/growth/portfolio-url";
+import { isTeddyWebdevOutreach, teddyPortfolioUrl } from "@/lib/growth/portfolio-url";
 import { buildReplyDraft, firstName } from "@/lib/growth/drafts";
 import { growthAiLog } from "@/lib/growth/ai-debug";
 import { isOpenRouterConfigured, openRouterChat, openRouterModel } from "@/lib/growth/openrouter";
@@ -86,55 +83,37 @@ export async function buildPersonalizedEmailDraft(
 
   const name = firstName(input.authorName);
   const booking = bookingUrl();
-
-  const webDesignContext =
-    input.skipScoreThreshold &&
-    /website|landing page|rebrand|web design|ui\/ux|ux design|wordpress|redesign/i.test(
-      `${input.contextSummary ?? ""}\n${input.bodyText ?? ""}`,
-    );
-
   const portfolio = teddyPortfolioUrl();
-  const teddyFreelance = isTeddyWebdevOutreach();
+  const voice = input.voice ?? (isTeddyWebdevOutreach() ? "teddy" : "company");
 
-  const system = teddyFreelance
-    ? `You write short cold emails as Daniel Tshikomba (Teddy Webdev) — freelance full-stack engineer for websites, MVPs, and production fixes.
+  const system =
+    voice === "teddy"
+      ? `You write short cold emails as Daniel Tshikomba (Teddy Webdev). He is the person who would do the work, not an agency.
 
 Rules:
-- Write to a specific person using details from the page (their project, stack, or stated need).
+- Write as "I". Sign Daniel. Do not say "we" or mention Stackwise.
+- Name one friction you can see on their page. Do not invent metrics, tools, or results.
+- Offer to take that work yourself, starting with a short look. Do not quote a price.
 - 3–5 short paragraphs; plain language; no "Hope this finds you well"; no hashtags.
 - One clear subject line.
-- End with portfolio URL exactly once: ${portfolio}
-- Optional: offer tshikombadaniel@gmail.com if they prefer email.
-- Do not invent facts not in the context.
+- End with the portfolio URL exactly once: ${portfolio}
 - Never mention Firecrawl, ICP, or how we found them.
 
 OUTPUT FORMAT (exactly):
 SUBJECT: <one line>
 BODY:
 <email body>`
-    : webDesignContext
-    ? `You write short cold emails for Stackwise Technologies — we design and build websites, landing pages, and product UI for founders and small teams (clear brand, fast turnaround, production-ready).
+      : `You write short cold emails as Stackwise Technologies, the company that would be contracted to do the work.
+
+We map the workflow, name the bottleneck, and build the system. A first email asks for a diagnostic. It does not quote a price or list tools.
 
 Rules:
-- Write to a specific person using details from the page content (their business, project, or stated need for a site or redesign).
+- Write as "we", from the company. The body must not contain "I", "I'm", "Daniel", or "Teddy".
+- Sign off as Stackwise Technologies.
+- Name one friction you can see on their page. Do not invent metrics, tools they use, or results.
+- Offer to take that piece of work as a contractor, starting with a short diagnostic.
 - 3–5 short paragraphs; plain language; no "Hope this finds you well"; no hashtags.
-- One clear subject line (specific, not spammy).
-- One soft CTA with the booking link exactly once at the end of the body.
-- Do not invent facts not in the context.
-- Never mention ICP, keyword search, Firecrawl, or how we found them.
-
-OUTPUT FORMAT (exactly):
-SUBJECT: <one line>
-BODY:
-<email body>`
-    : `You write short cold emails for Stackwise Technologies. We are an automation agency: we map a workflow, name the bottleneck, and build the system. We do not sell "AI" or a tool list.
-
-Rules:
-- Write to a specific person using details from their post and profile research.
-- Name one operational friction you can actually see. Do not invent metrics, tools they use, or results.
-- Offer a short diagnostic conversation, not a product pitch.
-- 3–5 short paragraphs; plain language; no "Hope this finds you well"; no hashtags.
-- One clear subject line (specific, not spammy).
+- One clear subject line.
 - One soft CTA with the booking link exactly once at the end of the body.
 - Never mention ICP, keyword search, or how we found them.
 
@@ -143,7 +122,7 @@ SUBJECT: <one line>
 BODY:
 <email body>`;
 
-  const user = `Person: ${input.authorName}
+  const user = `${voice === "teddy" ? "Person" : "Company"}: ${input.authorName}
 Role: ${input.roleTitle ?? "unknown"}
 Company: ${input.companyName ?? "unknown"}
 
@@ -159,9 +138,9 @@ ${
 }
 
 Lead fit: ${input.compositeScore}/100
-Booking link for body: ${booking}
+${voice === "teddy" ? `Portfolio URL for the close: ${portfolio}` : `Booking link for the close: ${booking}`}
 
-Write the cold email to ${name}.`;
+Write the cold email to ${name}. Voice: ${voice === "teddy" ? "Daniel, personally." : "Stackwise Technologies, the contractor."}`;
 
   growthAiLog("Drafting outreach email with OpenRouter", {
     author: input.authorName,
@@ -181,7 +160,27 @@ Write the cold email to ${name}.`;
   }
 
   let parsed = parseEmailDraft(result.text, fallback);
-  if (!parsed.body.includes("cal.com") && !parsed.body.includes(booking)) {
+  if (voice === "company" && /\bI\b|\bI'm\b|Daniel|Teddy/i.test(parsed.body)) {
+    const repaired = await openRouterChat(
+      [
+        {
+          role: "system",
+          content:
+            "Rewrite the email so it is from Stackwise Technologies. Use we, not I. Do not mention Daniel or Teddy. Keep the same friction and the same booking link. Return SUBJECT and BODY in the same format.",
+        },
+        { role: "user", content: `SUBJECT: ${parsed.subject}\nBODY:\n${parsed.body}` },
+      ],
+      { maxTokens: 650, temperature: 0.2 },
+    );
+    if (!("error" in repaired)) {
+      parsed = parseEmailDraft(repaired.text, parsed);
+    }
+  }
+  if (voice === "teddy") {
+    if (!parsed.body.includes(portfolio)) {
+      parsed = { ...parsed, body: `${parsed.body.trim()}\n\n${portfolio}` };
+    }
+  } else if (!parsed.body.includes("cal.com") && !parsed.body.includes(booking)) {
     parsed = { ...parsed, body: `${parsed.body.trim()}\n\n${booking}` };
   }
   return parsed;

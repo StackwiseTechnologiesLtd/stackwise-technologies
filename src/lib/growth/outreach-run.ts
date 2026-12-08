@@ -3,6 +3,7 @@ import path from "node:path";
 import { sendEmail } from "@/lib/emails/sendEmail";
 import { formatOutreachCsv, formatOutreachMarkdown } from "@/lib/growth/outreach-export";
 import { buildPersonalizedEmailDraft } from "@/lib/growth/personalized-email-draft";
+import { chooseOutreachVoice, outreachAddressee } from "@/lib/growth/outreach-voice";
 import { validateRecipientEmail } from "@/lib/growth/recipient-email";
 import {
   outreachResponseStatuses,
@@ -349,9 +350,15 @@ export async function runOutreachCampaign(
       }
 
       if (status !== "no_email" && status !== "invalid_email") {
+        const voice = chooseOutreachVoice({
+          companyName: lead.company_name,
+          authorName: lead.full_name,
+          bodyText: lead.body_text,
+          contextSummary: lead.context_summary,
+        });
         const draft = await buildPersonalizedEmailDraft({
           platform,
-          authorName: lead.full_name,
+          authorName: outreachAddressee(lead.full_name, lead.company_name),
           roleTitle: lead.role_title,
           companyName: lead.company_name,
           bodyText: lead.body_text ?? lead.role_title ?? "",
@@ -360,6 +367,7 @@ export async function runOutreachCampaign(
           compositeScore: lead.composite_score,
           scoreReasons: parseReasons(lead.score_reasons),
           config,
+          voice,
           skipScoreThreshold:
             lead.lead_source === "firecrawl" ||
             process.env.GROWTH_OUTREACH_SKIP_SCORE === "1",
