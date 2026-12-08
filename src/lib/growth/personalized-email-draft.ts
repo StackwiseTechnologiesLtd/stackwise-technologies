@@ -94,7 +94,7 @@ export async function buildPersonalizedEmailDraft(
     );
 
   const portfolio = teddyPortfolioUrl();
-  const teddyFreelance = isTeddyWebdevOutreach() || webDesignContext;
+  const teddyFreelance = isTeddyWebdevOutreach();
 
   const system = teddyFreelance
     ? `You write short cold emails as Daniel Tshikomba (Teddy Webdev) — freelance full-stack engineer for websites, MVPs, and production fixes.
