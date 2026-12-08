@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
@@ -68,6 +69,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     await this.ensureConnected();
     await this.announcePending();
     await this.postStandup(false);
+    await this.runDailyDrafts();
     await this.ctx.storage.setAlarm(Date.now() + 60_000);
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
@@ -78,6 +80,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.ensureConnected();
       await this.announcePending();
       await this.postStandup(false);
+      await this.runDailyDrafts();
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
@@ -211,25 +214,17 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     else await this.ctx.storage.delete(key);
   }
 
+  private clock(now = new Date()): { hour: number; day: string } {
+    const timeZone = process.env.TIMEZONE || "Africa/Nairobi";
+    return { hour: zonedHour(now, timeZone), day: zonedDayKey(now, timeZone) };
+  }
+
   private async postStandup(force: boolean): Promise<void> {
     const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
     const token = this.token();
     if (!channel || !token) return;
-    const timeZone = process.env.TIMEZONE || "Africa/Nairobi";
     const now = new Date();
-    const hour = Number(
-      new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        hour: "2-digit",
-        hourCycle: "h23",
-      }).format(now),
-    );
-    const day = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
+    const { hour, day } = this.clock(now);
     if (!force && hour < 8) return;
     const posted = await this.ctx.storage.get<string>("standup-day");
     if (!force && posted === day) return;
@@ -242,6 +237,30 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       if (postedOk) await this.ctx.storage.put("standup-day", day);
     } catch (error) {
       console.error("[marc] standup failed", error);
+    }
+  }
+
+  private async runDailyDrafts(): Promise<void> {
+    const { hour, day } = this.clock();
+    if (hour < 8) return;
+    const done = await this.ctx.storage.get<string>("outreach-day");
+    if (done === day) return;
+    const retryAt = await this.ctx.storage.get<number>("outreach-retry");
+    if (retryAt && Date.now() < retryAt) return;
+    try {
+      const text = await runDailyOutreach();
+      const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
+      const token = this.token();
+      if (channel && token) {
+        await slackApi(token, "chat.postMessage", { channel, text: toSlackMrkdwn(text) });
+      } else {
+        console.log("[marc] daily outreach ready", text.slice(0, 180));
+      }
+      await this.ctx.storage.put("outreach-day", day);
+      await this.ctx.storage.delete("outreach-retry");
+    } catch (error) {
+      console.error("[marc] daily outreach failed", error);
+      await this.ctx.storage.put("outreach-retry", Date.now() + 30 * 60 * 1000);
     }
   }
 

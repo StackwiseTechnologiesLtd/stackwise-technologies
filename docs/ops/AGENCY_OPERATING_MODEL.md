@@ -21,6 +21,7 @@ A first email asks for the diagnostic. It does not quote a package or list tools
 - Client email and follow-ups wait for an admin yes in Slack or the approval link.
 - A follow-up is a short bump, not a second pitch.
 - After a delivery, the next ask is another workflow in the same company, not a new cold list.
+- Each morning he finds people with one visible friction and drafts 3 to 5 emails. Nothing sends until an admin approves.
 
 ## Content
 

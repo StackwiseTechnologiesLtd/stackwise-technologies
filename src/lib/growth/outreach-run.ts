@@ -226,6 +226,7 @@ export async function runOutreachCampaign(
   `;
 
   const leadSource = options.leadSource?.trim() || null;
+  const skipDrafted = options.onlyUndrafted === true;
 
   const leadRows = asRows<LeadOutreachRow>(
     leadSource
@@ -254,6 +255,13 @@ export async function runOutreachCampaign(
             AND NOT EXISTS (
               SELECT 1 FROM growth_outreach_items oi
               WHERE oi.lead_id = l.id AND oi.status = 'sent'
+            )
+            AND (
+              NOT ${skipDrafted}::boolean
+              OR NOT EXISTS (
+                SELECT 1 FROM growth_outreach_items prior
+                WHERE prior.lead_id = l.id
+              )
             )
           ORDER BY l.created_at DESC
           OFFSET ${offset}
@@ -290,7 +298,17 @@ export async function runOutreachCampaign(
             SELECT 1 FROM growth_outreach_items oi
             WHERE oi.lead_id = l.id AND oi.status = 'sent'
           )
-          ORDER BY l.composite_score DESC, l.created_at DESC
+          AND (
+            NOT ${skipDrafted}::boolean
+            OR NOT EXISTS (
+              SELECT 1 FROM growth_outreach_items prior
+              WHERE prior.lead_id = l.id
+            )
+          )
+          ORDER BY
+            CASE WHEN ${skipDrafted}::boolean THEN l.created_at END DESC NULLS LAST,
+            l.composite_score DESC,
+            l.created_at DESC
           OFFSET ${offset}
           LIMIT ${limit}
         `,

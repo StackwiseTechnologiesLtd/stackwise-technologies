@@ -57,4 +57,6 @@ export type RunOutreachOptions = {
   writeExportFiles?: boolean;
   /** Overrides GROWTH_OUTREACH_SEND. Slack always passes approval. */
   delivery?: "dry" | "immediate" | "approval";
+  /** Skip anyone who already has a draft, and take the newest leads first. */
+  onlyUndrafted?: boolean;
 };
