@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { approvalActionHint } from "@/lib/ops/approval-message";
 import { isApprovalToken } from "@/lib/ops/approval-token";
 import { getApprovalByToken, type ApprovalStatus } from "@/lib/ops/approvals";
@@ -94,7 +95,7 @@ function ApprovalCard({
 }: {
   title: string;
   body: string | null;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <section className="rounded-2xl border border-line bg-panel p-6 sm:p-8">

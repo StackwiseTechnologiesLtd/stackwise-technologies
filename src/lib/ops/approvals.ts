@@ -109,7 +109,13 @@ function asStatus(value: string, expiresAt: string): ApprovalStatus {
   return "failed";
 }
 
+function asIso(value: unknown): string {
+  if (value instanceof Date) return value.toISOString();
+  return typeof value === "string" ? value : "";
+}
+
 function mapRow(row: ApprovalRow): OperatorApproval {
+  const expiresAt = asIso(row.expires_at);
   return {
     id: row.id,
     kind: row.kind,
@@ -117,14 +123,14 @@ function mapRow(row: ApprovalRow): OperatorApproval {
     title: row.title,
     summary: row.summary,
     payload: parsePayload(row.payload),
-    status: asStatus(row.status, row.expires_at),
+    status: asStatus(row.status, expiresAt),
     channels: row.channels,
     decidedVia: row.decided_via,
     resultNote: row.result_note,
     errorMessage: row.error_message,
-    expiresAt: row.expires_at,
-    decidedAt: row.decided_at,
-    createdAt: row.created_at,
+    expiresAt,
+    decidedAt: row.decided_at ? asIso(row.decided_at) : null,
+    createdAt: asIso(row.created_at),
   };
 }
 

@@ -284,12 +284,28 @@ Defer **G** until hiring or contractor access is a real need.
 
 ---
 
+## Operator approvals (sensitive actions)
+
+Routine work keeps running. Anything that sends as the company waits for a yes or no by **email or Slack**. Opening the message does not send anything — the link opens `/approve/<token>`, and the decision is a button press.
+
+| Kind | When it asks | On approve |
+| ---- | ------------ | ---------- |
+| `contract_send` | AI finishes an agreement draft, or a draft is regenerated | Emails that draft to the client |
+| `outreach_send` | An outreach run has deliverable drafts | Sends those drafts |
+
+Recipients are `AGENCY_ALERT_EMAILS`, otherwise `ADMIN_NOTIFY_EMAILS` / `ADMIN_EMAILS`. Slack posts when `SLACK_APPROVAL_WEBHOOK_URL` is an `https://hooks.slack.com/...` incoming webhook. History is at `/admin/approvals`. Apply `migrations/0037_agency_approvals.sql` (`npm run db:migrate`).
+
+`GROWTH_OUTREACH_SEND=0` still drafts only. `GROWTH_OUTREACH_SEND=immediate` sends with no ask. Any other value, including unset, queues `outreach_send`.
+
+---
+
 ## Environment variables (cumulative)
 
 | Variable | Phase | Purpose |
 | -------- | ----- | ------- |
 | Existing `INTEGRATIONS_*`, `GROWTH_*`, `META_*`, Paystack | A | Unchanged |
-| `AGENCY_ALERT_EMAILS` | B | Comma-separated alert recipients |
+| `AGENCY_ALERT_EMAILS` | B | Comma-separated alert recipients; also approval asks |
+| `SLACK_APPROVAL_WEBHOOK_URL` | Approvals | Slack incoming webhook for the same approve/deny link |
 | `AGENCY_ALERT_THRESHOLDS` | B | Optional JSON overrides for triage/IG failures |
 | `AGENCY_REMINDER_CRON` | E | Enable payment reminder job |
 | `AGENCY_PORTAL_JWT_SECRET` | D | Portal invite tokens (or reuse app secret root) |
