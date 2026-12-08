@@ -11,11 +11,10 @@ import {
 } from "@/lib/contracts/types";
 import type { ContractMilestone } from "@/lib/contracts/milestones";
 import type { PaymentLink } from "@/lib/payments/types";
-import { SERVICES_CATALOG } from "@/lib/services-catalog";
+import { ContractDepositInvoiceForm } from "@/components/admin/ContractDepositInvoiceForm";
 import { StackwiseSelect } from "@/components/stackwise";
 import {
   ADMIN_BTN_PRIMARY,
-  ADMIN_BTN_SECONDARY,
   ADMIN_INPUT,
 } from "@/lib/ui/admin";
 
@@ -35,10 +34,6 @@ export function ContractEngagementOpsPanel({
     engagement.milestones,
   );
   const [saving, setSaving] = useState(false);
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
-
-  const catalogItem = SERVICES_CATALOG[0]!;
-
   async function saveTracking() {
     setSaving(true);
     try {
@@ -60,39 +55,6 @@ export function ContractEngagementOpsPanel({
       toast.error(err instanceof Error ? err.message : "Save failed");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function createDepositInvoice() {
-    setInvoiceLoading(true);
-    try {
-      const res = await fetch(
-        `/api/admin/contracts/${engagement.id}/payment-links`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            currency: "KES",
-            sendEmail: true,
-            lineItems: [
-              {
-                serviceId: catalogItem.id,
-                name: `Deposit — ${engagement.reference}`,
-                quantity: 1,
-                unitPriceUsd: catalogItem.defaultPriceUsd,
-              },
-            ],
-          }),
-        },
-      );
-      const data = (await res.json()) as { error?: string; link?: { id: string } };
-      if (!res.ok) throw new Error(data.error ?? "Failed to create invoice");
-      toast.success("Payment link created and emailed.");
-      router.refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
-    } finally {
-      setInvoiceLoading(false);
     }
   }
 
@@ -188,15 +150,9 @@ export function ContractEngagementOpsPanel({
         <button type="button" onClick={saveTracking} disabled={saving} className={ADMIN_BTN_PRIMARY}>
           {saving ? "Saving…" : "Save engagement"}
         </button>
-        <button
-          type="button"
-          onClick={createDepositInvoice}
-          disabled={invoiceLoading}
-          className={ADMIN_BTN_SECONDARY}
-        >
-          {invoiceLoading ? "Creating…" : "Create deposit invoice & email"}
-        </button>
       </div>
+
+      <ContractDepositInvoiceForm engagement={engagement} />
 
       {paymentLinks.length > 0 && (
         <div>

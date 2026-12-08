@@ -19,6 +19,7 @@ import { growthFetch } from "@/lib/growth/growth-fetch";
 import { INBOX_DEFAULT_FRESHNESS_HOURS } from "@/lib/growth/harvest-config";
 import { sortInboxItemsByRecency } from "@/lib/growth/lead-sort";
 import { GrowthFreshnessFilter } from "@/components/admin/growth/GrowthFreshnessFilter";
+import { DraftAgreementLink } from "@/components/admin/contracts/DraftAgreementLink";
 import { PromoteToCrmButton } from "@/components/admin/growth/PromoteToCrmButton";
 import { formatShortRelativeTime } from "@/lib/format-relative-time";
 import { resolveGrowthPostUrl } from "@/lib/growth/post-url";
@@ -392,6 +393,18 @@ export function GrowthInboxPanel({
                       <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
                         <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
                           <PromoteToCrmButton leadId={lead.id} />
+                          <DraftAgreementLink
+                            name={lead.fullName}
+                            email={lead.email}
+                            company={lead.companyName}
+                            brief={
+                              lead.profileSummary ??
+                              signal?.bodyText?.slice(0, 1500) ??
+                              ""
+                            }
+                            leadId={lead.id}
+                            requireEmail
+                          />
                           {lead.profileUrl ? (
                             <a
                               href={lead.profileUrl}

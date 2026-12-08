@@ -9,6 +9,7 @@ import { formatShortRelativeTime } from "@/lib/format-relative-time";
 import { crmStageLabels, type CrmOpportunityDetail } from "@/lib/crm/types";
 import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
+import { DraftAgreementLink } from "@/components/admin/contracts/DraftAgreementLink";
 import Link from "next/link";
 import { StackwiseSelect } from "@/components/stackwise";
 import {
@@ -192,6 +193,19 @@ export function CrmOpportunityDetailPanel({
             Growth inbox
           </Link>
         ) : null}
+        <DraftAgreementLink
+          name={person.fullName}
+          email={person.email}
+          company={company?.name ?? null}
+          brief={[
+            `Opportunity: ${opportunity.name}`,
+            opportunity.sourcePostUrl ? `Context: ${opportunity.sourcePostUrl}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n")}
+          leadId={opportunity.growthLeadId}
+          requireEmail
+        />
       </div>
 
       {opportunity.stage === "won" ? (

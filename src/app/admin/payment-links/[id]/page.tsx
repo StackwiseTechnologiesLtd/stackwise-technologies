@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/session";
+import { getContractEngagementById } from "@/lib/db/contracts";
 import { getPaymentLinkById } from "@/lib/db/payment-links";
 import { EnvironmentBadge } from "@/components/admin/EnvironmentBadge";
 import { GatewayPaymentSummary } from "@/components/admin/GatewayPaymentSummary";
@@ -34,6 +35,10 @@ export default async function PaymentLinkDetailPage({
   const { id } = await params;
   const link = await getPaymentLinkById(id);
   if (!link) notFound();
+
+  const agreement = link.contractEngagementId
+    ? await getContractEngagementById(link.contractEngagementId)
+    : null;
 
   const payUrl = `${siteUrl()}/pay/${link.slug}`;
   const cardProcessor = cardCheckoutProcessor();
@@ -89,13 +94,24 @@ export default async function PaymentLinkDetailPage({
         </div>
         <div className="rounded-xl border border-line bg-background p-4">
           <p className="text-sm text-muted">Payment link</p>
-        <a
-          href={payUrl}
-          className="mt-1 block break-all font-mono text-sm text-accent hover:underline"
-        >
-          {payUrl}
-        </a>
+          <a
+            href={payUrl}
+            className="mt-1 block break-all font-mono text-sm text-accent hover:underline"
+          >
+            {payUrl}
+          </a>
         </div>
+        {agreement ? (
+          <div className="rounded-xl border border-line bg-background p-4 sm:col-span-2">
+            <p className="text-sm text-muted">Linked agreement</p>
+            <Link
+              href={`/admin/contracts/${agreement.id}`}
+              className="mt-1 block text-sm font-medium text-accent hover:underline"
+            >
+              {agreement.reference} · {agreement.title}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <GatewayPaymentSummary link={link} />

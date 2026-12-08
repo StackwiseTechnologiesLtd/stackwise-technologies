@@ -6,8 +6,7 @@ import { MarcSocket } from "./src/cloudflare/marc-socket";
 export { MarcSocket };
 
 type MarcBinding = {
-  idFromName(name: string): unknown;
-  get(id: unknown): { fetch(input: string): Promise<Response> };
+  getByName(name: string): { fetch(input: string): Promise<Response> };
 };
 
 type WorkerEnv = {
@@ -24,7 +23,7 @@ export default {
   ) {
     const binding = env.MARC_SOCKET;
     if (!binding) return;
-    const stub = binding.get(binding.idFromName("marc"));
+    const stub = binding.getByName("marc");
     ctx.waitUntil(stub.fetch("https://marc.internal/tick"));
   },
 };

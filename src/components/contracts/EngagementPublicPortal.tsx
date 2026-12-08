@@ -48,10 +48,12 @@ export function EngagementPublicPortal({
     engagement.status === "IN_PROGRESS" ||
     engagement.status === "COMPLETED";
 
+  const showBilling = alreadyAccepted;
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "agreement", label: "Agreement" },
     ...(showProgress ? [{ id: "progress" as Tab, label: "Progress" }] : []),
-    ...(paymentLinks.length > 0 ? [{ id: "billing" as Tab, label: "Billing" }] : []),
+    ...(showBilling ? [{ id: "billing" as Tab, label: "Billing" }] : []),
   ];
 
   return (
@@ -155,7 +157,13 @@ export function EngagementPublicPortal({
         </div>
       )}
 
-      {tab === "billing" && paymentLinks.length > 0 && (
+      {tab === "billing" && showBilling && paymentLinks.length === 0 && (
+        <p className="rounded-xl border border-[#e2e8f0] bg-[#fafbfc] px-4 py-3 text-sm text-[#475569]">
+          No invoices on this engagement yet. Stackwise will email you when payment is due.
+        </p>
+      )}
+
+      {tab === "billing" && showBilling && paymentLinks.length > 0 && (
         <ul className="space-y-3">
           {paymentLinks.map((link) => (
             <li

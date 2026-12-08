@@ -30,7 +30,7 @@
   "migrations": [
     {
       "tag": "v1-marc-socket",
-      "new_classes": ["MarcSocket"]
+      "new_sqlite_classes": ["MarcSocket"]
     }
   ],
   // Free-tier R2: wrangler r2 bucket create stackwise-content-calendar
