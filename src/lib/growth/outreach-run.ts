@@ -579,6 +579,17 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
       continue;
     }
 
+    const deliverable = await validateRecipientEmail(recipientEmail);
+    if (!deliverable.ok) {
+      failed += 1;
+      await sql`
+        UPDATE growth_outreach_items
+        SET status = 'invalid_email', error_message = ${deliverable.reason ?? "Invalid email"}
+        WHERE id = ${row.id}::uuid
+      `;
+      continue;
+    }
+
     try {
       const bodyText = row.body_text;
       const result = await sendEmail({
@@ -730,6 +741,16 @@ export async function sendDueFollowUps(limit = 8): Promise<{
     const email = item.email?.trim();
     if (!email) {
       failed += 1;
+      continue;
+    }
+    const deliverable = await validateRecipientEmail(email);
+    if (!deliverable.ok) {
+      failed += 1;
+      await sql`
+        UPDATE growth_outreach_items
+        SET response_notes = ${`follow-up skipped: ${deliverable.reason ?? "invalid email"}`}
+        WHERE id = ${item.id}::uuid
+      `;
       continue;
     }
     const copy = followUpCopy(item.name, item.subject);

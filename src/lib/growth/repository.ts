@@ -216,6 +216,21 @@ export async function signalAlreadyIngested(
   return rows.length > 0;
 }
 
+export async function leadEmailExists(email: string): Promise<boolean> {
+  await ready();
+  const sql = getSql();
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  const rows = asRows<{ id: string }>(
+    await sql`
+      SELECT id FROM growth_leads
+      WHERE lower(email) = ${normalized}
+      LIMIT 1
+    `,
+  );
+  return rows.length > 0;
+}
+
 export async function ingestSignal(
   input: IngestSignalInput,
 ): Promise<{ signal: GrowthSignal; lead: GrowthLead; draft: GrowthDraft | null }> {

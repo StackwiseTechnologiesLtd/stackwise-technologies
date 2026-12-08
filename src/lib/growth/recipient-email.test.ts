@@ -17,4 +17,10 @@ describe("checkRecipientEmailSyntax", () => {
   it("rejects malformed addresses", () => {
     expect(checkRecipientEmailSyntax("not-an-email").ok).toBe(false);
   });
+
+  it("rejects inboxes that bounce by design and disposable hosts", () => {
+    expect(checkRecipientEmailSyntax("postmaster@boldwise.co.uk").ok).toBe(false);
+    expect(checkRecipientEmailSyntax("person@mailinator.com").ok).toBe(false);
+    expect(checkRecipientEmailSyntax("info@3dfuzion.com").ok).toBe(true);
+  });
 });

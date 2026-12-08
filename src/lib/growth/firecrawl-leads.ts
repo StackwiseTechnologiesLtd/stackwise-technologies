@@ -2,6 +2,7 @@ import { firecrawlScrapeMarkdown, firecrawlSearch } from "@/lib/integrations/fir
 import {
   getIcpConfig,
   ingestSignal,
+  leadEmailExists,
   signalAlreadyIngested,
 } from "@/lib/growth/repository";
 import {
@@ -171,7 +172,7 @@ export async function discoverFirecrawlLeads(options: {
         summary.leadsSkipped += 1;
         continue;
       }
-      if (seenEmails.has(email)) {
+      if (seenEmails.has(email) || (await leadEmailExists(email))) {
         summary.leadsSkipped += 1;
         continue;
       }
