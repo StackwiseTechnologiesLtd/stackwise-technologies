@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseOutreachVoice, outreachAddressee } from "@/lib/growth/outreach-voice";
+import { asCompanyVoice, chooseOutreachVoice, outreachAddressee } from "@/lib/growth/outreach-voice";
 
 describe("chooseOutreachVoice", () => {
   it("writes as Teddy when one person is asking to stay involved", () => {
@@ -35,6 +35,14 @@ describe("chooseOutreachVoice", () => {
         bodyText: "Send me a note. Our support team handles new projects.",
       }),
     ).toBe("company");
+  });
+});
+
+describe("asCompanyVoice", () => {
+  it("speaks as the company", () => {
+    expect(asCompanyVoice("I noticed the form drops people.")).toBe(
+      "We noticed the form drops people.\n\nStackwise Technologies",
+    );
   });
 });
 

@@ -1,4 +1,5 @@
 import { bookingUrl } from "@/lib/booking";
+import { asCompanyVoice } from "@/lib/growth/outreach-voice";
 import { isTeddyWebdevOutreach, teddyPortfolioUrl } from "@/lib/growth/portfolio-url";
 import { buildReplyDraft, firstName } from "@/lib/growth/drafts";
 import { growthAiLog } from "@/lib/growth/ai-debug";
@@ -160,6 +161,9 @@ Write the cold email to ${name}. Voice: ${voice === "teddy" ? "Daniel, personall
   }
 
   let parsed = parseEmailDraft(result.text, fallback);
+  if (voice === "company") {
+    parsed = { ...parsed, body: asCompanyVoice(parsed.body) };
+  }
   if (voice === "company" && /\bI\b|\bI'm\b|Daniel|Teddy/i.test(parsed.body)) {
     const repaired = await openRouterChat(
       [

@@ -25,6 +25,21 @@ export function chooseOutreachVoice(input: {
   return "company";
 }
 
+/** Company mail speaks as Stackwise even when the model slips into "I". */
+export function asCompanyVoice(body: string): string {
+  const spoken = body
+    .replace(/\bI’m\b/g, "We're")
+    .replace(/\bI've\b/g, "We've")
+    .replace(/\bI’d\b/g, "We'd")
+    .replace(/\bI'm\b/g, "We're")
+    .replace(/\bI'd\b/g, "We'd")
+    .replace(/\bI\b/g, "We")
+    .replace(/\b[Mm]y\b/g, "our")
+    .replace(/\b[Mm]e\b/g, "us");
+  if (/stackwise/i.test(spoken)) return spoken;
+  return `${spoken.trim()}\n\nStackwise Technologies`;
+}
+
 /** Don't greet a headline or a role inbox as if it were a person. */
 export function outreachAddressee(name: string, companyName?: string | null): string {
   const trimmed = name.trim();
