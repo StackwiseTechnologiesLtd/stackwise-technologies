@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Hedvig_Letters_Serif } from "next/font/google";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ClientProviders } from "@/components/ClientProviders";
 import { getAdminSession } from "@/lib/auth/session";
@@ -19,6 +19,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const hedvig = Hedvig_Letters_Serif({
+  variable: "--font-hedvig",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata = createPageMetadata({
   title: "Admin | Stackwise Technologies",
   description:
@@ -36,7 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${hedvig.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>

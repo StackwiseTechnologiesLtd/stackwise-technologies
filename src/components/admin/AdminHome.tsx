@@ -2,7 +2,7 @@
 
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 type Turn = { role: "you" | "marc"; text: string };
 type Thread = { id: string; title: string; turns: Turn[]; asked: PendingQuestion };
@@ -120,24 +120,22 @@ function dayPart(): string {
   return "evening";
 }
 
-function Spark({ className = "size-7" }: { className?: string }) {
-  const raw = useId();
-  const id = `spark-${raw.replace(/:/g, "")}`;
+function Spark({ className = "size-11" }: { className?: string }) {
+  const rays = ["#fb7185", "#e879f9", "#818cf8", "#fbbf24", "#fb923c", "#c084fc", "#38bdf8", "#f472b6"];
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="4" y1="2" x2="28" y2="30">
-          <stop offset="0" stopColor="#f9a8d4" />
-          <stop offset="0.28" stopColor="#fb7185" />
-          <stop offset="0.55" stopColor="#fdba74" />
-          <stop offset="0.78" stopColor="#fde047" />
-          <stop offset="1" stopColor="#c4b5fd" />
-        </linearGradient>
-      </defs>
-      <path
-        fill={`url(#${id})`}
-        d="M14.2 1.2h3.6l.4 8.2 6.4-5.2 2.5 2.5-5.2 6.4 8.2.4v3.6l-8.2.4 5.2 6.4-2.5 2.5-6.4-5.2-.4 8.2h-3.6l-.4-8.2-6.4 5.2-2.5-2.5 5.2-6.4-8.2-.4V13l8.2-.4-5.2-6.4 2.5-2.5 6.4 5.2.4-8.2z"
-      />
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      {rays.map((color, index) => (
+        <rect
+          key={color}
+          x="28.5"
+          y="6"
+          width="7"
+          height="20"
+          rx="3.5"
+          fill={color}
+          transform={`rotate(${index * 45} 32 32)`}
+        />
+      ))}
     </svg>
   );
 }
@@ -146,11 +144,34 @@ function MiniSpark() {
   return <Spark className="size-4 shrink-0" />;
 }
 
+const CHATBOX_STYLE = {
+  borderRadius: 18,
+  minHeight: 106,
+  border: "1px solid transparent",
+  backgroundImage:
+    "linear-gradient(#171717, #171717), linear-gradient(100deg, #5b2a4a, #5a3a2a, #45306a, #2a3a6a, #5a2a5a, #5b2a4a)",
+  backgroundOrigin: "padding-box, border-box",
+  backgroundClip: "padding-box, border-box",
+  backgroundSize: "100% 100%, 200% 100%",
+  boxShadow: "0 1px 2px rgba(0,0,0,0.4), 0 6px 20px -6px rgba(0,0,0,0.6)",
+  animation: "marc-chatbox-drift 9s ease-in-out infinite alternate",
+} as const;
+
+function MeshDot({ background, className = "" }: { background: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`size-4 shrink-0 rounded-full ${className}`}
+      style={{ background, border: "1.5px solid #0a0a0a" }}
+    />
+  );
+}
+
 function ToolIcon({ name }: { name: "user" | "doc" | "mail" | "clock" }) {
-  const common = "size-3.5";
+  const common = "size-4 shrink-0";
   if (name === "user") {
     return (
-      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <rect x="4" y="3" width="16" height="18" rx="2" />
         <circle cx="12" cy="10" r="2.2" />
         <path d="M8.5 16.5c.8-1.4 2-2.1 3.5-2.1s2.7.7 3.5 2.1" />
@@ -159,7 +180,7 @@ function ToolIcon({ name }: { name: "user" | "doc" | "mail" | "clock" }) {
   }
   if (name === "doc") {
     return (
-      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
         <path d="M14 3v5h5M8 13h8M8 17h5" />
       </svg>
@@ -167,14 +188,14 @@ function ToolIcon({ name }: { name: "user" | "doc" | "mail" | "clock" }) {
   }
   if (name === "mail") {
     return (
-      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="m4 7 8 6 8-6" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+    <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
       <circle cx="12" cy="12" r="8" />
       <path d="M12 8v5l3 2" />
     </svg>
@@ -182,7 +203,7 @@ function ToolIcon({ name }: { name: "user" | "doc" | "mail" | "clock" }) {
 }
 
 function AppMark({ mark }: { mark: AppCard["mark"] }) {
-  const box = "grid size-10 shrink-0 place-items-center rounded-xl text-sm font-semibold text-white";
+  const box = "grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold text-white";
   if (mark === "slack") {
     return (
       <span className={`${box} bg-[#4A154B]`} aria-hidden>
@@ -376,20 +397,25 @@ export function AdminHome({ email }: { email: string }) {
   }
 
   const iconBtn =
-    "grid size-8 place-items-center rounded-full text-[#a3a3a3] hover:bg-white/5 hover:text-white";
+    "grid size-8 place-items-center rounded-md text-[#a3a3a3] hover:bg-white/5 hover:text-white";
 
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-white">
-      <header className="pt-6 text-center sm:pt-10">
-        <Spark />
-        <h1 className="mt-5 font-serif text-[2.65rem] font-medium leading-none tracking-tight text-white">
+    <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]">
+      <header className="flex flex-col items-center gap-3 pt-8 text-center">
+        <Spark className="size-11" />
+        <h1
+          className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
+          style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
+        >
           Good {dayPart()}, {greetingName(email)}
         </h1>
-        <p className="mt-3 text-[15px] text-[#8d8d8d]">I&apos;m Marc, where should we start today?</p>
+        <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
       </header>
 
+      <div className="mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6">
       <form
-        className="relative mt-8 rounded-[22px] border border-[#2a2a2a] bg-[#141414]"
+        className="relative flex w-full flex-col justify-between gap-3 p-2.5"
+        style={CHATBOX_STYLE}
         onSubmit={(event) => {
           event.preventDefault();
           void send(draft);
@@ -398,14 +424,14 @@ export function AdminHome({ email }: { email: string }) {
         <label htmlFor="marc-prompt" className="sr-only">
           Tell Marc what to do
         </label>
-        <div className="relative">
+        <div className="relative flex min-h-11 items-start px-1 pt-1">
           {draft.length === 0 ? (
-            <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-3 text-[15px] leading-relaxed text-[#7a7a7a]">
-              <span>Example: Who knows Quantum Innovations best? I need a warm intro</span>
-              <span className="mt-0.5 shrink-0 rounded-md border border-[#3a3a3a] px-1.5 py-0.5 text-[11px] leading-none text-[#9a9a9a]">
+            <span className="pointer-events-none absolute top-1 right-1 left-1 overflow-hidden pl-1 text-sm leading-[22px] text-[#8a8a8a] opacity-80">
+              Example: Who knows Quantum Innovations best? I need a warm intro
+              <kbd className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded border border-white/10 px-1 align-middle font-sans text-[10px] leading-none text-[#8a8a8a]">
                 Tab
-              </span>
-            </div>
+              </kbd>
+            </span>
           ) : null}
           <textarea
             id="marc-prompt"
@@ -423,17 +449,17 @@ export function AdminHome({ email }: { email: string }) {
               }
             }}
             rows={2}
-            className="w-full resize-none bg-transparent px-4 pb-1 pt-4 text-[15px] leading-relaxed text-white outline-none"
+            className="min-h-11 w-full resize-none bg-transparent pl-1 text-sm leading-[22px] text-[#fafafa] outline-none"
           />
         </div>
-        <div className="flex items-center gap-0.5 px-2.5 pb-2.5">
+        <div className="flex w-full items-center">
           <button
             type="button"
             className={iconBtn}
             aria-label="Add to the message"
             onClick={() => document.getElementById("marc-prompt")?.focus()}
           >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
@@ -448,7 +474,10 @@ export function AdminHome({ email }: { email: string }) {
                 setSkillsOpen(false);
               }}
             >
-              @
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+              </svg>
             </button>
             {mentionsOpen ? (
               <ul className="absolute left-0 top-10 z-10 w-44 rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-1 text-left shadow-lg">
@@ -470,16 +499,17 @@ export function AdminHome({ email }: { email: string }) {
           <div className="relative">
             <button
               type="button"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md px-1.5 text-sm text-[#e5e5e5] hover:bg-white/5"
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-2 text-sm text-[#fafafa] hover:bg-white/5"
               aria-expanded={skillsOpen}
               onClick={() => {
                 setSkillsOpen((open) => !open);
                 setMentionsOpen(false);
               }}
             >
-              <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <rect x="5" y="5" width="14" height="14" rx="2" />
-                <rect x="9" y="9" width="6" height="6" rx="0.5" />
+              <svg viewBox="0 0 24 24" className="size-4 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m10 9-3 3 3 3" />
+                <path d="m14 15 3-3-3-3" />
+                <rect x="3" y="3" width="18" height="18" rx="2" />
               </svg>
               Skills
             </button>
@@ -503,52 +533,57 @@ export function AdminHome({ email }: { email: string }) {
               </ul>
             ) : null}
           </div>
-          <span className="ml-2 inline-flex items-center gap-2 text-sm text-[#f3f3f3]">
+          <span className="ml-1 inline-flex h-[30px] items-center gap-2 rounded-md px-2 text-xs leading-5 text-[#c4c4c4]">
             <span className="flex items-center" aria-hidden>
-              <span className="h-3.5 w-6 rounded-full bg-gradient-to-br from-[#fb7185] to-[#f9a8d4]" />
-              <span className="-ml-2.5 h-3.5 w-6 rounded-full bg-gradient-to-br from-[#e879f9] to-[#a78bfa]" />
-              <span className="-ml-2.5 h-3.5 w-6 rounded-full bg-gradient-to-br from-[#818cf8] to-[#38bdf8]" />
+              <MeshDot background="radial-gradient(circle at 30% 30%, #ff8ad4, #e11d74 42%, #7c3aed)" className="relative z-30" />
+              <MeshDot background="radial-gradient(circle at 40% 35%, #f0abfc, #a855f7 46%, #6d28d9)" className="relative z-20 -ml-1.5" />
+              <MeshDot background="radial-gradient(circle at 35% 35%, #93c5fd, #6366f1 48%, #1e3a8a)" className="relative z-10 -ml-1.5" />
             </span>
             Marc
           </span>
-          <span className="flex-1" />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             className={iconBtn}
             aria-label={listening ? "Listening" : "Speak"}
             onClick={listen}
           >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M6 11a6 6 0 0 0 12 0M12 17v4" />
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M12 19v3" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <rect x="9" y="2" width="6" height="13" rx="3" />
             </svg>
           </button>
           <button
             type="submit"
             aria-label={busy ? "Working" : "Send"}
             aria-disabled={busy || !draft.trim()}
-            className="grid size-10 place-items-center rounded-[12px] bg-white text-black"
+            className="grid size-8 place-items-center bg-[#fafafa] text-[#0a0a0a]"
+            style={{ borderRadius: 8 }}
           >
-            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
-              <path d="M3.2 11.2 20.5 3.4c.7-.3 1.4.4 1.1 1.1l-7.8 17.3c-.3.7-1.3.7-1.6 0l-2.4-5.5-5.5-2.4c-.7-.3-.7-1.3 0-1.6z" />
+            <svg viewBox="0 0 24 24" className="size-4 -translate-x-px translate-y-px" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+              <path d="m21.854 2.147-10.94 10.939" />
             </svg>
           </button>
+          </div>
         </div>
       </form>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {ACTIONS.map((action) => (
           <button
             key={action.label}
             type="button"
             disabled={busy}
             onClick={() => void send(action.prompt)}
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#3a3a3a] bg-[#121212] px-3 text-sm text-[#e7e7e7] hover:bg-[#1c1c1c] disabled:opacity-50"
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-white/10 bg-[#171717] py-1 pr-2.5 pl-2 text-sm text-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#222] disabled:opacity-50"
           >
             <ToolIcon name={action.icon} />
             {action.label}
           </button>
         ))}
+      </div>
       </div>
 
       {error ? (
@@ -609,7 +644,7 @@ export function AdminHome({ email }: { email: string }) {
               <button
                 type="button"
                 onClick={() => openThread(item)}
-                className="flex h-full min-h-[92px] w-full flex-col items-start gap-3 rounded-2xl border border-[#2a2a2a] bg-[#161616] p-4 text-left hover:bg-[#1c1c1c]"
+                className="flex h-full min-h-[70px] w-full flex-col items-start gap-3 rounded-lg border border-white/10 bg-[#171717] p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-white/20"
               >
                 <MiniSpark />
                 <span className="line-clamp-2 text-sm leading-snug text-[#ececec]">{item.title}</span>
@@ -665,22 +700,18 @@ export function AdminHome({ email }: { email: string }) {
               <li key={app.name}>
                 <Link
                   href={app.href}
-                  className="flex h-full gap-3 rounded-2xl border border-[#2a2a2a] bg-[#161616] p-4 hover:bg-[#1c1c1c]"
+                  className="flex h-full flex-col gap-2 rounded-lg border border-white/10 bg-[#171717] p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-white/20"
                 >
-                  <AppMark mark={app.mark} />
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-white">{app.name}</span>
-                      {app.essential ? (
-                        <span className="rounded-full bg-[#2a2a2a] px-1.5 py-0.5 text-[10px] text-[#d4d4d4]">
-                          Essential
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="mt-1 line-clamp-3 block text-[13px] leading-snug text-[#8d8d8d]">
-                      {app.detail}
-                    </span>
+                  <span className="flex items-center gap-2">
+                    <AppMark mark={app.mark} />
+                    <span className="text-sm font-medium text-white">{app.name}</span>
+                    {app.essential ? (
+                      <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-[#d4d4d4]">
+                        Essential
+                      </span>
+                    ) : null}
                   </span>
+                  <span className="line-clamp-2 text-xs leading-snug text-[#8a8a8a]">{app.detail}</span>
                 </Link>
               </li>
             ))}
