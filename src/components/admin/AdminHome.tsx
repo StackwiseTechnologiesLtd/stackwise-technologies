@@ -2,10 +2,18 @@
 
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-type Turn = { role: "you" | "marc"; text: string };
-type Thread = { id: string; title: string; turns: Turn[]; asked: PendingQuestion };
+type Turn = { role: "you" | "marc"; text: string; good?: boolean };
+type Thread = {
+  id: string;
+  title: string;
+  turns: Turn[];
+  asked: PendingQuestion;
+  favorite?: boolean;
+};
+
+const THREADS_KEY = "marc-home-threads";
 
 const STARTS = [
   "Find companies whose enquiry form drops people",
@@ -15,10 +23,19 @@ const STARTS = [
 ];
 
 const SKILLS = [
-  { label: "Find leads", prompt: "Find new leads" },
-  { label: "Draft outreach", prompt: "Run outreach" },
-  { label: "Follow-ups", prompt: "What follow-ups are due?" },
+  { label: "Find leads", detail: "Search for companies to write to", prompt: "Find new leads" },
+  { label: "Draft outreach", detail: "Write the emails and wait for approval", prompt: "Run outreach" },
+  { label: "Follow-ups", detail: "Who has not replied yet", prompt: "What follow-ups are due?" },
+  { label: "Approvals", detail: "Letters and agreements waiting on you", prompt: "What's waiting?" },
+  { label: "Integrations", detail: "Which tools are connected", prompt: "Check integrations" },
+];
+
+const ADDS = [
+  { label: "Find new leads", prompt: "Find new leads" },
+  { label: "What's waiting for approval", prompt: "What's waiting?" },
+  { label: "Draft a follow-up", prompt: "What follow-ups are due?" },
   { label: "Check integrations", prompt: "Check integrations" },
+  { label: "Recap today", prompt: "What should I work on today?" },
 ];
 
 const ACTIONS = [
@@ -111,6 +128,22 @@ function MarcText({ text }: { text: string }) {
       )}
     </>
   );
+}
+
+function loadThreads(): Thread[] {
+  try {
+    const raw = sessionStorage.getItem(THREADS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Thread[];
+    return Array.isArray(parsed) ? parsed.filter((row) => row && row.id && row.title).slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+
+function followUps(title: string): string[] {
+  const short = title.length > 72 ? `${title.slice(0, 72).trim()}…` : title;
+  return [`Give me the short version of “${short}”`, "What should I do next?"];
 }
 
 function dayPart(): string {
@@ -264,8 +297,23 @@ export function AdminHome({ email }: { email: string }) {
   const [chatsOpen, setChatsOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
+  const [skillQuery, setSkillQuery] = useState("");
+  const [addsOpen, setAddsOpen] = useState(false);
   const [mentionsOpen, setMentionsOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [threadsReady, setThreadsReady] = useState(false);
+  const [copied, setCopied] = useState<number | null>(null);
+
+  useEffect(() => {
+    setPrevious(loadThreads());
+    setThreadsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!threadsReady) return;
+    sessionStorage.setItem(THREADS_KEY, JSON.stringify(previous));
+  }, [previous, threadsReady]);
 
   const apps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -280,9 +328,40 @@ export function AdminHome({ email }: { email: string }) {
 
   const chatCards =
     previous.length > 0
-      ? previous
-      : STARTS.map((title) => ({ id: title, title, turns: [] as Turn[], asked: null as PendingQuestion }));
+      ? [...previous].sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
+      : STARTS.map((title) => ({
+          id: title,
+          title,
+          turns: [] as Turn[],
+          asked: null as PendingQuestion,
+          favorite: false,
+        }));
   const visibleChats = chatsOpen ? chatCards : chatCards.slice(0, 4);
+  const visibleSkills = SKILLS.filter((skill) => {
+    const q = skillQuery.trim().toLowerCase();
+    return !q || skill.label.toLowerCase().includes(q) || skill.detail.toLowerCase().includes(q);
+  });
+
+  function remember(next: Thread) {
+    setPrevious((rows) => [next, ...rows.filter((row) => row.id !== next.id)].slice(0, 12));
+  }
+
+  function fillDraft(text: string) {
+    setDraft(text);
+    setSkillsOpen(false);
+    setAddsOpen(false);
+    setMentionsOpen(false);
+    setSkillQuery("");
+    const field = panelOpen ? "marc-panel-prompt" : "marc-prompt";
+    document.getElementById(field)?.focus();
+  }
+
+  function closeMenus() {
+    setSkillsOpen(false);
+    setAddsOpen(false);
+    setMentionsOpen(false);
+    setSkillQuery("");
+  }
 
   function archiveCurrent() {
     if (!thread || thread.turns.length === 0) return;
@@ -304,12 +383,14 @@ export function AdminHome({ email }: { email: string }) {
       );
     });
     setThread(next);
+    setPanelOpen(true);
     setError(null);
   }
 
   function startNew() {
     archiveCurrent();
     setThread(null);
+    setPanelOpen(false);
     setDraft("");
     setError(null);
   }
@@ -352,32 +433,15 @@ export function AdminHome({ email }: { email: string }) {
     rec.start();
   }
 
-  async function send(text: string) {
-    const clean = text.trim();
-    if (!clean || busy) return;
+  async function ask(clean: string, withYou: Thread) {
     setBusy(true);
     setError(null);
-    setDraft("");
-    setSkillsOpen(false);
-    setMentionsOpen(false);
-    const base = thread ?? {
-      id: crypto.randomUUID(),
-      title: clean,
-      turns: [],
-      asked: null,
-    };
-    const pending = base.asked;
-    const withYou: Thread = {
-      ...base,
-      title: base.turns.length === 0 ? clean : base.title,
-      turns: [...base.turns, { role: "you", text: clean }],
-    };
-    setThread(withYou);
+    setPanelOpen(true);
     try {
       const res = await fetch("/api/admin/marc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean, pending }),
+        body: JSON.stringify({ text: clean, pending: withYou.asked }),
       });
       const json = (await res.json()) as {
         error?: string;
@@ -388,12 +452,72 @@ export function AdminHome({ email }: { email: string }) {
       if (!res.ok || !json.text) throw new Error(json.error ?? "Marc could not do that");
       const turns = [...withYou.turns, { role: "marc" as const, text: json.text }];
       if (json.follow) turns.push({ role: "marc", text: json.follow });
-      setThread({ ...withYou, turns, asked: json.asked ?? null });
+      const next = { ...withYou, turns, asked: json.asked ?? null };
+      setThread(next);
+      remember(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Marc could not do that");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function send(text: string) {
+    const clean = text.trim();
+    if (!clean || busy) return;
+    setDraft("");
+    closeMenus();
+    const base = thread ?? {
+      id: crypto.randomUUID(),
+      title: clean,
+      turns: [],
+      asked: null,
+    };
+    const withYou: Thread = {
+      ...base,
+      title: base.turns.length === 0 ? clean : base.title,
+      turns: [...base.turns, { role: "you", text: clean }],
+    };
+    setThread(withYou);
+    setPanelOpen(true);
+    await ask(clean, withYou);
+  }
+
+  async function regenerate() {
+    if (!thread || busy) return;
+    const turns = [...thread.turns];
+    while (turns.length > 0 && turns[turns.length - 1]?.role === "marc") turns.pop();
+    const last = [...turns].reverse().find((turn) => turn.role === "you");
+    if (!last) return;
+    const base = { ...thread, turns };
+    setThread(base);
+    await ask(last.text, base);
+  }
+
+  async function copyTurn(index: number, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(index);
+    } catch {
+      setError("Could not copy that.");
+    }
+  }
+
+  function markGood(index: number) {
+    if (!thread) return;
+    const turns = thread.turns.map((turn, i) =>
+      i === index ? { ...turn, good: !turn.good } : turn,
+    );
+    const next = { ...thread, turns };
+    setThread(next);
+    remember(next);
+  }
+
+  function toggleFavorite() {
+    if (!thread) return;
+    const next = { ...thread, favorite: !thread.favorite };
+    setThread(next);
+    remember(next);
   }
 
   const iconBtn =
@@ -453,16 +577,50 @@ export function AdminHome({ email }: { email: string }) {
           />
         </div>
         <div className="flex w-full items-center">
+          <div className="relative">
           <button
             type="button"
             className={iconBtn}
             aria-label="Add to the message"
-            onClick={() => document.getElementById("marc-prompt")?.focus()}
+            aria-expanded={addsOpen}
+            onClick={() => {
+              setAddsOpen((open) => !open);
+              setSkillsOpen(false);
+              setMentionsOpen(false);
+            }}
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
+          {addsOpen ? (
+            <ul className="absolute bottom-10 left-0 z-20 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+              {ADDS.map((item) => (
+                <li key={item.label}>
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                    onClick={() => fillDraft(item.prompt)}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                  onClick={() => {
+                    setAddsOpen(false);
+                    setMentionsOpen(true);
+                  }}
+                >
+                  Mention an application
+                </button>
+              </li>
+            </ul>
+          ) : null}
+          </div>
           <div className="relative">
             <button
               type="button"
@@ -472,6 +630,7 @@ export function AdminHome({ email }: { email: string }) {
               onClick={() => {
                 setMentionsOpen((open) => !open);
                 setSkillsOpen(false);
+                setAddsOpen(false);
               }}
             >
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -504,6 +663,7 @@ export function AdminHome({ email }: { email: string }) {
               onClick={() => {
                 setSkillsOpen((open) => !open);
                 setMentionsOpen(false);
+                setAddsOpen(false);
               }}
             >
               <svg viewBox="0 0 24 24" className="size-4 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -514,23 +674,33 @@ export function AdminHome({ email }: { email: string }) {
               Skills
             </button>
             {skillsOpen ? (
-              <ul className="absolute left-0 top-10 z-10 w-48 rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-1 text-left shadow-lg">
-                {SKILLS.map((skill) => (
-                  <li key={skill.label}>
-                    <button
-                      type="button"
-                      className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                      onClick={() => {
-                        setDraft(skill.prompt);
-                        setSkillsOpen(false);
-                        document.getElementById("marc-prompt")?.focus();
-                      }}
-                    >
-                      {skill.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="absolute bottom-10 left-0 z-20 w-72 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                <input
+                  value={skillQuery}
+                  onChange={(event) => setSkillQuery(event.target.value)}
+                  placeholder="Search skills"
+                  aria-label="Search skills"
+                  className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
+                />
+                <ul>
+                  {visibleSkills.length === 0 ? (
+                    <li className="px-2 py-1.5 text-sm text-[#8a8a8a]">No skill matches that.</li>
+                  ) : (
+                    visibleSkills.map((skill) => (
+                      <li key={skill.label}>
+                        <button
+                          type="button"
+                          className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                          onClick={() => fillDraft(skill.prompt)}
+                        >
+                          <span className="block text-sm text-white">{skill.label}</span>
+                          <span className="block text-xs text-[#8a8a8a]">{skill.detail}</span>
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </div>
             ) : null}
           </div>
           <span className="ml-1 inline-flex h-[30px] items-center gap-2 rounded-md px-2 text-xs leading-5 text-[#c4c4c4]">
@@ -576,7 +746,7 @@ export function AdminHome({ email }: { email: string }) {
             key={action.label}
             type="button"
             disabled={busy}
-            onClick={() => void send(action.prompt)}
+            onClick={() => fillDraft(action.prompt)}
             className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-white/10 bg-[#171717] py-1 pr-2.5 pl-2 text-sm text-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#222] disabled:opacity-50"
           >
             <ToolIcon name={action.icon} />
@@ -592,26 +762,115 @@ export function AdminHome({ email }: { email: string }) {
         </p>
       ) : null}
 
-      {thread && thread.turns.length > 0 ? (
-        <section className="mt-6 rounded-[20px] border border-[#2a2a2a] bg-[#141414] px-4 py-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm text-[#d4d4d4]">This chat</h2>
-            <button type="button" className="text-xs text-[#8d8d8d] hover:text-white" onClick={startNew}>
-              New chat
+      {panelOpen && thread ? (
+        <aside className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0c0c0c] text-[#fafafa] shadow-2xl">
+          <header className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
+              Agent / Marc / <span className="text-[#fafafa]">{thread.title}</span>
+            </p>
+            <button
+              type="button"
+              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
+              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
+              aria-pressed={Boolean(thread.favorite)}
+              onClick={toggleFavorite}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
+              </svg>
             </button>
-          </div>
-          <ol className="space-y-4">
+            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
+              New
+            </button>
+            <button
+              type="button"
+              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+              aria-label="Close chat"
+              onClick={() => setPanelOpen(false)}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </header>
+          <ol className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {thread.turns.map((turn, index) => (
-              <li key={`${turn.role}-${index}`} className="text-sm leading-relaxed">
-                <p className="text-xs text-[#8d8d8d]">{turn.role === "you" ? "You" : "Marc"}</p>
-                <p className="mt-1 whitespace-pre-wrap text-[#f5f5f5]">
+              <li key={`${turn.role}-${index}`} className={turn.role === "you" ? "ml-8" : ""}>
+                <p className={`rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${turn.role === "you" ? "bg-[#171717] text-[#fafafa]" : "text-[#f5f5f5]"}`}>
                   <MarcText text={turn.text} />
                 </p>
+                {turn.role === "marc" ? (
+                  <div className="mt-1 flex items-center gap-1">
+                    <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={() => void copyTurn(index, turn.text)}>
+                      {copied === index ? "Copied" : "Copy"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`rounded-md px-2 py-1 text-xs hover:bg-white/5 ${turn.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
+                      aria-pressed={Boolean(turn.good)}
+                      onClick={() => markGood(index)}
+                    >
+                      {turn.good ? "Marked" : "Good"}
+                    </button>
+                    <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" disabled={busy} onClick={() => void regenerate()}>
+                      Regenerate
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
+            {busy ? <li className="text-sm text-[#8a8a8a]">Working on that.</li> : null}
           </ol>
-          {busy ? <p className="mt-4 text-sm text-[#8d8d8d]">Marc is working on that.</p> : null}
-        </section>
+          {!busy && thread.turns.some((turn) => turn.role === "marc") ? (
+            <div className="border-t border-white/10 px-4 py-3">
+              <p className="text-xs text-[#8a8a8a]">Suggestions</p>
+              <div className="mt-2 flex flex-col gap-1">
+                {followUps(thread.title).map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="rounded-md px-2 py-1.5 text-left text-sm text-[#fafafa] hover:bg-white/5"
+                    onClick={() => fillDraft(prompt)}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <form
+            className="border-t border-white/10 p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send(draft);
+            }}
+          >
+            <label htmlFor="marc-panel-prompt" className="sr-only">
+              Continue with Marc
+            </label>
+            <div className="flex items-end gap-2">
+              <textarea
+                id="marc-panel-prompt"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void send(draft);
+                  }
+                }}
+                rows={2}
+                placeholder="Continue this chat"
+                className="marc-prompt min-h-11 w-full resize-none bg-transparent text-sm leading-[22px] text-[#fafafa] outline-none placeholder:text-[#6f6f6f]"
+              />
+              <button type="submit" aria-label="Send" className="grid size-8 shrink-0 place-items-center bg-[#fafafa] text-[#0a0a0a]" style={{ borderRadius: 8 }}>
+                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </aside>
       ) : null}
 
       <section className="mt-10">
@@ -646,7 +905,10 @@ export function AdminHome({ email }: { email: string }) {
                 onClick={() => openThread(item)}
                 className="flex h-full min-h-[70px] w-full flex-col items-start gap-3 rounded-lg border border-white/10 bg-[#171717] p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-white/20"
               >
-                <MiniSpark />
+                <span className="flex w-full items-center justify-between">
+                  <MiniSpark />
+                  {item.favorite ? <span className="text-[10px] text-[#f5d76e]">Favorite</span> : null}
+                </span>
                 <span className="line-clamp-2 text-sm leading-snug text-[#ececec]">{item.title}</span>
               </button>
             </li>
