@@ -1,5 +1,9 @@
-import { AgencyOverviewDashboard } from "@/components/admin/AgencyOverviewDashboard";
+import { AdminHome } from "@/components/admin/AdminHome";
+import { getAdminSession } from "@/lib/auth/session";
 
-export default function AdminHomePage() {
-  return <AgencyOverviewDashboard />;
+export const dynamic = "force-dynamic";
+
+export default async function AdminHomePage() {
+  const session = await getAdminSession();
+  return <AdminHome email={session?.email ?? ""} />;
 }
