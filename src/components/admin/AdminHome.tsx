@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -323,8 +324,8 @@ export function AdminHome({ email }: { email: string }) {
             item.name.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
         )
       : APPS;
-    return appsOpen || q ? matched : matched.slice(0, 4);
-  }, [appsOpen, query]);
+    return q ? matched : matched.slice(0, 4);
+  }, [query]);
 
   const chatCards =
     previous.length > 0
@@ -522,6 +523,10 @@ export function AdminHome({ email }: { email: string }) {
 
   const iconBtn =
     "grid size-8 place-items-center rounded-md text-[#a3a3a3] hover:bg-white/5 hover:text-white";
+
+  if (appsOpen) {
+    return <AdminAppLibrary onBack={() => setAppsOpen(false)} />;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]">
@@ -945,12 +950,12 @@ export function AdminHome({ email }: { email: string }) {
               type="button"
               className="inline-flex items-center gap-1.5 hover:text-white"
               aria-expanded={appsOpen}
-              onClick={() => setAppsOpen((open) => !open)}
+              onClick={() => setAppsOpen(true)}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
               </svg>
-              {appsOpen ? "Collapse" : "Expand"}
+              Expand
             </button>
           </div>
         </div>
