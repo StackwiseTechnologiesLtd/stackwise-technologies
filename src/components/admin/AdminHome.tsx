@@ -191,16 +191,6 @@ const CHATBOX_STYLE = {
   animation: "marc-chatbox-drift 9s ease-in-out infinite alternate",
 } as const;
 
-function MeshDot({ background, className = "" }: { background: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`size-4 shrink-0 rounded-full ${className}`}
-      style={{ background, border: "1.5px solid #0a0a0a" }}
-    />
-  );
-}
-
 function ToolIcon({ name }: { name: "user" | "doc" | "mail" | "clock" }) {
   const common = "size-4 shrink-0";
   if (name === "user") {
@@ -708,14 +698,6 @@ export function AdminHome({ email }: { email: string }) {
               </div>
             ) : null}
           </div>
-          <span className="ml-1 inline-flex h-[30px] items-center gap-2 rounded-md px-2 text-xs leading-5 text-[#c4c4c4]">
-            <span className="flex items-center" aria-hidden>
-              <MeshDot background="radial-gradient(circle at 30% 30%, #ff8ad4, #e11d74 42%, #7c3aed)" className="relative z-30" />
-              <MeshDot background="radial-gradient(circle at 40% 35%, #f0abfc, #a855f7 46%, #6d28d9)" className="relative z-20 -ml-1.5" />
-              <MeshDot background="radial-gradient(circle at 35% 35%, #93c5fd, #6366f1 48%, #1e3a8a)" className="relative z-10 -ml-1.5" />
-            </span>
-            Marc
-          </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
@@ -931,7 +913,7 @@ export function AdminHome({ email }: { email: string }) {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search"
                 aria-label="Search applications"
-                className="h-8 w-40 rounded-full border border-[#2a2a2a] bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
+                className="h-8 w-40 rounded-lg border border-[#2a2a2a] bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
               />
             ) : (
               <button

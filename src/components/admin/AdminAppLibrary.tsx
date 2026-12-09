@@ -232,7 +232,7 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search apps"
             aria-label="Search apps"
-            className="h-8 w-52 rounded-md border border-white/10 bg-transparent px-3 text-sm outline-none placeholder:text-[#6f6f6f]"
+            className="h-8 w-52 rounded-lg border border-white/10 bg-transparent px-3 text-sm outline-none placeholder:text-[#6f6f6f]"
           />
           <div className="flex rounded-md border border-white/10 p-0.5 text-xs">
             <button
@@ -279,7 +279,7 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
           <button
             key={item}
             type="button"
-            className={`rounded-full border px-3 py-1 text-xs ${
+            className={`rounded-lg border px-3 py-1 text-xs ${
               category === item ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-[#a3a3a3] hover:text-white"
             }`}
             aria-pressed={category === item}
