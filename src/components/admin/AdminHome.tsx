@@ -398,21 +398,35 @@ export function AdminHome({ email }: { email: string }) {
         <label htmlFor="marc-prompt" className="sr-only">
           Tell Marc what to do
         </label>
-        <textarea
-          id="marc-prompt"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void send(draft);
-            }
-          }}
-          rows={2}
-          placeholder="Example: Find three companies whose enquiry form drops people, and draft the emails"
-          className="w-full resize-none bg-transparent px-4 pb-2 pt-4 text-[15px] leading-relaxed text-white outline-none placeholder:text-[#6f6f6f]"
-        />
-        <div className="flex items-center gap-1 px-2 pb-2">
+        <div className="relative">
+          {draft.length === 0 ? (
+            <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-3 text-[15px] leading-relaxed text-[#7a7a7a]">
+              <span>Example: Who knows Quantum Innovations best? I need a warm intro</span>
+              <span className="mt-0.5 shrink-0 rounded-md border border-[#3a3a3a] px-1.5 py-0.5 text-[11px] leading-none text-[#9a9a9a]">
+                Tab
+              </span>
+            </div>
+          ) : null}
+          <textarea
+            id="marc-prompt"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Tab" && !draft.trim()) {
+                event.preventDefault();
+                setDraft("Who knows Quantum Innovations best? I need a warm intro");
+                return;
+              }
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send(draft);
+              }
+            }}
+            rows={2}
+            className="w-full resize-none bg-transparent px-4 pb-1 pt-4 text-[15px] leading-relaxed text-white outline-none"
+          />
+        </div>
+        <div className="flex items-center gap-0.5 px-2.5 pb-2.5">
           <button
             type="button"
             className={iconBtn}
@@ -452,10 +466,11 @@ export function AdminHome({ email }: { email: string }) {
               </ul>
             ) : null}
           </div>
+          <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
           <div className="relative">
             <button
               type="button"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-sm text-[#cfcfcf] hover:bg-white/5"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-1.5 text-sm text-[#e5e5e5] hover:bg-white/5"
               aria-expanded={skillsOpen}
               onClick={() => {
                 setSkillsOpen((open) => !open);
@@ -463,10 +478,8 @@ export function AdminHome({ email }: { email: string }) {
               }}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <rect x="4" y="4" width="6" height="6" rx="1" />
-                <rect x="14" y="4" width="6" height="6" rx="1" />
-                <rect x="4" y="14" width="6" height="6" rx="1" />
-                <rect x="14" y="14" width="6" height="6" rx="1" />
+                <rect x="5" y="5" width="14" height="14" rx="2" />
+                <rect x="9" y="9" width="6" height="6" rx="0.5" />
               </svg>
               Skills
             </button>
@@ -490,11 +503,11 @@ export function AdminHome({ email }: { email: string }) {
               </ul>
             ) : null}
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm text-[#d4d4d4]">
-            <span className="flex -space-x-1" aria-hidden>
-              <span className="size-2.5 rounded-full bg-[#fb7185] ring-2 ring-[#141414]" />
-              <span className="size-2.5 rounded-full bg-[#a78bfa] ring-2 ring-[#141414]" />
-              <span className="size-2.5 rounded-full bg-[#60a5fa] ring-2 ring-[#141414]" />
+          <span className="ml-2 inline-flex items-center gap-2 text-sm text-[#f3f3f3]">
+            <span className="flex items-center" aria-hidden>
+              <span className="h-3.5 w-6 rounded-full bg-gradient-to-br from-[#fb7185] to-[#f9a8d4]" />
+              <span className="-ml-2.5 h-3.5 w-6 rounded-full bg-gradient-to-br from-[#e879f9] to-[#a78bfa]" />
+              <span className="-ml-2.5 h-3.5 w-6 rounded-full bg-gradient-to-br from-[#818cf8] to-[#38bdf8]" />
             </span>
             Marc
           </span>
@@ -514,7 +527,7 @@ export function AdminHome({ email }: { email: string }) {
             type="submit"
             aria-label={busy ? "Working" : "Send"}
             aria-disabled={busy || !draft.trim()}
-            className="grid size-9 place-items-center rounded-xl bg-white text-black"
+            className="grid size-10 place-items-center rounded-[12px] bg-white text-black"
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
               <path d="M3.2 11.2 20.5 3.4c.7-.3 1.4.4 1.1 1.1l-7.8 17.3c-.3.7-1.3.7-1.6 0l-2.4-5.5-5.5-2.4c-.7-.3-.7-1.3 0-1.6z" />
@@ -530,7 +543,7 @@ export function AdminHome({ email }: { email: string }) {
             type="button"
             disabled={busy}
             onClick={() => void send(action.prompt)}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-[#2e2e2e] bg-[#141414] px-3 text-sm text-[#e5e5e5] hover:bg-[#1c1c1c] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#3a3a3a] bg-[#121212] px-3 text-sm text-[#e7e7e7] hover:bg-[#1c1c1c] disabled:opacity-50"
           >
             <ToolIcon name={action.icon} />
             {action.label}
