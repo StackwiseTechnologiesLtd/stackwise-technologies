@@ -449,7 +449,7 @@ export function AdminHome({ email }: { email: string }) {
               }
             }}
             rows={2}
-            className="min-h-11 w-full resize-none bg-transparent pl-1 text-sm leading-[22px] text-[#fafafa] outline-none"
+            className="marc-prompt min-h-11 w-full resize-none bg-transparent pl-1 text-sm leading-[22px] text-[#fafafa] outline-none"
           />
         </div>
         <div className="flex w-full items-center">

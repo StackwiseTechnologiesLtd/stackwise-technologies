@@ -147,6 +147,12 @@ body {
     opacity 0.28s ease;
 }
 
+.marc-prompt {
+  field-sizing: content;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
 @keyframes marc-chatbox-drift {
   from {
     background-position: 0 0, 0 0;
