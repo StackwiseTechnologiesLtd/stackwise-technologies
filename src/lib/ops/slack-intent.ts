@@ -53,18 +53,18 @@ export function classifyMarcIntent(
     return { type: "discover" };
   }
 
-  const mentionsFollowUp = /\bfollow(?:-| )?ups?\b/.test(normalized);
-  if (mentionsFollowUp && /\b(send|bump|ship|do|run)\b/.test(normalized)) {
-    return { type: "send_followups" };
-  }
-  if (mentionsFollowUp) return { type: "list_followups" };
-
   if (
     /^(no|nope|deny|stop|hold off|hold|don't|do not)\b/.test(normalized) ||
     /\b(don't send|do not send|deny)\b/.test(normalized)
   ) {
     return { type: "deny", target: targetFrom(normalized) };
   }
+
+  const mentionsFollowUp = /\bfollow(?:-| )?ups?\b/.test(normalized);
+  if (mentionsFollowUp && /\b(approve|send|bump|ship|do|run)\b/.test(normalized)) {
+    return { type: "send_followups" };
+  }
+  if (mentionsFollowUp) return { type: "list_followups" };
 
   const bareYes = BARE_YES.test(normalized) && normalized.split(" ").length <= 4;
   if (

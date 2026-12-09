@@ -1,6 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
+import { queueDueFollowUps } from "@/lib/growth/outreach-run";
 import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
+import { postOpsToSlack } from "@/lib/ops/slack-post";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
@@ -68,6 +70,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       return new Response("ok");
     }
     await this.ensureConnected();
+    await this.queueFollowUps();
     await this.announcePending();
     await this.postStandup(false);
     await this.runDailyDrafts();
@@ -80,6 +83,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     applyProcessEnv(this.env);
     try {
       await this.ensureConnected();
+      await this.queueFollowUps();
       await this.announcePending();
       await this.postStandup(false);
       await this.runDailyDrafts();
@@ -223,9 +227,6 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   }
 
   private async postStandup(force: boolean): Promise<void> {
-    const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
-    const token = this.token();
-    if (!channel || !token) return;
     const now = new Date();
     const { hour, day } = this.clock(now);
     if (!force && hour < 8) return;
@@ -233,10 +234,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && posted === day) return;
     try {
       const text = await buildDailyStandup(now);
-      const postedOk = await slackApi(token, "chat.postMessage", {
-        channel,
-        text: toSlackMrkdwn(text),
-      });
+      const postedOk = await postOpsToSlack(text);
       if (postedOk) await this.ctx.storage.put("standup-day", day);
     } catch (error) {
       console.error("[marc] standup failed", error);
@@ -252,13 +250,8 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (retryAt && Date.now() < retryAt) return;
     try {
       const text = await runDailyOutreach();
-      const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
-      const token = this.token();
-      if (channel && token) {
-        await slackApi(token, "chat.postMessage", { channel, text: toSlackMrkdwn(text) });
-      } else {
-        console.log("[marc] daily outreach ready", text.slice(0, 180));
-      }
+      const posted = await postOpsToSlack(text);
+      if (!posted) console.log("[marc] daily outreach ready", text.slice(0, 180));
       await this.ctx.storage.put("outreach-day", day);
       await this.ctx.storage.delete("outreach-retry");
     } catch (error) {
@@ -285,16 +278,27 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     }
   }
 
+  private async queueFollowUps(): Promise<void> {
+    const { hour, day } = this.clock();
+    if (hour < 8) return;
+    const done = await this.ctx.storage.get<string>("followup-day");
+    if (done === day) return;
+    const retryAt = await this.ctx.storage.get<number>("followup-retry");
+    if (retryAt && Date.now() < retryAt) return;
+    try {
+      await queueDueFollowUps(8);
+      await this.ctx.storage.put("followup-day", day);
+      await this.ctx.storage.delete("followup-retry");
+    } catch (error) {
+      console.error("[marc] follow-up queue failed", error);
+      await this.ctx.storage.put("followup-retry", Date.now() + 30 * 60 * 1000);
+    }
+  }
+
   private async announcePending(): Promise<void> {
-    const channel = process.env.OPS_SLACK_CHANNEL_ID?.trim();
-    const token = this.token();
-    if (!channel || !token) return;
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
-      const posted = await slackApi(token, "chat.postMessage", {
-        channel,
-        text: toSlackMrkdwn(marcApprovalPing(approval)),
-      });
+      const posted = await postOpsToSlack(marcApprovalPing(approval));
       if (posted) await markApprovalSlackAnnounced(approval.id);
     }
   }

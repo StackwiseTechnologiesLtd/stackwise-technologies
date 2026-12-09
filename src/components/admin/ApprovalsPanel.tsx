@@ -159,7 +159,9 @@ function OutreachRequest({
     <section className={ADMIN_PANEL_PAD}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Outreach</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            {approval.title.startsWith("Follow up") ? "Follow-up" : "Outreach"}
+          </p>
           <h2 className="mt-1 text-base font-semibold text-foreground">{approval.title}</h2>
           <p className="mt-1 text-sm text-muted">
             Edit any letter, leave people out, then approve. Decline keeps every remaining draft unsent.

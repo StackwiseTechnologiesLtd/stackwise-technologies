@@ -4,8 +4,8 @@ import {
 } from "@/lib/growth/openrouter";
 import {
   listFollowUpsDue,
+  queueDueFollowUps,
   runOutreachCampaign,
-  sendDueFollowUps,
 } from "@/lib/growth/outreach-run";
 import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { executeApprovedAction } from "@/lib/ops/approval-execute";
@@ -218,14 +218,16 @@ export async function handleMarcTurn(input: {
   }
 
   if (intent.type === "send_followups") {
-    const result = await sendDueFollowUps(8);
-    if (result.sent === 0 && result.failed === 0 && result.logged === 0) {
-      return { text: "Nobody was due a bump.", asked: null };
-    }
-    const bits = [`Bumped ${result.sent}.`];
-    if (result.failed) bits.push(`${result.failed} failed.`);
-    if (result.logged) bits.push(`${result.logged} stayed in the log because mail isn't configured.`);
-    return { text: bits.join(" "), asked: null };
+    const pending = await listPendingApprovals();
+    const followUp = pending.find((item) => item.title.startsWith("Follow up"));
+    if (followUp) return settleApproval(followUp, "approve");
+    const queued = await queueDueFollowUps(8);
+    if (queued.queued === 0) return { text: "Nobody was due a bump.", asked: null };
+    const noun = queued.queued === 1 ? "bump" : "bumps";
+    return {
+      text: `Drafted ${queued.queued} short ${noun}. Nothing has gone out. They're on Approvals — say approve when the copy looks right.`,
+      asked: "followups",
+    };
   }
 
   if (intent.type === "approve" || intent.type === "deny") {

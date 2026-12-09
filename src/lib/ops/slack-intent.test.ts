@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followUpCopy } from "@/lib/growth/outreach-run";
+import { followUpCopy, followUpParentId } from "@/lib/growth/outreach-run";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
 import {
   classifyMarcIntent,
@@ -24,6 +24,13 @@ describe("Marc intent", () => {
     });
     expect(classifyMarcIntent("send the follow-ups")).toEqual({
       type: "send_followups",
+    });
+    expect(classifyMarcIntent("approve the follow-ups")).toEqual({
+      type: "send_followups",
+    });
+    expect(classifyMarcIntent("don't send the follow-ups")).toEqual({
+      type: "deny",
+      target: "latest",
     });
   });
 
@@ -71,5 +78,9 @@ describe("Slack formatting and follow-up copy", () => {
     expect(copy.subject).toBe("Re: a site for the shop");
     expect(copy.body).toContain("Ada");
     expect(copy.body.toLowerCase()).not.toContain("stackwise builds");
+    expect(followUpParentId("follow-up of 11111111-1111-4111-8111-111111111111")).toBe(
+      "11111111-1111-4111-8111-111111111111",
+    );
+    expect(followUpParentId("follow-up sent 2026-12-10")).toBeNull();
   });
 });

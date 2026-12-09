@@ -605,11 +605,29 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
       });
       if (result) {
         sent += 1;
+        const parentId = followUpParentId(row.response_notes);
+        const followNote = parentId
+          ? `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`
+          : null;
         await sql`
           UPDATE growth_outreach_items
-          SET status = 'sent', sent_at = NOW(), error_message = NULL
+          SET
+            status = 'sent',
+            sent_at = NOW(),
+            error_message = NULL,
+            response_notes = COALESCE(${followNote}, response_notes)
           WHERE id = ${row.id}::uuid
         `;
+        if (parentId && followNote) {
+          await sql`
+            UPDATE growth_outreach_items
+            SET
+              response_status = 'no_reply',
+              response_marked_at = NOW(),
+              response_notes = ${followNote}
+            WHERE id = ${parentId}::uuid
+          `;
+        }
         if (row.lead_id) {
           await sql`
             UPDATE growth_leads
@@ -669,6 +687,15 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
 }
 
 const FOLLOW_UP_NOTE = "follow-up sent";
+const FOLLOW_UP_OF = "follow-up of ";
+
+export function followUpParentId(notes: string | null | undefined): string | null {
+  if (!notes?.startsWith(FOLLOW_UP_OF)) return null;
+  const id = notes.slice(FOLLOW_UP_OF.length).trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? id
+    : null;
+}
 
 export function followUpAfterDays(): number {
   const parsed = Number.parseInt(process.env.OPS_FOLLOW_UP_DAYS ?? "4", 10);
@@ -679,8 +706,11 @@ export function followUpAfterDays(): number {
 export async function listFollowUpsDue(limit = 8): Promise<
   Array<{
     id: string;
+    leadId: string | null;
     name: string | null;
     email: string | null;
+    company: string | null;
+    profileUrl: string | null;
     subject: string;
     sentAt: string | null;
   }>
@@ -696,6 +726,11 @@ export async function listFollowUpsDue(limit = 8): Promise<
          AND sent_at < NOW() - make_interval(days => $1::int)
          AND response_status IN ('unknown', 'no_reply')
          AND (response_notes IS NULL OR response_notes NOT LIKE 'follow-up sent%')
+         AND NOT EXISTS (
+           SELECT 1 FROM growth_outreach_items bump
+           WHERE bump.response_notes = 'follow-up of ' || growth_outreach_items.id::text
+             AND bump.status IN ('awaiting_approval', 'held', 'sent')
+         )
        ORDER BY sent_at ASC
        LIMIT $2`,
       [followUpAfterDays(), Math.min(20, Math.max(1, limit))],
@@ -703,8 +738,11 @@ export async function listFollowUpsDue(limit = 8): Promise<
   );
   return rows.map((row) => ({
     id: row.id,
+    leadId: row.lead_id,
     name: row.recipient_name,
     email: row.recipient_email,
+    company: row.company_name,
+    profileUrl: row.profile_url,
     subject: row.subject_line,
     sentAt: row.sent_at,
   }));
@@ -720,6 +758,103 @@ export function followUpCopy(name: string | null, subject: string): {
     subject: `Re: ${topic}`,
     body: `Hi ${first},\n\nWanted to bump this in case it got buried. Happy to drop it if the timing is off.\n`,
   };
+}
+
+export async function queueDueFollowUps(limit = 8): Promise<{
+  queued: number;
+  runId: string | null;
+}> {
+  await ready();
+  const due = await listFollowUpsDue(limit);
+  if (due.length === 0) return { queued: 0, runId: null };
+
+  const sql = getSql();
+  const readyToDraft: typeof due = [];
+  for (const item of due) {
+    const email = item.email?.trim();
+    if (!email) continue;
+    const deliverable = await validateRecipientEmail(email);
+    if (!deliverable.ok) {
+      await sql`
+        UPDATE growth_outreach_items
+        SET response_notes = ${`follow-up skipped: ${deliverable.reason ?? "invalid email"}`}
+        WHERE id = ${item.id}::uuid
+      `;
+      continue;
+    }
+    readyToDraft.push(item);
+  }
+  if (readyToDraft.length === 0) return { queued: 0, runId: null };
+
+  const runId = crypto.randomUUID();
+  const startedAt = new Date().toISOString();
+  await sql`
+    INSERT INTO growth_outreach_runs (id, status, started_at, totals, created_by)
+    VALUES (
+      ${runId}::uuid,
+      'awaiting_approval',
+      ${startedAt}::timestamptz,
+      ${JSON.stringify({
+        processed: readyToDraft.length,
+        sent: 0,
+        no_email: 0,
+        invalid_email: 0,
+        failed: 0,
+        used_ai: 0,
+      })}::jsonb,
+      'marc'
+    )
+  `;
+
+  for (const item of readyToDraft) {
+    const copy = followUpCopy(item.name, item.subject);
+    const now = new Date().toISOString();
+    await sql.query(
+      `INSERT INTO growth_outreach_items (
+        id, run_id, lead_id, recipient_name, recipient_email, company_name,
+        profile_url, subject_line, body_text, status, error_message, sent_at,
+        used_ai, created_at, response_notes
+      ) VALUES (
+        $1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, 'awaiting_approval',
+        NULL, NULL, false, $10::timestamptz, $11
+      )`,
+      [
+        crypto.randomUUID(),
+        runId,
+        item.leadId,
+        item.name,
+        item.email,
+        item.company,
+        item.profileUrl,
+        copy.subject,
+        copy.body,
+        now,
+        `${FOLLOW_UP_OF}${item.id}`,
+      ],
+    );
+  }
+
+  const preview = readyToDraft
+    .slice(0, 8)
+    .map((item) => {
+      const copy = followUpCopy(item.name, item.subject);
+      const who = item.company?.trim() || item.name?.trim() || "Someone";
+      return `${who} — ${copy.subject}`;
+    })
+    .join("\n");
+  try {
+    await requestOperatorApproval({
+      kind: "outreach_send",
+      resourceKey: runId,
+      title: `Follow up with ${readyToDraft.length} ${readyToDraft.length === 1 ? "person" : "people"}`,
+      summary: `Short bumps for people who have not replied. Approving sends only these.\n\n${preview}`,
+      payload: { runId },
+    });
+  } catch (error) {
+    console.error("[outreach] follow-up approval request failed", error);
+  }
+
+  return { queued: readyToDraft.length, runId };
 }
 
 export async function sendDueFollowUps(limit = 8): Promise<{
