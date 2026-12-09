@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
 import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
@@ -70,6 +71,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     await this.announcePending();
     await this.postStandup(false);
     await this.runDailyDrafts();
+    await this.runContentDigest();
     await this.ctx.storage.setAlarm(Date.now() + 60_000);
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
@@ -81,6 +83,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.announcePending();
       await this.postStandup(false);
       await this.runDailyDrafts();
+      await this.runContentDigest();
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
@@ -261,6 +264,24 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     } catch (error) {
       console.error("[marc] daily outreach failed", error);
       await this.ctx.storage.put("outreach-retry", Date.now() + 30 * 60 * 1000);
+    }
+  }
+
+  private async runContentDigest(): Promise<void> {
+    const { hour, day } = this.clock();
+    if (hour < 8) return;
+    const done = await this.ctx.storage.get<string>("content-digest-day");
+    if (done === day) return;
+    const retryAt = await this.ctx.storage.get<number>("content-digest-retry");
+    if (retryAt && Date.now() < retryAt) return;
+    try {
+      const result = await runContentDailyDigest();
+      if (!result.ok) throw new Error(result.error);
+      await this.ctx.storage.put("content-digest-day", day);
+      await this.ctx.storage.delete("content-digest-retry");
+    } catch (error) {
+      console.error("[marc] content digest failed", error);
+      await this.ctx.storage.put("content-digest-retry", Date.now() + 30 * 60 * 1000);
     }
   }
 

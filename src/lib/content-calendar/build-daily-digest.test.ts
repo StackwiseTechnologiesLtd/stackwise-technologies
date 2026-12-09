@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT_CALENDAR_LINK_TYPE } from "@/lib/content-calendar/media-storage";
+import { formatDigestForSlack } from "./digest-email-layout";
 import { buildContentDailyDigest, formatDigestForEmail } from "./build-daily-digest";
 import type { ContentCalendarDigestPrefs } from "./digest-prefs-repository";
 
@@ -61,6 +62,11 @@ describe("content daily digest", () => {
     const mail = formatDigestForEmail(payload);
     expect(mail.subject).toContain("publish");
     expect(mail.bodyText).toContain("Ship today");
+    const slack = formatDigestForSlack(payload);
+    expect(slack).toContain("Publish today");
+    expect(slack).toContain("10:00 LinkedIn");
+    expect(slack).toContain("Ship today");
+    expect(slack).toContain("https://example.com/admin/content-calendar");
   });
 
   it("lists expired posts for recycle", () => {

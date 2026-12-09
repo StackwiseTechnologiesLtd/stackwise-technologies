@@ -12,12 +12,14 @@ import {
 import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
 import { expiredLookbackStart } from "@/lib/content-calendar/expired-posts";
 import { listContentCalendarPostsForDigest } from "@/lib/content-calendar/repository";
+import { formatDigestForSlack } from "@/lib/content-calendar/digest-email-layout";
+import { postContentDigestToSlack } from "@/lib/content-calendar/digest-slack";
 import { listRecentXHarvestSignals } from "@/lib/content-calendar/x-trending-signals";
 import { sendEmail } from "@/lib/emails/sendEmail";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 export type ContentDailyDigestResult =
-  | { ok: true; sent: number; skipped: number; recipients: string[] }
+  | { ok: true; sent: number; skipped: number; slackPosted: boolean; recipients: string[] }
   | { ok: false; error: string };
 
 function alreadySentToday(prefs: ContentCalendarDigestPrefs, todayIso: string): boolean {
@@ -64,7 +66,7 @@ export async function runContentDailyDigest(options?: {
   }
 
   if (recipients.length === 0) {
-    return { ok: true, sent: 0, skipped: 0, recipients: [] };
+    return { ok: true, sent: 0, skipped: 0, slackPosted: false, recipients: [] };
   }
 
   const maxLookAhead = Math.max(...recipients.map((r) => r.lookAheadDays), 7);
@@ -77,6 +79,7 @@ export async function runContentDailyDigest(options?: {
 
   let sent = 0;
   let skipped = 0;
+  let slackText = "";
 
   for (const prefs of recipients) {
     if (!options?.force && alreadySentToday(prefs, todayIso)) {
@@ -92,6 +95,7 @@ export async function runContentDailyDigest(options?: {
       baseUrl,
     });
     const formatted = formatDigestForEmail(payload);
+    if (!slackText) slackText = formatDigestForSlack(payload);
 
     await sendEmail({
       to: prefs.email,
@@ -110,10 +114,20 @@ export async function runContentDailyDigest(options?: {
     sent += 1;
   }
 
+  let slackPosted = false;
+  if (slackText) {
+    try {
+      slackPosted = await postContentDigestToSlack(slackText);
+    } catch (error) {
+      console.error("[content-digest] slack failed", error);
+    }
+  }
+
   return {
     ok: true,
     sent,
     skipped,
+    slackPosted,
     recipients: recipients.map((r) => r.email),
   };
 }

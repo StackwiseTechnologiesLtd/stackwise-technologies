@@ -270,3 +270,45 @@ ${sections.join("\n")}`;
     stats,
   };
 }
+
+function slackLine(line: DigestPostLine, withScript: boolean): string[] {
+  const channel = contentCalendarChannelLabels[line.channel];
+  const time = line.scheduledTime ? `${line.scheduledTime} ` : "";
+  const out = [`• ${time}${channel} — ${line.title}`];
+  if (withScript && line.script.trim()) {
+    const flat = line.script.replace(/\s+/g, " ").trim();
+    const preview = flat.length > 220 ? `${flat.slice(0, 219)}…` : flat;
+    out.push(`  ${preview}`);
+  }
+  return out;
+}
+
+/** Short Slack brief. The email carries the full scripts. */
+export function formatDigestForSlack(payload: ContentDailyDigestPayload): string {
+  const lines = [`*Content calendar — ${payload.displayDate}*`, ""];
+  const section = (title: string, items: DigestPostLine[], withScript: boolean) => {
+    if (items.length === 0) return;
+    lines.push(`*${title}*`);
+    for (const item of items) lines.push(...slackLine(item, withScript));
+    lines.push("");
+  };
+  section("Publish today", payload.dueToday, true);
+  section("Work on today", payload.workToday, true);
+  if (payload.expiredRecycle.length > 0) {
+    const n = payload.expiredRecycle.length;
+    lines.push(
+      `${n} missed post${n === 1 ? "" : "s"} still unpublished. Reschedule them from the calendar.`,
+    );
+    lines.push("");
+  }
+  if (
+    payload.dueToday.length === 0 &&
+    payload.workToday.length === 0 &&
+    payload.expiredRecycle.length === 0
+  ) {
+    lines.push("Nothing is scheduled for today.");
+    lines.push("");
+  }
+  lines.push(payload.calendarUrl);
+  return lines.join("\n").slice(0, 3500);
+}
