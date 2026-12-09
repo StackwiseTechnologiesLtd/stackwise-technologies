@@ -827,6 +827,27 @@ export async function holdOutreachDraft(itemId: string): Promise<GrowthOutreachI
   return row ? mapItem(row) : null;
 }
 
+export async function holdAwaitingOutreach(runId: string): Promise<number> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ id: string }>(
+    await sql`
+      UPDATE growth_outreach_items
+      SET status = 'held', error_message = 'Declined before send'
+      WHERE run_id = ${runId}::uuid AND status = 'awaiting_approval'
+      RETURNING id
+    `,
+  );
+  if (rows.length > 0) {
+    await sql`
+      UPDATE growth_outreach_runs
+      SET status = 'declined', completed_at = NOW()
+      WHERE id = ${runId}::uuid
+    `;
+  }
+  return rows.length;
+}
+
 export async function restoreOutreachDraft(itemId: string): Promise<GrowthOutreachItem | null> {
   await ready();
   const sql = getSql();
