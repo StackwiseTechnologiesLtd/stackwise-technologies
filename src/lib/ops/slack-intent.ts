@@ -8,6 +8,8 @@ export type MarcIntent =
   | { type: "run_outreach" }
   | { type: "discover" }
   | { type: "standup" }
+  | { type: "list_tools" }
+  | { type: "integration_status" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -51,6 +53,16 @@ export function classifyMarcIntent(
   }
   if (/\b(discover|find leads|look for leads|search for leads|new leads)\b/.test(normalized)) {
     return { type: "discover" };
+  }
+  if (
+    /\b(what can you do|your tools|what do you have access to|which integrations)\b/.test(
+      normalized,
+    )
+  ) {
+    return { type: "list_tools" };
+  }
+  if (/\b(check integrations|integration status|are the integrations)\b/.test(normalized)) {
+    return { type: "integration_status" };
   }
 
   if (

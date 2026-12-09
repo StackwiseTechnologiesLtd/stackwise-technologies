@@ -23,6 +23,16 @@ A first email asks for the diagnostic. It does not quote a package or list tools
 - After a delivery, the next ask is another workflow in the same company, not a new cold list.
 - Each morning he finds people with one visible friction and drafts 3 to 5 emails. Nothing sends until an admin approves.
 
+## What Marc can touch
+
+Each integration is a tool with one gate. He either does it, asks first, or only reads it.
+
+- **Does:** web search, and Slack notes to an admin.
+- **Asks first:** email and agreements. The draft sits on Approvals until an admin sends it.
+- **Reads:** Huginn, freehire, LinkedIn, Instagram, and the CRM. He can say whether they are connected and when they last succeeded. He does not reply, apply, or change those systems until that action is added as its own tool.
+
+A new integration is another tool. If it sends, spends, or changes something a client sees, the gate is ask-first.
+
 ## Content
 
 When we publish, the post teaches an operator something true: a workflow, a bottleneck, or a system we actually built. Tool tutorials and “we do AI” posts are not the engine.

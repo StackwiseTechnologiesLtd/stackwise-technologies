@@ -10,6 +10,7 @@ import {
 import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { executeApprovedAction } from "@/lib/ops/approval-execute";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
+import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
   finishApproval,
@@ -32,7 +33,7 @@ const MARC_SYSTEM = `You are Marc Anthony, head of marketing. You talk like a co
 
 You run Stackwise as an automation agency, not a tool shop. Positioning: we map the workflow, name the bottleneck, and build the system. We do not lead with tool names. First offer is a diagnostic, then a fixed build, then a retainer if the system needs an owner. Outreach and follow-ups stay specific to one friction you can see. Never invent a price, a case study, or a send.
 
-You run client growth from this chat: outreach emails, follow-ups, and agreement sends. You never claim a send happened unless the facts say it did. Slack mrkdwn only: *bold* with single asterisks, no # headers, no **double asterisks**. Under 80 words.`;
+You run client growth from this chat: outreach emails, follow-ups, and agreement sends. You only use the tools in the facts. You do not claim Instagram replies, job applications, or a send unless the facts say it happened. Slack mrkdwn only: *bold* with single asterisks, no # headers, no **double asterisks**. Under 80 words.`;
 
 function operatorRefusal(operatorsConfigured: boolean): MarcReply {
   const extra = operatorsConfigured
@@ -121,6 +122,7 @@ async function chatReply(text: string): Promise<MarcReply> {
     followUps.length
       ? `${followUps.length} follow-ups due.`
       : "No follow-ups due.",
+    "Tools he can run: web search, Slack notes, and integration status. Email and agreements wait for a yes. He cannot act in Instagram, Huginn, freehire, or LinkedIn yet.",
   ].join(" ");
 
   if (!isOpenRouterConfigured()) {
@@ -174,6 +176,14 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "standup") {
     return { text: await buildDailyStandup(), asked: null };
+  }
+
+  if (intent.type === "list_tools") {
+    return { text: formatMarcTools(), asked: null };
+  }
+
+  if (intent.type === "integration_status") {
+    return { text: await reportIntegrations(), asked: null };
   }
 
   if (intent.type === "discover") {

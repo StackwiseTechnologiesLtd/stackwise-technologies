@@ -1,0 +1,113 @@
+import { getIntegrationsStatus } from "@/lib/integrations/repository";
+
+/** How far Marc may go without an admin. */
+export type MarcToolGate = "does" | "asks" | "reads";
+
+export type MarcTool = {
+  id: string;
+  name: string;
+  does: string;
+  gate: MarcToolGate;
+};
+
+/**
+ * What Marc can touch. A new integration is another row.
+ * `does` runs now. `asks` drafts and waits on Approvals. `reads` can look, not act.
+ */
+export const MARC_TOOLS: MarcTool[] = [
+  {
+    id: "web_search",
+    name: "Web search",
+    does: "Find companies with one visible friction and a real email.",
+    gate: "does",
+  },
+  {
+    id: "slack",
+    name: "Slack",
+    does: "Send you the morning note and ask before a client send.",
+    gate: "does",
+  },
+  {
+    id: "email",
+    name: "Email",
+    does: "Draft outreach and follow-ups from the company address.",
+    gate: "asks",
+  },
+  {
+    id: "agreements",
+    name: "Agreements",
+    does: "Send a finished agreement to the client.",
+    gate: "asks",
+  },
+  {
+    id: "huginn",
+    name: "Huginn",
+    does: "See leads that arrived by webhook.",
+    gate: "reads",
+  },
+  {
+    id: "freehire",
+    name: "freehire",
+    does: "See job posts that were ingested.",
+    gate: "reads",
+  },
+  {
+    id: "linkedin",
+    name: "LinkedIn",
+    does: "See harvest and job leads already in the pipeline.",
+    gate: "reads",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    does: "See whether DMs are connected. He does not reply yet.",
+    gate: "reads",
+  },
+  {
+    id: "crm",
+    name: "CRM",
+    does: "See that ingested leads land on the pipeline.",
+    gate: "reads",
+  },
+];
+
+const GATE_LABEL: Record<MarcToolGate, string> = {
+  does: "I do these",
+  asks: "I draft these and wait for a yes",
+  reads: "I can check these, and I don't act in them yet",
+};
+
+export function formatMarcTools(tools: MarcTool[] = MARC_TOOLS): string {
+  const lines = ["I can use these on the company's behalf.", ""];
+  for (const gate of ["does", "asks", "reads"] as const) {
+    const group = tools.filter((tool) => tool.gate === gate);
+    if (group.length === 0) continue;
+    lines.push(`*${GATE_LABEL[gate]}*`);
+    for (const tool of group) lines.push(`• ${tool.name} — ${tool.does}`);
+    lines.push("");
+  }
+  lines.push("Say check integrations for the last time each one heard something.");
+  return lines.join("\n").trim();
+}
+
+function heard(iso: string | null): string {
+  if (!iso) return "nothing in yet";
+  return iso.slice(0, 16).replace("T", " ");
+}
+
+export function formatIntegrationReport(
+  services: Array<{ label: string; configured: boolean; lastSuccessAt: string | null }>,
+): string {
+  if (services.length === 0) return "I can't see any integrations.";
+  const lines = ["Integrations"];
+  for (const service of services) {
+    const state = service.configured ? "ready" : "not connected";
+    lines.push(`• ${service.label} — ${state}, last success ${heard(service.lastSuccessAt)}`);
+  }
+  return lines.join("\n");
+}
+
+export async function reportIntegrations(): Promise<string> {
+  const status = await getIntegrationsStatus();
+  return formatIntegrationReport(status.services);
+}

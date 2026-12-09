@@ -54,6 +54,7 @@ export function GrowthIntegrationsPanel() {
           <p className="mt-1 text-sm text-muted">
             Huginn and freehire send leads to{" "}
             <code className="text-foreground">/api/admin/integrations/ingest</code>.
+            Marc can read this list from Slack. He does not send from these until that action is added and an admin approves it.
             Local setup:{" "}
             <code className="text-foreground">docs/INTEGRATIONS_LOCAL.md</code>{" "}
             (<code className="text-foreground">npm run integrations:check</code>).
