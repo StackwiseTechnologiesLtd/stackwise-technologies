@@ -30,12 +30,16 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
 
 /** Static card art — not live components (playground opens on click). */
 export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
+  const stageMax =
+    slug === "metric-kpi-cards" || slug === "admin-data-table" || slug === "calendar"
+      ? "max-w-full"
+      : "max-w-[13rem]";
   return (
     <div
-      className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-canvas)] p-3"
+      className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-canvas)] p-2 sm:p-3"
       aria-hidden
     >
-      <div className="w-full max-w-[13rem] scale-100">{thumbnailForSlug(slug)}</div>
+      <div className={`w-full ${stageMax}`}>{thumbnailForSlug(slug)}</div>
     </div>
   );
 }
@@ -135,30 +139,104 @@ function MiniCalendarArt() {
   );
 }
 
+const MINI_KPI_TILES = [
+  { label: "Total revenue", value: "$48,290", progress: 0.32, color: "#ef5f52", delta: 18.4, icon: "revenue" as const },
+  { label: "Net cash flow", value: "$12,840", progress: 0.58, color: "#3b82f6", delta: 24.8, icon: "wallet" as const },
+  { label: "NRR", value: "132%", progress: 0.18, color: "#22c55e", delta: 4.8, icon: "retention" as const },
+  { label: "Customers", value: "2,847", progress: 0.24, color: "#eab308", delta: 12.6, icon: "customers" as const },
+];
+
 function MiniMetricKpiArt() {
-  const track = "color-mix(in srgb, var(--admin-border) 55%, var(--admin-canvas))";
   return (
-    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 shadow-[var(--admin-panel-inset)]">
-      <div className="flex items-center gap-1">
-        <span className="grid size-3 shrink-0 place-items-center rounded-sm bg-[var(--admin-surface-hover)]" aria-hidden>
-          <span className="h-1.5 w-2 rounded-sm bg-muted/50" />
+    <div className="grid w-full grid-cols-2 gap-1.5">
+      {MINI_KPI_TILES.map((tile) => (
+        <MiniMetricKpiTile key={tile.label} {...tile} />
+      ))}
+    </div>
+  );
+}
+
+function MiniMetricKpiTile({
+  label,
+  value,
+  progress,
+  color,
+  delta,
+  icon,
+}: (typeof MINI_KPI_TILES)[number]) {
+  const track = "color-mix(in srgb, var(--admin-border) 50%, var(--admin-canvas))";
+  const filled = Math.round(progress * 28);
+  return (
+    <div className="flex min-w-0 flex-col rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),var(--admin-panel-inset)]">
+      <div className="flex min-w-0 items-center gap-1">
+        <span className="grid size-4 shrink-0 place-items-center rounded-[4px] bg-[var(--admin-surface-hover)] text-muted">
+          <MiniMetricKpiIcon name={icon} />
         </span>
-        <p className="text-[8px] font-medium text-muted">Total revenue</p>
+        <span className="min-w-0 flex-1 truncate text-[7px] font-medium leading-tight text-muted">{label}</span>
+        <span className="flex shrink-0 flex-col gap-[2px] px-0.5 text-muted" aria-hidden>
+          <span className="size-[2px] rounded-full bg-current" />
+          <span className="size-[2px] rounded-full bg-current" />
+          <span className="size-[2px] rounded-full bg-current" />
+        </span>
       </div>
-      <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">$48,290</p>
-      <div className="mt-1.5 overflow-hidden rounded bg-[var(--admin-canvas)] px-1 py-0.5">
+      <span className="mt-1 truncate text-[11px] font-semibold leading-none tabular-nums text-foreground">{value}</span>
+      <div className="mt-1 min-w-0 overflow-hidden rounded-[4px] bg-[var(--admin-canvas)] px-0.5 py-0.5">
         <div className="flex h-2 min-w-0 gap-px">
-          {Array.from({ length: 18 }, (_, i) => (
+          {Array.from({ length: 28 }, (_, i) => (
             <span
               key={i}
               className="min-w-0 flex-1 rounded-full"
-              style={{ backgroundColor: i < 6 ? "#ef5f52" : track }}
+              style={{ backgroundColor: i < filled ? color : track }}
             />
           ))}
         </div>
       </div>
-      <p className="mt-1 text-[7px] font-medium text-emerald-600">+18.4%</p>
+      <span className="mt-1 text-[6px] font-semibold tabular-nums text-emerald-600">+{delta.toFixed(1)}%</span>
     </div>
+  );
+}
+
+function MiniMetricKpiIcon({ name }: { name: (typeof MINI_KPI_TILES)[number]["icon"] }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    className: "size-2.5",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.75,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+  if (name === "wallet") {
+    return (
+      <svg {...common}>
+        <rect x="3.75" y="5.75" width="16.5" height="13.5" rx="2" />
+        <path d="M14.5 10.75H20.25V14.25H14.5Q12.75 14.25 12.75 12.5Q12.75 10.75 14.5 10.75Z" />
+      </svg>
+    );
+  }
+  if (name === "retention") {
+    return (
+      <svg {...common}>
+        <path d="M7.75 16.25L16.25 7.75" />
+        <path d="M9.25 7.75H16.25V14.75" />
+      </svg>
+    );
+  }
+  if (name === "customers") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8" r="3.75" />
+        <path d="M4.75 20.25Q4.75 14.25 12 14.25Q19.25 14.25 19.25 20.25Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <rect x="4.75" y="13.25" width="3.5" height="7" rx="1.75" />
+      <rect x="10.25" y="8.75" width="3.5" height="11.5" rx="1.75" />
+      <rect x="15.75" y="3.75" width="3.5" height="16.5" rx="1.75" />
+    </svg>
   );
 }
 
