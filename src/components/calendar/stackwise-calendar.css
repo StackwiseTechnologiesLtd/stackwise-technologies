@@ -101,8 +101,11 @@
 .sw-cal--studio .sw-cal-g .sw-cal-day .dn {
   font-size: 15px;
   font-weight: 600;
-  width: 2rem;
+  width: auto;
+  min-width: 2rem;
   height: 2rem;
+  padding: 0 0.35rem;
+  border-radius: 0.45rem;
   align-self: flex-start;
 }
 
@@ -115,7 +118,7 @@
   align-self: center;
   font-size: 17px;
   font-weight: 700;
-  width: 2.35rem;
+  min-width: 2.35rem;
   height: 2.35rem;
 }
 
@@ -141,16 +144,18 @@
 }
 
 .sw-cal--studio .sw-cal-day.today .dn {
-  width: 2.35rem;
+  min-width: 2.35rem;
   height: 2.35rem;
   font-size: 17px;
   font-weight: 700;
+  border-radius: 0.5rem;
 }
 
 .sw-cal--studio .sw-cal-g .sw-cal-day.today:has(.sw-cal-day-body:empty) .dn {
-  width: 2.6rem;
+  min-width: 2.6rem;
   height: 2.6rem;
   font-size: 19px;
+  border-radius: 0.55rem;
 }
 
 .sw-cal--studio .sw-cal-day.selected {

@@ -137,7 +137,7 @@ function MiniCalendarArt() {
             key={i}
             className={`grid min-h-[1.35rem] place-items-center rounded text-[9px] tabular-nums ${
               i === 10
-                ? "bg-accent text-[11px] font-semibold text-white shadow-[0_0_0_1px_var(--accent)]"
+                ? "rounded-md bg-accent px-0.5 text-[11px] font-semibold text-white shadow-[0_0_0_1px_var(--accent)]"
                 : "text-muted"
             }`}
           >
