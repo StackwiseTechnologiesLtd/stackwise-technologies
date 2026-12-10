@@ -8,7 +8,7 @@ import {
 } from "@/lib/admin/marc-home-threads";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 function MiniSpark() {
   const rays = ["#fb7185", "#e879f9", "#818cf8", "#fbbf24", "#fb923c", "#c084fc", "#38bdf8", "#f472b6"];
@@ -33,13 +33,8 @@ function MiniSpark() {
 export function AdminMarcConversations() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [saved, setSaved] = useState<MarcThread[]>([]);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setSaved(loadMarcThreads());
-    setReady(true);
-  }, []);
+  const [saved, setSaved] = useState<MarcThread[]>(() => loadMarcThreads());
+  const ready = true;
 
   const threads = useMemo(() => mergeMarcThreadCatalog(saved), [saved]);
   const filtered = useMemo(() => {

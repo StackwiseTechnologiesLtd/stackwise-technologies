@@ -717,7 +717,7 @@ export function AdminHome({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
-  const [previous, setPrevious] = useState<Thread[]>([]);
+  const [previous, setPrevious] = useState<Thread[]>(() => loadMarcThreads());
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
@@ -727,53 +727,13 @@ export function AdminHome({ email }: { email: string }) {
   const [mentionsOpen, setMentionsOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [threadsReady, setThreadsReady] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
   const speechRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
-    setPrevious(loadMarcThreads());
-    setThreadsReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!threadsReady) return;
     saveMarcThreads(previous);
-  }, [previous, threadsReady]);
-
-  useEffect(() => {
-    if (!threadsReady || deepLinkHandled.current) return;
-    const threadId = searchParams.get("thread");
-    const draftParam = searchParams.get("draft");
-    const isNew = searchParams.get("new") === "1";
-    if (!threadId && !isNew && !draftParam) return;
-    deepLinkHandled.current = true;
-
-    if (isNew) {
-      setThread(null);
-      setPanelOpen(false);
-      setDraft("");
-      setError(null);
-    } else if (threadId) {
-      const id = decodeURIComponent(threadId);
-      const found = mergeMarcThreadCatalog(loadMarcThreads()).find((row) => row.id === id);
-      if (found && found.turns.length > 0) {
-        setThread(found);
-        setPanelOpen(true);
-        setError(null);
-      } else {
-        const draftText = draftParam ? decodeURIComponent(draftParam) : found?.title ?? "";
-        setDraft(draftText);
-        window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
-      }
-    } else if (draftParam) {
-      setDraft(decodeURIComponent(draftParam));
-      window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
-    }
-
-    router.replace("/admin");
-  }, [threadsReady, searchParams, router]);
+  }, [previous]);
 
   const apps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -855,6 +815,38 @@ export function AdminHome({ email }: { email: string }) {
     setDraft("");
     setError(null);
   }
+
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    const threadId = searchParams.get("thread");
+    const draftParam = searchParams.get("draft");
+    const isNew = searchParams.get("new") === "1";
+    if (!threadId && !isNew && !draftParam) return;
+    deepLinkHandled.current = true;
+
+    queueMicrotask(() => {
+      if (isNew) {
+        startNew();
+      } else if (threadId) {
+        const id = decodeURIComponent(threadId);
+        const found = mergeMarcThreadCatalog(loadMarcThreads()).find((row) => row.id === id);
+        if (found && found.turns.length > 0) {
+          setThread(found);
+          setPanelOpen(true);
+          setError(null);
+        } else {
+          const draftText = draftParam ? decodeURIComponent(draftParam) : found?.title ?? "";
+          setDraft(draftText);
+          window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
+        }
+      } else if (draftParam) {
+        setDraft(decodeURIComponent(draftParam));
+        window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
+      }
+
+      router.replace("/admin");
+    });
+  }, [searchParams, router]);
 
   function mention(name: string) {
     setDraft((current) => `${current.trim()} @${name} `.trimStart());
