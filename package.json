@@ -100,9 +100,11 @@
     "@cloudflare/puppeteer": "^1.4.0",
     "@neondatabase/serverless": "^1.0.2",
     "@slack/bolt": "^4.7.3",
+    "apexcharts": "^8.10.0",
     "next": "16.2.6",
     "nodemailer": "^7.0.6",
     "react": "19.2.4",
+    "react-apexcharts": "^2.2.1",
     "react-dom": "19.2.4"
   },
   "devDependencies": {

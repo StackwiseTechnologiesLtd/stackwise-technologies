@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
+import { AdminAreaSparkline } from "@/components/admin/AdminAreaSparkline";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { InvoiceCreateDialog } from "@/components/admin/InvoiceCreateDialog";
 import { SendLinkButton } from "@/components/admin/SendLinkButton";
@@ -43,44 +44,30 @@ function monthKey(ms: number): string {
   return `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
 }
 
-function recentMonthKeys(count: number): string[] {
+function recentMonths(count: number): { key: string; label: string }[] {
   const now = new Date();
-  const keys: string[] = [];
+  const months: { key: string; label: string }[] = [];
   for (let i = count - 1; i >= 0; i -= 1) {
     const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-    keys.push(`${date.getUTCFullYear()}-${date.getUTCMonth()}`);
+    months.push({
+      key: `${date.getUTCFullYear()}-${date.getUTCMonth()}`,
+      label: date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
+    });
   }
-  return keys;
+  return months;
 }
 
+const INVOICE_MONTHS = recentMonths(6);
+
 function sumInMonths(links: PaymentLink[], at: (link: PaymentLink) => number | null): number[] {
-  const keys = recentMonthKeys(6);
-  const totals = new Map(keys.map((key) => [key, 0]));
+  const totals = new Map(INVOICE_MONTHS.map((month) => [month.key, 0]));
   for (const link of links) {
     const stamp = at(link);
     if (stamp == null) continue;
     const key = monthKey(stamp);
     if (totals.has(key)) totals.set(key, (totals.get(key) ?? 0) + link.amountUsd);
   }
-  return keys.map((key) => totals.get(key) ?? 0);
-}
-
-function Sparkline({ values }: { values: number[] }) {
-  const max = Math.max(...values, 1);
-  const width = 72;
-  const height = 28;
-  const points = values
-    .map((value, index) => {
-      const x = (index / Math.max(values.length - 1, 1)) * width;
-      const y = height - (value / max) * (height - 4) - 2;
-      return `${x},${y}`;
-    })
-    .join(" ");
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-7 w-16 shrink-0 text-muted" aria-hidden>
-      <polyline fill="none" stroke="currentColor" strokeWidth="1.5" points={points} />
-    </svg>
-  );
+  return INVOICE_MONTHS.map((month) => totals.get(month.key) ?? 0);
 }
 
 function Metric({
@@ -88,11 +75,13 @@ function Metric({
   value,
   caption,
   series,
+  color,
 }: {
   label: string;
   value: string;
   caption: string;
   series: number[];
+  color: string;
 }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
@@ -101,7 +90,11 @@ function Metric({
         <p className="mt-2 text-2xl font-medium tracking-tight tabular-nums">{value}</p>
         <p className="mt-2 text-xs leading-relaxed text-muted">{caption}</p>
       </div>
-      <Sparkline values={series} />
+      <AdminAreaSparkline
+        values={series}
+        labels={INVOICE_MONTHS.map((month) => month.label)}
+        color={color}
+      />
     </div>
   );
 }
@@ -325,24 +318,28 @@ export function InvoicesWorkspace({
             value={usd(openTotal)}
             caption={`${open.length} ${open.length === 1 ? "invoice" : "invoices"} waiting for payment`}
             series={sumInMonths(open, (link) => link.sentAt ?? link.createdAt)}
+            color="#fb7185"
           />
           <Metric
             label="Collected this month"
             value={usd(monthTotal)}
             caption={`${paidThisMonth.length} paid this month`}
             series={sumInMonths(paid, (link) => link.paidAt)}
+            color="#34d399"
           />
           <Metric
             label="Collected"
             value={usd(paidTotal)}
             caption={`${paid.length} paid in total`}
             series={sumInMonths(paid, (link) => link.paidAt)}
+            color="#e7e5e4"
           />
           <Metric
             label="Drafts"
             value={usd(draftTotal)}
             caption={`${drafts.length} not sent yet`}
             series={sumInMonths(drafts, (link) => link.createdAt)}
+            color="#a8a29e"
           />
         </div>
       ) : null}
