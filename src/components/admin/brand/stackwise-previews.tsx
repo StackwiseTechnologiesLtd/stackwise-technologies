@@ -10,6 +10,7 @@ import {
   StackwiseMultiSelect,
   StackwiseSelect,
   StackwiseTimePicker,
+  EXECUTION_STATUS_COLORS,
   ExecutionStatusCard,
   SystemStatusCard,
 } from "@/components/stackwise";
@@ -35,6 +36,7 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
 export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
   const stageMax =
     slug === "metric-kpi-cards" ||
+    slug === "execution-status-card" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -313,30 +315,73 @@ function MiniTrashGlyph() {
 }
 
 function MiniExecutionStatusArt() {
+  const c = EXECUTION_STATUS_COLORS;
+  const miniRuns: (keyof typeof c)[] = Array.from({ length: 48 }, () => "completed");
+  miniRuns[11] = "failed";
+  miniRuns[30] = "failed";
+  miniRuns[31] = "failed";
+  miniRuns[40] = "queued";
+  miniRuns[41] = "queued";
+  miniRuns[42] = "queued";
+  for (let i = 43; i < 48; i++) miniRuns[i] = "running";
   return (
-    <div className="w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2.5 shadow-[var(--admin-panel-inset)]">
-      <div className="flex items-center justify-between gap-1">
-        <span className="text-[7px] font-semibold tracking-wider text-muted uppercase">Execution</span>
-        <span className="text-[6px] text-muted">24h</span>
+    <div className="w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 shadow-[var(--admin-panel-inset)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[7px] font-semibold tracking-[0.12em] text-muted uppercase">Execution status</span>
+        <span className="text-[7px] text-muted">Last 24h</span>
       </div>
-      <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-foreground">
-        648<span className="ml-0.5 text-[8px] font-medium text-muted">runs</span>
+      <p className="mt-2 leading-none">
+        <span className="text-xl font-semibold tabular-nums text-foreground">648</span>
+        <span className="ml-1 text-[8px] font-medium text-muted">executions</span>
       </p>
-      <p className="mt-0.5 text-[7px] text-emerald-600">88.1% ok</p>
-      <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-sm">
-        <span className="bg-emerald-500" style={{ flex: 571 }} />
-        <span className="bg-emerald-300" style={{ flex: 38 }} />
-        <span className="bg-zinc-300" style={{ flex: 14 }} />
-        <span className="bg-red-500" style={{ flex: 25 }} />
+      <p className="mt-1 text-[8px]">
+        <span className="font-semibold" style={{ color: c.completed }}>
+          88.1%
+        </span>
+        <span className="text-muted"> completed</span>
+      </p>
+      <div className="mt-2 flex h-1 gap-px">
+        {[
+          { k: "completed" as const, w: 571 },
+          { k: "running" as const, w: 38 },
+          { k: "queued" as const, w: 14 },
+          { k: "failed" as const, w: 25 },
+        ].map(({ k, w }) => (
+          <span key={k} className="h-full min-w-[2px] rounded-full" style={{ flex: w, backgroundColor: c[k] }} />
+        ))}
       </div>
-      <div className="mt-2 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-px">
-        {Array.from({ length: 32 }, (_, i) => {
-          let c = "bg-emerald-500";
-          if (i === 12 || i === 28) c = "bg-red-500";
-          if (i >= 26 && i < 29) c = "bg-zinc-300";
-          if (i >= 29) c = "bg-emerald-300";
-          return <span key={i} className={`aspect-square rounded-[1px] ${c}`} />;
-        })}
+      <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[7px] text-muted">
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: c.completed }} />
+          571
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: c.running }} />
+          38
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: c.queued }} />
+          14
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: c.failed }} />
+          25
+        </span>
+      </div>
+      <div className="mt-2 border-t border-dotted border-[var(--admin-border)] pt-2">
+        <div className="flex flex-col gap-0.5">
+          {[miniRuns.slice(0, 24), miniRuns.slice(24)].map((row, ri) => (
+            <div key={ri} className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-px">
+              {row.map((state, i) => (
+                <span
+                  key={`${ri}-${i}`}
+                  className="h-1.5 min-w-0 rounded-[2px]"
+                  style={{ backgroundColor: c[state] }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

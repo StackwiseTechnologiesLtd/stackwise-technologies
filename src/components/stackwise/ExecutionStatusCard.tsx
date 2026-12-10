@@ -29,19 +29,15 @@ const STATE_LABEL: Record<ExecutionRunState, string> = {
   failed: "Failed",
 };
 
-const STATE_COLOR: Record<ExecutionRunState, string> = {
-  completed: "#22c55e",
-  running: "#86efac",
-  queued: "#d4d4d8",
-  failed: "#ef4444",
+/** Reference palette — completed (rich green), running (mint), queued (neutral), failed (coral). */
+export const EXECUTION_STATUS_COLORS: Record<ExecutionRunState, string> = {
+  completed: "#3cbf7a",
+  running: "#b8e5c8",
+  queued: "#e3e3e8",
+  failed: "#e86868",
 };
 
-const STATE_DOT: Record<ExecutionRunState, string> = {
-  completed: "bg-emerald-500",
-  running: "bg-emerald-300",
-  queued: "bg-zinc-300 dark:bg-zinc-600",
-  failed: "bg-red-500",
-};
+const STATE_COLOR = EXECUTION_STATUS_COLORS;
 
 export function ExecutionStatusCard({
   title = "Execution status",
@@ -79,35 +75,16 @@ export function ExecutionStatusCard({
         <span className="ml-1.5 text-sm font-medium text-muted">executions</span>
       </p>
 
-      <p className="mt-1 text-sm leading-snug">
-        <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+      <p className="mt-1.5 text-sm leading-snug">
+        <span className="font-semibold tabular-nums" style={{ color: STATE_COLOR.completed }}>
           {successRatePercent.toFixed(1)}%
         </span>
         <span className="text-muted"> completed without error</span>
       </p>
 
-      <div
-        className="mt-4 flex h-2.5 w-full overflow-hidden rounded-md"
-        role="img"
-        aria-label="Execution mix"
-      >
-        {segments.map(({ state, value }) =>
-          value > 0 ? (
-            <span
-              key={state}
-              className="h-full min-w-[2px] first:rounded-l-md last:rounded-r-md"
-              style={{
-                flexGrow: value,
-                flexBasis: 0,
-                backgroundColor: STATE_COLOR[state],
-              }}
-              title={`${STATE_LABEL[state]}: ${value}`}
-            />
-          ) : null,
-        )}
-      </div>
+      <ExecutionMixBar segments={segments} className="mt-5" />
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+      <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-2.5 text-[13px]">
         <LegendItem state="completed" value={counts.completed} />
         <LegendItem state="running" value={counts.running} />
         <LegendItem state="queued" value={counts.queued} />
@@ -124,32 +101,85 @@ export function ExecutionStatusCard({
         <span className="shrink-0">newest →</span>
       </div>
 
-      <div
-        className="mt-2 grid grid-cols-[repeat(24,minmax(0,1fr))] gap-1"
-        role="img"
-        aria-label={`${historyLabel}: recent run outcomes`}
-      >
-        {recentRuns.map((state, i) => (
-          <span
-            key={i}
-            className="aspect-square min-w-0 rounded-[3px]"
-            style={{ backgroundColor: STATE_COLOR[state] }}
-            title={STATE_LABEL[state]}
-          />
-        ))}
-      </div>
+      <ExecutionHistoryGrid runs={recentRuns} ariaLabel={`${historyLabel}: recent run outcomes`} />
     </article>
+  );
+}
+
+function ExecutionMixBar({
+  segments,
+  className = "",
+}: {
+  segments: { state: ExecutionRunState; value: number }[];
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex h-[7px] w-full items-stretch gap-[3px] ${className}`.trim()}
+      role="img"
+      aria-label="Execution mix"
+    >
+      {segments.map(({ state, value }) =>
+        value > 0 ? (
+          <span
+            key={state}
+            className="h-full min-w-[3px] rounded-full"
+            style={{
+              flexGrow: value,
+              flexBasis: 0,
+              backgroundColor: STATE_COLOR[state],
+            }}
+            title={`${STATE_LABEL[state]}: ${value}`}
+          />
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+function ExecutionHistoryGrid({
+  runs,
+  ariaLabel,
+  className = "",
+}: {
+  runs: ExecutionRunState[];
+  ariaLabel: string;
+  className?: string;
+}) {
+  const rowSize = Math.ceil(runs.length / 2);
+  const top = runs.slice(0, rowSize);
+  const bottom = runs.slice(rowSize);
+
+  return (
+    <div className={`mt-2.5 flex flex-col gap-1.5 ${className}`.trim()} role="img" aria-label={ariaLabel}>
+      {[top, bottom].map((row, rowIdx) => (
+        <div key={rowIdx} className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px]">
+          {row.map((state, i) => (
+            <span
+              key={`${rowIdx}-${i}`}
+              className="h-3.5 min-w-0 rounded-[4px]"
+              style={{ backgroundColor: STATE_COLOR[state] }}
+              title={STATE_LABEL[state]}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 
 function LegendItem({ state, value }: { state: ExecutionRunState; value: number }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center justify-between gap-3">
       <dt className="flex min-w-0 items-center gap-2 text-muted">
-        <span className={`size-2 shrink-0 rounded-full ${STATE_DOT[state]}`} aria-hidden />
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: STATE_COLOR[state] }}
+          aria-hidden
+        />
         <span>{STATE_LABEL[state]}</span>
       </dt>
-      <dd className="shrink-0 font-medium tabular-nums text-foreground">{value}</dd>
+      <dd className="shrink-0 font-semibold tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }
