@@ -277,6 +277,19 @@ export function InvoicesWorkspace({
     />
   );
 
+  if (selected) {
+    return (
+      <InvoiceSheet
+        link={selected}
+        agreement={selected.contractEngagementId ? agreements[selected.contractEngagementId] : null}
+        cardProcessor={cardProcessor}
+        onCopy={() => void copyLink(selected)}
+      >
+        {children}
+      </InvoiceSheet>
+    );
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -309,8 +322,7 @@ export function InvoicesWorkspace({
         ))}
       </div>
 
-      {!selected ? (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric
             label="Outstanding"
             value={usd(openTotal)}
@@ -339,22 +351,11 @@ export function InvoicesWorkspace({
             series={sumInMonths(drafts, (link) => link.createdAt)}
             color="#a8a29e"
           />
-        </div>
-      ) : null}
+      </div>
 
       <div className="mt-4">
         <div className="min-w-0">{table}</div>
       </div>
-      {selected ? (
-        <InvoiceSheet
-          link={selected}
-          agreement={selected.contractEngagementId ? agreements[selected.contractEngagementId] : null}
-          cardProcessor={cardProcessor}
-          onCopy={() => void copyLink(selected)}
-        >
-          {children}
-        </InvoiceSheet>
-      ) : null}
       {creating ? (
         <InvoiceCreateDialog
           agreements={agreements}
@@ -422,7 +423,9 @@ function InvoiceSheet({
 
   return (
     <aside
-      className="fixed top-12 right-0 bottom-0 z-30 flex w-full flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl lg:w-[min(1040px,max(48rem,calc(100vw-38rem)))]"
+      className="fixed top-12 right-0 bottom-0 left-0 z-30 flex flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] lg:left-[var(--admin-sidebar-width)]"
+      role="dialog"
+      aria-modal="true"
       aria-label={`Invoice ${link.invoiceNumber}`}
     >
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--admin-border)] px-3">
