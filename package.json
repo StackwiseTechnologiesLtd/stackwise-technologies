@@ -93,10 +93,13 @@
     "integrations:jobs:demo": "node scripts/integrations-jobs-demo.mjs",
     "integrations:huginn:up": "node scripts/integrations-up.mjs",
     "integrations:huginn:down": "node scripts/integrations-down.mjs",
-    "integrations:huginn:scenario": "node scripts/render-huginn-scenario.mjs"
+    "integrations:huginn:scenario": "node scripts/render-huginn-scenario.mjs",
+    "ingot:init": "node scripts/ingotui-sync.mjs init",
+    "ingot:add": "node scripts/ingotui-sync.mjs add"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.984.0",
+    "@base-ui/react": "^1.9.0",
     "@cloudflare/puppeteer": "^1.4.0",
     "@neondatabase/serverless": "^1.0.2",
     "@slack/bolt": "^4.7.3",

@@ -113,7 +113,7 @@ Older admin screens (some CRM/growth forms, login card) still use marketing toke
 
 ## Reference pages
 
-- **Component gallery:** `/admin/brand/components` — live previews, sidebar categories, **Copy React** snippets (`src/lib/admin/brand-components-code.ts`).
+- **Component gallery:** `/admin/brand/components` — [Ingot UI](https://ingotui.com) Loopo components in `src/components/ingot/` with **Copy React** (see [INGOT_UI.md](./INGOT_UI.md)).
 - **Agency overview:** `AgencyOverviewDashboard.tsx` — KPI cards, panels, tables.
 - **CRM:** `CrmWorkspace.tsx` — tables, modals, Stackwise pickers.
 - **Instagram:** `InstagramOverviewDashboard.tsx` + `GrowthInstagramPanel.tsx` — after token unification.

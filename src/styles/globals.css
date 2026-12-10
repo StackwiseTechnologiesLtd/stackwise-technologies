@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./ingot/theme.css";
+@import "./ingot/loopo.css";
 
 :root {
   --background: #000000;

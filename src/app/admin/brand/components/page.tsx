@@ -1,4 +1,5 @@
 import { BrandComponentsLibrary } from "@/components/admin/brand/BrandComponentsLibrary";
+import { loadIngotComponentSources } from "@/lib/admin/ingot-sources.server";
 import { getAdminSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 
@@ -11,5 +12,6 @@ export const metadata = {
 export default async function AdminBrandComponentsPage() {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
-  return <BrandComponentsLibrary />;
+  const ingotSources = loadIngotComponentSources();
+  return <BrandComponentsLibrary ingotSources={ingotSources} />;
 }
