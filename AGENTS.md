@@ -8,6 +8,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Use shared pickers from `@/components/stackwise` (date, time, color, file attachments, single/multi dropdowns). See `docs/engineering/STACKWISE_UI.md`. **Admin chrome and panels:** `docs/engineering/ADMIN_UI_STYLE_GUIDE.md` — one `AdminShell`, `ADMIN_PANEL*` / `--admin-*` tokens; no separate feature shells.
 
+**Dashboard blocks and charts (client delivery):** `@/components/swds` — Stackwise-owned SWDS; gallery at `/admin/brand/components` (Stackwise tab). See `docs/engineering/SWDS.md`. Do not import `@/components/ingot` from product code; use SWDS or paste from the Ingot reference tab only when vendoring.
+
 ## Stackwise integrations (agents)
 
 - **Build plan:** `docs/INTEGRATIONS_BUILD_PLAN.md` — includes manual test flows and a progress sign-off table per phase. **Agency ops (delivery, alerts, projects):** `docs/AGENCY_OPS_BUILD_PLAN.md` — after integrations foundation.
