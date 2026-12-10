@@ -333,3 +333,155 @@ export function ShowcaseToastStatic() {
     </div>
   );
 }
+
+const GROUPED = [
+  { label: "Mon", a: 40, b: 28 },
+  { label: "Tue", a: 52, b: 35 },
+  { label: "Wed", a: 48, b: 44 },
+];
+
+export function ShowcaseGroupedBarChart() {
+  return (
+    <div className="w-full max-w-sm rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
+      <p className="text-[11px] font-medium text-muted">Event volume</p>
+      <div className="mt-3 flex h-24 items-end justify-between gap-2">
+        {GROUPED.map((row) => (
+          <div key={row.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <div className="flex h-full w-full items-end justify-center gap-0.5">
+              <span className="w-2 rounded-sm bg-accent/90" style={{ height: `${row.a}%` }} />
+              <span className="w-2 rounded-sm bg-accent/40" style={{ height: `${row.b}%` }} />
+            </div>
+            <span className="text-[10px] text-muted">{row.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const STACKED = [
+  { label: "W1", parts: [30, 22, 18] },
+  { label: "W2", parts: [24, 28, 20] },
+  { label: "W3", parts: [18, 32, 26] },
+];
+const STACK_COLORS = ["bg-accent", "bg-accent/60", "bg-accent/30"];
+
+export function ShowcaseStackedBarChart() {
+  return (
+    <div className="w-full max-w-sm rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
+      <p className="text-[11px] font-medium text-muted">Revenue by channel</p>
+      <div className="mt-3 flex h-28 items-end justify-between gap-3">
+        {STACKED.map((row) => (
+          <div key={row.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <div className="flex h-full w-5 flex-col-reverse overflow-hidden rounded-sm">
+              {row.parts.map((h, i) => (
+                <span key={i} className={`${STACK_COLORS[i]} w-full`} style={{ height: `${h}%` }} />
+              ))}
+            </div>
+            <span className="text-[10px] text-muted">{row.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const LINE_POINTS = [12, 18, 14, 22, 28, 24, 32];
+const LINE_PATH = LINE_POINTS.map((y, i) => `${i === 0 ? "M" : "L"}${(i / (LINE_POINTS.length - 1)) * 100} ${100 - y}`).join(" ");
+
+export function ShowcaseLineAreaChart() {
+  return (
+    <div className="w-full max-w-sm rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
+      <p className="text-[11px] font-medium text-muted">Audience trend</p>
+      <svg viewBox="0 0 100 100" className="mt-2 h-24 w-full" preserveAspectRatio="none" aria-hidden>
+        <path d={`${LINE_PATH} L 100 100 L 0 100 Z`} className="fill-accent/20" />
+        <path d={LINE_PATH} fill="none" className="stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+}
+
+export function ShowcasePageHeader() {
+  return (
+    <div className="w-full max-w-md space-y-2 border-b border-[var(--admin-border)] pb-3">
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-lg font-semibold text-foreground">Payment links</h2>
+        <button type="button" className={`${ADMIN_BTN_PRIMARY} !min-h-7 !px-2.5 text-xs`}>
+          New link
+        </button>
+      </div>
+      <p className="text-xs leading-relaxed text-muted">Links clients can pay without an invoice thread.</p>
+    </div>
+  );
+}
+
+export function ShowcaseSubNav() {
+  return (
+    <nav className="flex w-full max-w-md gap-3 border-b border-[var(--admin-border)] text-xs">
+      {[
+        { label: "Overview", active: true },
+        { label: "Inbox", active: false },
+        { label: "Settings", active: false },
+      ].map((tab) => (
+        <span
+          key={tab.label}
+          className={`-mb-px border-b-2 px-1 py-2 ${
+            tab.active
+              ? "border-accent text-foreground"
+              : "border-transparent text-muted"
+          }`}
+        >
+          {tab.label}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+export function ShowcaseFilterChips() {
+  return (
+    <div className="flex flex-wrap justify-center gap-1.5">
+      {["All", "Cards", "Charts"].map((label, i) => (
+        <span
+          key={label}
+          className={`rounded-full border px-2.5 py-1 text-[11px] ${
+            i === 0
+              ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground"
+              : "border-transparent text-muted"
+          }`}
+        >
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function ShowcaseDialogShell() {
+  return (
+    <div className="relative w-full max-w-xs rounded-lg border border-[var(--admin-border)] bg-black/40 p-4">
+      <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 shadow-xl">
+        <p className="text-sm font-semibold text-foreground">Archive thread?</p>
+        <p className="mt-1 text-xs text-muted">You can still find it under Previous chats.</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" className={`${ADMIN_BTN_GHOST} !min-h-7 text-xs`}>
+            Cancel
+          </button>
+          <button type="button" className={`${ADMIN_BTN_PRIMARY} !min-h-7 text-xs`}>
+            Archive
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ShowcaseSkeletonCard() {
+  return (
+    <div className="w-full max-w-xs animate-pulse rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+      <div className="h-3 w-24 rounded bg-[var(--admin-canvas)]" />
+      <div className="mt-3 h-8 w-16 rounded bg-[var(--admin-canvas)]" />
+      <div className="mt-2 h-2 w-full max-w-[12rem] rounded bg-[var(--admin-canvas)]" />
+    </div>
+  );
+}

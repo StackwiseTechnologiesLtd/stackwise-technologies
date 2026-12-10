@@ -2,10 +2,14 @@ export type BrandComponentCategory =
   | "all"
   | "cards"
   | "kpis"
+  | "charts"
   | "tables"
+  | "navigation"
+  | "headers"
   | "actions"
   | "forms"
   | "status"
+  | "modals"
   | "marc";
 
 export type BrandComponentEntry = {
@@ -14,16 +18,21 @@ export type BrandComponentEntry = {
   description: string;
   category: Exclude<BrandComponentCategory, "all">;
   source: string;
+  system?: string;
 };
 
 export const BRAND_COMPONENT_CATEGORIES: { id: BrandComponentCategory; label: string }[] = [
   { id: "all", label: "All" },
   { id: "cards", label: "Cards" },
-  { id: "kpis", label: "KPIs & charts" },
+  { id: "kpis", label: "KPIs" },
+  { id: "charts", label: "Charts" },
   { id: "tables", label: "Tables" },
+  { id: "navigation", label: "Navigation" },
+  { id: "headers", label: "Headers" },
   { id: "actions", label: "Actions" },
   { id: "forms", label: "Forms" },
   { id: "status", label: "Status" },
+  { id: "modals", label: "Modals" },
   { id: "marc", label: "Marc" },
 ];
 
@@ -31,99 +40,182 @@ export const BRAND_COMPONENT_ENTRIES: BrandComponentEntry[] = [
   {
     id: "kpi-grid",
     title: "KPI cards",
-    description: "Overview-style metric tiles with label, value, and supporting hint.",
+    description: "Overview metric tiles with label, value, and hint.",
     category: "kpis",
-    source: "AgencyOverviewDashboard.tsx · KpiCard",
+    source: "AgencyOverviewDashboard.tsx",
+    system: "Stackwise",
   },
   {
     id: "metric-delta",
     title: "Metric with delta",
-    description: "Single KPI, period comparison pill, and inline bar sparkline.",
+    description: "KPI, comparison pill, and bar sparkline.",
     category: "kpis",
-    source: "Inspired by dashboard chart kits — use accent bars only",
+    source: "Dashboard kits",
+    system: "Stackwise",
+  },
+  {
+    id: "bar-chart-grouped",
+    title: "Grouped bar chart",
+    description: "Side-by-side bars per period — CSS only, no chart lib.",
+    category: "charts",
+    source: "Ingot-style event volume",
+    system: "Stackwise",
+  },
+  {
+    id: "bar-chart-stacked",
+    title: "Stacked bar chart",
+    description: "Channel mix per week with accent shades.",
+    category: "charts",
+    source: "Ingot-style revenue",
+    system: "Stackwise",
+  },
+  {
+    id: "line-area-chart",
+    title: "Line & area chart",
+    description: "SVG trend with filled area under the line.",
+    category: "charts",
+    source: "Ingot-style audience",
+    system: "Stackwise",
   },
   {
     id: "panel-section",
     title: "Panel + header",
-    description: "Section card with ADMIN_PANEL_HEADER and inset body block.",
+    description: "Section card with ADMIN_PANEL_HEADER and inset.",
     category: "cards",
-    source: "@/lib/ui/admin · ADMIN_PANEL*",
+    source: "@/lib/ui/admin",
+    system: "Stackwise",
   },
   {
     id: "system-status",
     title: "System status",
-    description: "Title row, health pill, and compact definition list.",
+    description: "Health pill and compact definition list.",
     category: "status",
-    source: "AgencyOverviewDashboard · integration rows",
-  },
-  {
-    id: "description-table",
-    title: "Description table",
-    description: "Two-column field table for record detail drawers.",
-    category: "tables",
-    source: "ADMIN_TABLE_WRAP + ADMIN_TABLE_HEAD",
-  },
-  {
-    id: "data-table",
-    title: "Scrollable data table",
-    description: "Dense rows, sticky header, hover state, status pills in cells.",
-    category: "tables",
-    source: "AdminDataTable / InvoicesWorkspace",
-  },
-  {
-    id: "status-pills",
-    title: "Status pills",
-    description: "Scan-friendly labels for connection, urgency, and workflow state.",
-    category: "status",
-    source: "Shared pattern across CRM, growth, payments",
-  },
-  {
-    id: "actions",
-    title: "Button group",
-    description: "Primary, secondary, and ghost actions from admin button tokens.",
-    category: "actions",
-    source: "@/lib/ui/admin · ADMIN_BTN_*",
-  },
-  {
-    id: "form-fields",
-    title: "Inputs & selects",
-    description: "ADMIN_INPUT with StackwiseSelect for searchable dropdowns.",
-    category: "forms",
-    source: "@/components/stackwise · STACKWISE_UI.md",
-  },
-  {
-    id: "empty-state",
-    title: "Empty state",
-    description: "Dashed border panel, short copy, single secondary action.",
-    category: "cards",
-    source: "AdminMarcConversations / list fallbacks",
-  },
-  {
-    id: "pagination",
-    title: "Panel pagination",
-    description: "« numbered pages » with range label — no single-step chevrons.",
-    category: "actions",
-    source: "AdminPanelPagination · ADMIN_UI_STYLE_GUIDE",
+    source: "AgencyOverviewDashboard",
+    system: "Stackwise",
   },
   {
     id: "attention-row",
     title: "Attention list",
-    description: "Overview needs-attention rows with dot, copy, and urgency pill.",
+    description: "Needs-attention rows with dot and urgency pill.",
     category: "cards",
-    source: "lib/admin/agency-attention.ts",
+    source: "agency-attention.ts",
+    system: "Stackwise",
   },
   {
-    id: "marc-surfaces",
-    title: "Marc agent surfaces",
-    description: "Dark thread cards and user bubbles — separate from admin tokens.",
-    category: "marc",
-    source: "AdminHome.tsx · drawer & previous chats",
+    id: "empty-state",
+    title: "Empty state",
+    description: "Dashed panel, copy, secondary action.",
+    category: "cards",
+    source: "List fallbacks",
+    system: "Stackwise",
+  },
+  {
+    id: "skeleton-row",
+    title: "Skeleton card",
+    description: "Pulse placeholders while data loads.",
+    category: "cards",
+    source: "Loading patterns",
+    system: "Stackwise",
+  },
+  {
+    id: "description-table",
+    title: "Description table",
+    description: "Two-column field / value detail table.",
+    category: "tables",
+    source: "ADMIN_TABLE_*",
+    system: "Stackwise",
+  },
+  {
+    id: "data-table",
+    title: "Data table",
+    description: "Sticky header, scroll body, row hover.",
+    category: "tables",
+    source: "AdminDataTable",
+    system: "Stackwise",
+  },
+  {
+    id: "status-pills",
+    title: "Status pills",
+    description: "Connected, urgent, draft, accent variants.",
+    category: "status",
+    source: "CRM · payments · growth",
+    system: "Stackwise",
   },
   {
     id: "toast",
     title: "Toast",
-    description: "Success, error, and info variants from ToastProvider.",
+    description: "Success feedback via ToastProvider.",
     category: "status",
-    source: "@/components/ToastProvider",
+    source: "ToastProvider",
+    system: "Stackwise",
+  },
+  {
+    id: "page-header",
+    title: "Page header",
+    description: "Title, description, and primary action row.",
+    category: "headers",
+    source: "AdminPageHeader",
+    system: "Stackwise",
+  },
+  {
+    id: "sub-nav",
+    title: "Sub-navigation tabs",
+    description: "Area tabs with accent underline.",
+    category: "navigation",
+    source: "GrowthSubNavBar pattern",
+    system: "Stackwise",
+  },
+  {
+    id: "filter-chips",
+    title: "Filter chips",
+    description: "Rounded category filters for galleries and lists.",
+    category: "navigation",
+    source: "Brand components",
+    system: "Stackwise",
+  },
+  {
+    id: "actions",
+    title: "Button group",
+    description: "Primary, secondary, ghost tokens.",
+    category: "actions",
+    source: "ADMIN_BTN_*",
+    system: "Stackwise",
+  },
+  {
+    id: "pagination",
+    title: "Pagination",
+    description: "« numbered pages » and range label.",
+    category: "actions",
+    source: "AdminPanelPagination",
+    system: "Stackwise",
+  },
+  {
+    id: "form-fields",
+    title: "Inputs & selects",
+    description: "ADMIN_INPUT + StackwiseSelect.",
+    category: "forms",
+    source: "STACKWISE_UI.md",
+    system: "Stackwise",
+  },
+  {
+    id: "dialog-shell",
+    title: "Dialog shell",
+    description: "Modal overlay and surface panel.",
+    category: "modals",
+    source: "CRM modals",
+    system: "Stackwise",
+  },
+  {
+    id: "marc-surfaces",
+    title: "Marc surfaces",
+    description: "Thread cards and user bubbles (dark).",
+    category: "marc",
+    source: "AdminHome.tsx",
+    system: "Marc",
   },
 ];
+
+export function brandComponentCount(category: BrandComponentCategory): number {
+  if (category === "all") return BRAND_COMPONENT_ENTRIES.length;
+  return BRAND_COMPONENT_ENTRIES.filter((e) => e.category === category).length;
+}
