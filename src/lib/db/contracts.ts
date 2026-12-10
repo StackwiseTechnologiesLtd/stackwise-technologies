@@ -55,6 +55,7 @@ function engagementToRow(e: ContractEngagement): ContractEngagementRow {
     progress_headline: e.progressHeadline,
     progress_detail: e.progressDetail,
     milestones: JSON.stringify(e.milestones),
+    documents: JSON.stringify(e.documents),
     created_at: new Date(e.createdAt).toISOString(),
     updated_at: new Date(e.updatedAt).toISOString(),
   };
@@ -71,7 +72,7 @@ async function upsertRow(row: ContractEngagementRow): Promise<void> {
         services_brief, commercial_notes, body_markdown,
         status, generation_error, client_feedback, client_feedback_at,
         sent_at, accepted_at, accepted_by_name, delivery_phase,
-        progress_headline, progress_detail, milestones,
+        progress_headline, progress_detail, milestones, documents,
         created_at, updated_at
       ) VALUES (
         ${row.id}::uuid,
@@ -97,6 +98,7 @@ async function upsertRow(row: ContractEngagementRow): Promise<void> {
         ${row.progress_headline},
         ${row.progress_detail},
         ${row.milestones}::jsonb,
+        ${row.documents ?? "[]"}::jsonb,
         ${row.created_at},
         ${row.updated_at}
       )
@@ -123,6 +125,7 @@ async function upsertRow(row: ContractEngagementRow): Promise<void> {
         progress_headline = EXCLUDED.progress_headline,
         progress_detail = EXCLUDED.progress_detail,
         milestones = EXCLUDED.milestones,
+        documents = EXCLUDED.documents,
         updated_at = EXCLUDED.updated_at
     `;
     return;
@@ -224,6 +227,7 @@ export function createContractEngagementSeed(
     progressHeadline: null,
     progressDetail: null,
     milestones: [],
+    documents: [],
     createdAt: now,
     updatedAt: now,
   };

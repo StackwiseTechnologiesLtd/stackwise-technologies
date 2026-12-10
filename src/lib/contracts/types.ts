@@ -54,8 +54,21 @@ export type ContractEngagement = {
   progressHeadline: string | null;
   progressDetail: string | null;
   milestones: ContractMilestone[];
+  documents: ContractFile[];
   createdAt: number;
   updatedAt: number;
+};
+
+export const CONTRACT_FILE_KINDS = ["pdf", "sheet", "slides", "csv", "text"] as const;
+export type ContractFileKind = (typeof CONTRACT_FILE_KINDS)[number];
+
+export type ContractFile = {
+  id: string;
+  name: string;
+  kind: ContractFileKind;
+  detail: string;
+  createdAt: number;
+  note: string | null;
 };
 
 export function isContractPortalPublic(status: ContractStatus): boolean {
@@ -92,9 +105,42 @@ export type ContractEngagementRow = {
   progress_headline?: string | null;
   progress_detail?: string | null;
   milestones?: unknown;
+  documents?: unknown;
   created_at: string;
   updated_at: string;
 };
+
+export function parseContractFiles(raw: unknown): ContractFile[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const name = typeof row.name === "string" ? row.name.trim() : "";
+    const id = typeof row.id === "string" ? row.id : "";
+    if (!name || !id) return [];
+    const kind = row.kind;
+    const validKind =
+      kind === "pdf" || kind === "sheet" || kind === "slides" || kind === "csv" || kind === "text"
+        ? kind
+        : "text";
+    const createdAt =
+      typeof row.createdAt === "number"
+        ? row.createdAt
+        : typeof row.createdAt === "string"
+          ? new Date(row.createdAt).getTime()
+          : Date.now();
+    return [
+      {
+        id,
+        name,
+        kind: validKind,
+        detail: typeof row.detail === "string" && row.detail.trim() ? row.detail.trim() : "File",
+        createdAt: Number.isNaN(createdAt) ? Date.now() : createdAt,
+        note: typeof row.note === "string" ? row.note : null,
+      },
+    ];
+  });
+}
 
 export function rowToContractEngagement(
   row: ContractEngagementRow,
@@ -132,6 +178,13 @@ export function rowToContractEngagement(
         : typeof row.milestones === "string"
           ? JSON.parse(row.milestones)
           : row.milestones,
+    ),
+    documents: parseContractFiles(
+      row.documents == null
+        ? []
+        : typeof row.documents === "string"
+          ? JSON.parse(row.documents)
+          : row.documents,
     ),
     createdAt: new Date(row.created_at).getTime(),
     updatedAt: new Date(row.updated_at).getTime(),

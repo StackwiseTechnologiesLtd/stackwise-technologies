@@ -12,6 +12,7 @@ import {
   contractStatusLabel,
   isContractPortalPublic,
   type ContractEngagement,
+  type ContractFileKind,
 } from "@/lib/contracts/types";
 import { formatDate } from "@/lib/format-datetime";
 import { formatMoney } from "@/lib/currency";
@@ -39,6 +40,7 @@ export function ContractRecord({
   const [main, setMain] = useState<MainTabId>("overview");
   const [briefOpen, setBriefOpen] = useState(false);
   const [favorite, setFavorite] = useState(false);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -48,6 +50,7 @@ export function ContractRecord({
     } catch {
       setFavorite(false);
     }
+    setOpenDoc(null);
   }, [engagement.id]);
 
   function toggleFavorite() {
@@ -91,6 +94,7 @@ export function ContractRecord({
     }),
   );
   const activity = buildActivity(engagement, paymentLinks);
+  const documentCards = agreementDocuments(engagement);
   const paidAmount = sumAmount(paid, currency);
   const openAmount = sumAmount(open, currency);
   const barTotal = paidAmount + openAmount;
@@ -270,7 +274,7 @@ export function ContractRecord({
               Signers
             </MainTab>
             <MainTab current={main} id="document" onSelect={setMain}>
-              Document
+              Documents {documentCards.length}
             </MainTab>
             <MainTab current={main} id="delivery" onSelect={setMain}>
               Delivery
@@ -469,15 +473,61 @@ export function ContractRecord({
 
           {main === "document" ? (
             <div className="mt-4">
-              {engagement.status === "GENERATING" ? (
-                <p className="text-sm text-muted">Generating the draft. Refresh in a moment.</p>
+              <p className="text-sm text-muted">
+                {documentCards.length === 1 ? "1 document" : `${documentCards.length} documents`}
+              </p>
+              {documentCards.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">No documents on this agreement yet.</p>
+              ) : (
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {documentCards.map((doc) => {
+                    const selected = openDoc === doc.id;
+                    return (
+                      <li key={doc.id}>
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setOpenDoc(selected ? null : doc.id)}
+                          className={`flex w-full items-start gap-3 rounded-lg border bg-[var(--admin-surface)] p-4 text-left hover:bg-[var(--admin-surface-hover)] ${
+                            selected ? "border-[var(--accent)]" : "border-[var(--admin-border)]"
+                          }`}
+                        >
+                          <FileGlyph kind={doc.kind} />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm">{doc.name}</span>
+                            <span className="mt-1 block text-xs text-muted">
+                              {doc.detail} · {formatDate(doc.createdAt)}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {openDoc === "agreement" ? (
+                <div className="mt-4">
+                  {engagement.status === "GENERATING" ? (
+                    <p className="text-sm text-muted">Generating the draft. Refresh in a moment.</p>
+                  ) : null}
+                  {inReview ? <ContractReviewPanel engagement={engagement} /> : null}
+                  {!inReview && engagement.status !== "GENERATING" && engagement.bodyMarkdown.trim() ? (
+                    <ClientContractDocumentPreview engagement={engagement} />
+                  ) : null}
+                  {!inReview && engagement.status !== "GENERATING" && !engagement.bodyMarkdown.trim() ? (
+                    <p className="text-sm text-muted">No document yet.</p>
+                  ) : null}
+                </div>
               ) : null}
-              {inReview ? <ContractReviewPanel engagement={engagement} /> : null}
-              {!inReview && engagement.status !== "GENERATING" && engagement.bodyMarkdown.trim() ? (
-                <ClientContractDocumentPreview engagement={engagement} />
-              ) : null}
-              {!inReview && engagement.status !== "GENERATING" && !engagement.bodyMarkdown.trim() ? (
-                <p className="text-sm text-muted">No document yet.</p>
+              {openDoc && openDoc !== "agreement" ? (
+                <article className="mt-4 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+                  <h2 className="text-sm font-medium">
+                    {documentCards.find((doc) => doc.id === openDoc)?.name}
+                  </h2>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
+                    {documentCards.find((doc) => doc.id === openDoc)?.note || "No notes on this file."}
+                  </p>
+                </article>
               ) : null}
             </div>
           ) : null}
@@ -551,6 +601,59 @@ function moneyLine(links: PaymentLink[]): string {
 function moneyTotal(links: PaymentLink[], currency: string): string {
   if (links.length === 0) return formatMoney(0, currency);
   return moneyLine(links);
+}
+
+function agreementDocuments(engagement: ContractEngagement): {
+  id: string;
+  name: string;
+  kind: ContractFileKind | "agreement";
+  detail: string;
+  createdAt: number;
+  note: string | null;
+}[] {
+  const cards: {
+    id: string;
+    name: string;
+    kind: ContractFileKind | "agreement";
+    detail: string;
+    createdAt: number;
+    note: string | null;
+  }[] = [];
+  if (engagement.bodyMarkdown.trim() || engagement.status === "GENERATING" || engagement.status === "PENDING_REVIEW") {
+    const words = engagement.bodyMarkdown.trim() ? engagement.bodyMarkdown.trim().split(/\s+/).length : 0;
+    const pages = Math.max(1, Math.ceil(words / 350));
+    cards.push({
+      id: "agreement",
+      name: `${engagement.reference} ${contractDocumentKindLabel(engagement.documentKind)}.md`,
+      kind: "agreement",
+      detail: pages === 1 ? "1 page" : `${pages} pages`,
+      createdAt: engagement.updatedAt,
+      note: null,
+    });
+  }
+  for (const file of engagement.documents) {
+    cards.push(file);
+  }
+  return cards;
+}
+
+function FileGlyph({ kind }: { kind: ContractFileKind | "agreement" }) {
+  const tone =
+    kind === "sheet" || kind === "csv"
+      ? "bg-emerald-500/20 text-emerald-300"
+      : kind === "slides"
+        ? "bg-orange-500/20 text-orange-300"
+        : kind === "text"
+          ? "bg-sky-500/20 text-sky-300"
+          : "bg-red-500/20 text-red-300";
+  return (
+    <span className={`grid size-8 shrink-0 place-items-center rounded-md ${tone}`} aria-hidden>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+        <path d="M14 3v6h6" />
+      </svg>
+    </span>
+  );
 }
 
 function sumAmount(links: PaymentLink[], currency: string): number {

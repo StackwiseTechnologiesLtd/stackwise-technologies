@@ -284,6 +284,8 @@ ALTER TABLE contract_engagements
   ADD COLUMN IF NOT EXISTS progress_detail TEXT;
 ALTER TABLE contract_engagements
   ADD COLUMN IF NOT EXISTS milestones JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE contract_engagements
+  ADD COLUMN IF NOT EXISTS documents JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 ALTER TABLE payment_links
   ADD COLUMN IF NOT EXISTS contract_engagement_id UUID REFERENCES contract_engagements(id) ON DELETE SET NULL;

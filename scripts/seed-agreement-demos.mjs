@@ -74,6 +74,24 @@ const agreements = [
     ],
     createdAt: "2026-11-01T08:00:00.000Z",
     updatedAt: "2026-12-08T10:00:00.000Z",
+    documents: [
+      {
+        id: "nw-pricing",
+        name: "Pricing breakdown.xlsx",
+        kind: "sheet",
+        detail: "1 sheet",
+        createdAt: "2026-11-04T15:00:00.000Z",
+        note: "Kickoff and sitemap $4,800. Visual design $2,400. Site build $3,600. Launch $1,200.",
+      },
+      {
+        id: "nw-kickoff",
+        name: "Kickoff notes.md",
+        kind: "text",
+        detail: "1 page",
+        createdAt: "2026-11-04T15:00:00.000Z",
+        note: "Homepage direction is approved. The portal login is still in design.",
+      },
+    ],
     payments: [
       {
         id: "22222222-2222-4222-8222-222222222201",
@@ -134,6 +152,16 @@ const agreements = [
     ],
     createdAt: "2026-12-01T08:00:00.000Z",
     updatedAt: "2026-12-02T09:00:00.000Z",
+    documents: [
+      {
+        id: "hb-questions",
+        name: "Brand questionnaire.md",
+        kind: "text",
+        detail: "1 page",
+        createdAt: "2026-12-02T09:00:00.000Z",
+        note: "Waiting on logo lockups, color, and type before the guidelines site.",
+      },
+    ],
     payments: [
       {
         id: "22222222-2222-4222-8222-222222222203",
@@ -176,6 +204,16 @@ const agreements = [
     ],
     createdAt: "2026-09-01T08:00:00.000Z",
     updatedAt: "2026-11-30T16:00:00.000Z",
+    documents: [
+      {
+        id: "kl-close",
+        name: "Quarter close.md",
+        kind: "text",
+        detail: "1 page",
+        createdAt: "2026-11-30T16:00:00.000Z",
+        note: "Content updates and the menu page shipped in October. The uptime review is done.",
+      },
+    ],
     payments: [
       {
         id: "22222222-2222-4222-8222-222222222204",
@@ -198,7 +236,7 @@ for (const agreement of agreements) {
       customer_name, customer_email, company_name,
       services_brief, commercial_notes, body_markdown,
       status, sent_at, accepted_at, accepted_by_name, delivery_phase,
-      progress_headline, progress_detail, milestones,
+      progress_headline, progress_detail, milestones, documents,
       created_at, updated_at
     ) VALUES (
       ${agreement.id}::uuid,
@@ -220,6 +258,7 @@ for (const agreement of agreements) {
       ${agreement.headline},
       ${agreement.detail},
       ${JSON.stringify(agreement.milestones)}::jsonb,
+      ${JSON.stringify(agreement.documents ?? [])}::jsonb,
       ${agreement.createdAt},
       ${agreement.updatedAt}
     )
@@ -236,6 +275,7 @@ for (const agreement of agreements) {
       progress_headline = EXCLUDED.progress_headline,
       progress_detail = EXCLUDED.progress_detail,
       milestones = EXCLUDED.milestones,
+      documents = EXCLUDED.documents,
       updated_at = EXCLUDED.updated_at
   `;
 
