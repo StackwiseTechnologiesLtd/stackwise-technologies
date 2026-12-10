@@ -17,7 +17,7 @@ import { useMemo, useState, type ReactNode } from "react";
 function PlaygroundShell({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`overflow-visible rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-4 text-foreground sm:p-6 ${className}`}
+      className={`mx-auto w-full overflow-visible rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-4 text-foreground sm:p-6 ${className}`}
     >
       {children}
     </div>

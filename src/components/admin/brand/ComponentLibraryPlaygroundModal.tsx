@@ -58,7 +58,11 @@ export function ComponentLibraryPlaygroundModal({
             Close
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6 sm:py-8">
+          <div className="flex min-h-full w-full items-center justify-center">
+            <div className="w-full max-w-full">{children}</div>
+          </div>
+        </div>
       </div>
     </div>
   );
