@@ -235,7 +235,7 @@ export function ApprovalRecord({
   const selected = waiting.find((item) => item.id === selectedId) ?? null;
 
   return (
-    <div className="relative flex h-[calc(100dvh-7.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]">
+    <div className="relative flex h-[calc(100dvh-7.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)]">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--admin-border)] px-3">
         <Link href="/admin/approvals" aria-label="Close" className="rounded-md px-2 py-1 text-sm text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground">
           ×
@@ -263,7 +263,7 @@ export function ApprovalRecord({
         </p>
         <button
           type="button"
-          className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
+          className={`ml-auto inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
           aria-pressed={chatOpen}
           onClick={() => setChatOpen((open) => !open)}
         >
@@ -284,7 +284,7 @@ export function ApprovalRecord({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-full bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-60"
+              className="inline-flex h-7 items-center rounded-md bg-white px-2.5 text-sm font-medium text-black disabled:opacity-60"
               disabled={busy !== null}
               onClick={() => void decide("approve")}
             >
@@ -292,7 +292,7 @@ export function ApprovalRecord({
             </button>
             <button
               type="button"
-              className="rounded-full border border-[var(--admin-border)] px-3 py-1 text-sm text-muted hover:text-foreground disabled:opacity-60"
+              className="inline-flex h-7 items-center rounded-md border border-[var(--admin-border)] px-2.5 text-sm text-muted hover:text-foreground disabled:opacity-60"
               disabled={busy !== null}
               onClick={() => void decide("deny")}
             >
@@ -400,7 +400,7 @@ export function ApprovalRecord({
               void saveDraft(selected);
             }}
           >
-            <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
               <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3 py-2 text-xs text-muted">
                 <span>Letter</span>
                 <span className="truncate text-foreground">{selected.companyName || selected.recipientName || "Lead"}</span>
