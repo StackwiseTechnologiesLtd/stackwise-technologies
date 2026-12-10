@@ -140,17 +140,19 @@ function MiniMetricKpiArt() {
   return (
     <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 shadow-[var(--admin-panel-inset)]">
       <div className="flex items-center gap-1">
-        <span className="size-2.5 rounded-full bg-muted/40" aria-hidden />
+        <span className="grid size-3 shrink-0 place-items-center rounded-sm bg-[var(--admin-surface-hover)]" aria-hidden>
+          <span className="h-1.5 w-2 rounded-sm bg-muted/50" />
+        </span>
         <p className="text-[8px] font-medium text-muted">Total revenue</p>
       </div>
       <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">$48,290</p>
-      <div className="mt-1.5 rounded bg-[var(--admin-canvas)] px-1 py-0.5">
-        <div className="flex h-2.5 justify-between gap-px">
-          {Array.from({ length: 14 }, (_, i) => (
+      <div className="mt-1.5 overflow-hidden rounded bg-[var(--admin-canvas)] px-1 py-0.5">
+        <div className="flex h-2 min-w-0 gap-px">
+          {Array.from({ length: 18 }, (_, i) => (
             <span
               key={i}
-              className="w-px shrink-0 rounded-full"
-              style={{ backgroundColor: i < 5 ? "#ef5f52" : track }}
+              className="min-w-0 flex-1 rounded-full"
+              style={{ backgroundColor: i < 6 ? "#ef5f52" : track }}
             />
           ))}
         </div>

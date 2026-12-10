@@ -25,7 +25,7 @@ export type MetricKpiCardProps = {
   className?: string;
 };
 
-const TICKS = 44;
+const TICKS = 52;
 
 const DEFAULT_MENU: MetricKpiMenuItem[] = [
   { id: "view", label: "View details" },
@@ -60,8 +60,8 @@ export function MetricKpiCard({
     <article
       className={`flex min-w-0 flex-col rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04),var(--admin-panel-inset)] sm:p-5 ${className}`}
     >
-      <header className="flex items-center gap-2">
-        <MetricIcon name={icon} />
+      <header className="flex min-w-0 items-center gap-2">
+        <MetricIconBadge name={icon} />
         <p className="min-w-0 flex-1 truncate text-[13px] font-medium leading-snug text-muted">{label}</p>
         <div className="relative shrink-0" ref={menuRef}>
           <button
@@ -145,22 +145,22 @@ function TickProgress({
   accentColor: string;
   className?: string;
 }) {
-  const track = "color-mix(in srgb, var(--admin-border) 55%, var(--admin-canvas))";
+  const track = "color-mix(in srgb, var(--admin-border) 50%, var(--admin-canvas))";
   return (
     <div
-      className={`rounded-md bg-[var(--admin-canvas)] px-1.5 py-1.5 ${className}`}
+      className={`min-w-0 w-full overflow-hidden rounded-md bg-[var(--admin-canvas)] px-1.5 py-1.5 ${className}`}
       role="progressbar"
       aria-valuenow={filled}
       aria-valuemin={0}
       aria-valuemax={TICKS}
     >
-      <div className="flex h-[22px] items-stretch justify-between gap-[3px]">
+      <div className="flex h-5 min-w-0 gap-[2px]">
         {Array.from({ length: TICKS }, (_, i) => {
           const on = i < filled;
           return (
             <span
               key={i}
-              className="w-[3px] shrink-0 rounded-full"
+              className="min-w-0 flex-1 rounded-full"
               style={{
                 backgroundColor: on ? accentColor : track,
               }}
@@ -172,13 +172,21 @@ function TickProgress({
   );
 }
 
+function MetricIconBadge({ name }: { name: MetricKpiIcon }) {
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--admin-surface-hover)] text-muted">
+      <MetricIcon name={name} />
+    </span>
+  );
+}
+
 function MetricIcon({ name }: { name: MetricKpiIcon }) {
   const common = {
     viewBox: "0 0 24 24",
-    className: "size-[18px] shrink-0 text-muted",
+    className: "size-[15px] shrink-0",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.6,
+    strokeWidth: 1.5,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true as const,
@@ -187,35 +195,32 @@ function MetricIcon({ name }: { name: MetricKpiIcon }) {
   if (name === "wallet") {
     return (
       <svg {...common}>
-        <path d="M4 8.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5" />
-        <path d="M4 12h16" />
-        <rect x="3" y="6" width="18" height="6" rx="2" />
-        <path d="M17 14.5h1.5a1 1 0 0 1 0 2H17" />
+        <rect x="3.75" y="5.75" width="16.5" height="13.5" rx="2" />
+        <path d="M14.5 10.75H20.25V14.25H14.5Q12.75 14.25 12.75 12.5Q12.75 10.75 14.5 10.75Z" />
       </svg>
     );
   }
   if (name === "retention") {
     return (
       <svg {...common}>
-        <path d="M4 17l5.2-5.8 3.4 3.1L20 7" />
-        <path d="M14 7h6v6" />
+        <path d="M7.75 16.25L16.25 7.75" />
+        <path d="M9.25 7.75H16.25V14.75" />
       </svg>
     );
   }
   if (name === "customers") {
     return (
       <svg {...common}>
-        <circle cx="10" cy="8" r="3.25" />
-        <path d="M4.5 19c0-3.2 2.5-5.5 5.5-5.5S15.5 15.8 15.5 19" />
-        <circle cx="17.5" cy="9" r="2.25" />
-        <path d="M15 17.5c.8-1.6 2.2-2.5 4-2.5" />
+        <circle cx="12" cy="8" r="3.75" />
+        <path d="M4.75 20.25Q4.75 14.25 12 14.25Q19.25 14.25 19.25 20.25Z" />
       </svg>
     );
   }
   return (
     <svg {...common}>
-      <path d="M12 3v18" />
-      <path d="M14.5 7.5a2.75 2.75 0 0 0-2.5-3c-1.8 0-3 1.2-3 2.65 0 2.4 3 2.9 3 5.35 0 1.55-1.25 2.75-3 2.75a3.1 3.1 0 0 1-2.85-2" />
+      <rect x="4.75" y="13.25" width="3.5" height="7" rx="1.75" />
+      <rect x="10.25" y="8.75" width="3.5" height="11.5" rx="1.75" />
+      <rect x="15.75" y="3.75" width="3.5" height="16.5" rx="1.75" />
     </svg>
   );
 }
