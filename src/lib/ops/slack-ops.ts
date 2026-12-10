@@ -112,7 +112,7 @@ async function settleApproval(
   }
 }
 
-async function chatReply(text: string): Promise<MarcReply> {
+async function chatReply(text: string, context?: string): Promise<MarcReply> {
   const pending = await listPendingApprovals();
   const followUps = await listFollowUpsDue(5);
   const facts = [
@@ -137,7 +137,7 @@ async function chatReply(text: string): Promise<MarcReply> {
       { role: "system", content: MARC_SYSTEM },
       {
         role: "user",
-        content: `Facts: ${facts}\n\nThey said: ${text}\n\nReply as Marc. Do not invent a send.`,
+        content: `Facts: ${facts}\n\n${context ? `Screen:\n${context}\n\n` : ""}They said: ${text}\n\nReply as Marc. Do not invent a send.`,
       },
     ],
     { maxTokens: 220, temperature: 0.4 },
@@ -166,6 +166,7 @@ export async function handleMarcTurn(input: {
   isOperator: boolean;
   operatorsConfigured: boolean;
   pendingQuestion: PendingQuestion;
+  context?: string;
 }): Promise<MarcReply> {
   const intent = classifyMarcIntent(input.text, input.pendingQuestion);
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
@@ -280,5 +281,5 @@ export async function handleMarcTurn(input: {
     };
   }
 
-  return chatReply(input.text);
+  return chatReply(input.text, input.context);
 }

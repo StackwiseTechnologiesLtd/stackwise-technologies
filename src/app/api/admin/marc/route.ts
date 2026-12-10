@@ -32,6 +32,10 @@ export async function POST(request: Request) {
 
   const pending =
     body && typeof body === "object" && "pending" in body ? pendingQuestion(body.pending) : null;
+  const context =
+    body && typeof body === "object" && "context" in body && typeof body.context === "string"
+      ? body.context.trim().slice(0, 1500)
+      : "";
 
   try {
     const reply = await handleMarcTurn({
@@ -39,6 +43,7 @@ export async function POST(request: Request) {
       isOperator: true,
       operatorsConfigured: true,
       pendingQuestion: pending,
+      context: context || undefined,
     });
     const follow = reply.later ? await reply.later() : null;
     return NextResponse.json({
