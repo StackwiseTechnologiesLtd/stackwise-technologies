@@ -14,6 +14,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "admin-panel-pagination": "src/components/admin/AdminPanelPagination.tsx",
   "system-status-card": "src/components/stackwise/SystemStatusCard.tsx",
   "metric-kpi-cards": "src/components/stackwise/MetricKpiCard.tsx",
+  "condition-status": "src/components/stackwise/ConditionStatusRow.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

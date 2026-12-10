@@ -12,6 +12,7 @@ import {
   StackwiseTimePicker,
   SystemStatusCard,
 } from "@/components/stackwise";
+import { ConditionStatusDemoStack } from "@/lib/admin/condition-status-demo";
 import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
 import { systemStatusDemoServices } from "@/lib/admin/system-status-demo";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
@@ -31,7 +32,10 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
 /** Static card art — not live components (playground opens on click). */
 export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
   const stageMax =
-    slug === "metric-kpi-cards" || slug === "admin-data-table" || slug === "calendar"
+    slug === "metric-kpi-cards" ||
+    slug === "condition-status" ||
+    slug === "admin-data-table" ||
+    slug === "calendar"
       ? "max-w-full"
       : "max-w-[13rem]";
   return (
@@ -110,6 +114,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       return <MiniSystemStatusArt />;
     case "metric-kpi-cards":
       return <MiniMetricKpiArt />;
+    case "condition-status":
+      return <MiniConditionStatusArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -240,6 +246,39 @@ function MiniMetricKpiIcon({ name }: { name: (typeof MINI_KPI_TILES)[number]["ic
   );
 }
 
+function MiniConditionStatusArt() {
+  return (
+    <div className="flex w-full items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--admin-border)_18%,var(--admin-canvas))] p-2">
+      <span className="shrink-0 text-[8px] font-medium text-muted">and</span>
+      <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5 text-[7px] font-medium">
+        <span className="size-1.5 rounded-sm bg-muted/40" aria-hidden />
+        <span className="font-mono text-muted">status</span>
+        <ChevronIcon />
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5 text-[7px] font-medium text-foreground">
+        is any of
+        <ChevronIcon />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5">
+        {["Error", "Timeout"].map((label) => (
+          <span
+            key={label}
+            className="inline-flex items-center gap-0.5 rounded bg-[color-mix(in_srgb,var(--admin-border)_25%,var(--admin-surface))] px-0.5 py-px text-[6px] font-medium"
+          >
+            <span className="size-1 rounded-full bg-red-500" aria-hidden />
+            {label}
+            <span className="text-muted">×</span>
+          </span>
+        ))}
+        <ChevronIcon />
+      </span>
+      <span className="shrink-0 text-[9px] text-muted" aria-hidden>
+        ⌫
+      </span>
+    </div>
+  );
+}
+
 function MiniSystemStatusArt() {
   return (
     <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 text-[8px] shadow-[var(--admin-panel-inset)]">
@@ -341,6 +380,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <SystemStatusDemo />;
     case "metric-kpi-cards":
       return <MetricKpiDemo />;
+    case "condition-status":
+      return <ConditionStatusDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
@@ -504,5 +545,13 @@ function MetricKpiDemo() {
     <div className="w-full">
       <MetricKpiDemoGrid />
     </div>
+  );
+}
+
+function ConditionStatusDemo() {
+  return (
+    <PlaygroundShell className="max-w-full border-0 bg-[color-mix(in_srgb,var(--admin-border)_16%,var(--admin-canvas))] shadow-none">
+      <ConditionStatusDemoStack />
+    </PlaygroundShell>
   );
 }

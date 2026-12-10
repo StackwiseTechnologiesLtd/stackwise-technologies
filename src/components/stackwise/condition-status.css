@@ -1,0 +1,122 @@
+.sw-condition-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sw-condition-join {
+  flex-shrink: 0;
+  padding: 0 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sw-condition-chip {
+  position: relative;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.sw-condition-chip .sw-dd-trigger {
+  width: auto;
+  min-height: 2rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--admin-surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    inset 0 0 0 1px rgb(0 0 0 / 0.02);
+}
+
+.sw-condition-chip--grow {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+}
+
+.sw-condition-chip--grow .sw-dd-root {
+  width: 100%;
+}
+
+.sw-condition-chip--grow .sw-dd-trigger {
+  width: 100%;
+}
+
+.sw-condition-field-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.sw-condition-value-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.sw-condition-value-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 9rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--admin-border) 85%, transparent);
+  background: color-mix(in srgb, var(--admin-border) 22%, var(--admin-surface));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.sw-condition-value-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+.sw-condition-value-remove {
+  margin-left: -0.05rem;
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.sw-condition-value-remove:hover {
+  color: var(--foreground);
+}
+
+.sw-condition-remove {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sw-condition-remove:hover {
+  background: var(--admin-surface-hover);
+  color: var(--foreground);
+}
+
+.sw-condition-option-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}

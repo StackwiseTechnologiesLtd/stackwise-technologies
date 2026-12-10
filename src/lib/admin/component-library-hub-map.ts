@@ -44,6 +44,7 @@ export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "admin-panel-pagination": "tables",
   "system-status-card": "cards",
   "metric-kpi-cards": "kpi-cards",
+  "condition-status": "forms",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {

@@ -28,3 +28,10 @@ export type {
   MetricKpiIcon,
   MetricKpiMenuItem,
 } from "@/components/stackwise/MetricKpiCard";
+
+export { ConditionStatusRow } from "@/components/stackwise/ConditionStatusRow";
+export type {
+  ConditionJoin,
+  ConditionStatusOption,
+  ConditionStatusRowProps,
+} from "@/components/stackwise/ConditionStatusRow";

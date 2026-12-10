@@ -75,6 +75,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Finance KPI row — value, tick progress bar, delta vs prior period, optional menu.",
     hub: "kpi-cards",
   },
+  {
+    slug: "condition-status",
+    title: "Condition status",
+    description: "Filter rule row — field, operator, status values with dots, remove.",
+    hub: "forms",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {
