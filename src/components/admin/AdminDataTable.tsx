@@ -35,6 +35,8 @@ export function AdminDataTable<T>({
   serverPage,
   searchable,
   onRefresh,
+  onRowClick,
+  isRowSelected,
 }: {
   rows: T[];
   columns: AdminTableColumn<T>[];
@@ -53,6 +55,8 @@ export function AdminDataTable<T>({
   searchable?: boolean;
   /** Reload this table. Defaults to refreshing the current page. */
   onRefresh?: () => void | Promise<void>;
+  onRowClick?: (row: T) => void;
+  isRowSelected?: (row: T) => boolean;
 }) {
   const router = useRouter();
   const showSearch = searchable ?? Boolean(searchText);
@@ -198,7 +202,18 @@ export function AdminDataTable<T>({
               visible.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className="border-b border-[var(--admin-border)] last:border-0 hover:bg-[var(--admin-surface-hover)]"
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.key === "Enter") onRowClick(row);
+                        }
+                      : undefined
+                  }
+                  className={`border-b border-[var(--admin-border)] last:border-0 hover:bg-[var(--admin-surface-hover)] ${
+                    onRowClick ? "cursor-pointer" : ""
+                  } ${isRowSelected?.(row) ? "bg-white/10" : ""}`}
                 >
                   {columns.map((column) => (
                     <td
