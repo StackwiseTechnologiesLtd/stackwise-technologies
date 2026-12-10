@@ -42,9 +42,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${hedvig.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${hedvig.variable} h-full overflow-clip antialiased`}
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
+      <body className="h-full overflow-clip bg-background font-sans text-foreground">
         <ClientProviders>
           <AdminShell user={user}>{children}</AdminShell>
         </ClientProviders>

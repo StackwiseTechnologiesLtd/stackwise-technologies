@@ -177,7 +177,7 @@ function DesktopSidebar({
 }) {
   return (
     <aside
-      className="hidden h-full max-h-full w-[var(--admin-sidebar-width)] shrink-0 flex-col border-r border-[var(--admin-border)] bg-[var(--admin-sidebar)] transition-[width] duration-200 ease-out lg:flex"
+      className="hidden h-full max-h-full w-[var(--admin-sidebar-width)] shrink-0 flex-col overflow-hidden border-r border-[var(--admin-border)] bg-[var(--admin-sidebar)] transition-[width] duration-200 ease-out lg:flex"
       style={{
         paddingTop: "max(0px, env(safe-area-inset-top))",
       }}
@@ -292,7 +292,7 @@ export function AdminShell({
 
   if (isLogin) {
     return (
-      <div className="admin-login min-h-screen bg-[var(--admin-canvas)] text-foreground">
+      <div className="admin-login h-full overflow-y-auto bg-[var(--admin-canvas)] text-foreground">
         {children}
       </div>
     );

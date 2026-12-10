@@ -289,7 +289,7 @@ export function ApprovalsPanel() {
               label: "Status",
               sortValue: (row) => row.status,
               render: (row) => (
-                <span className={`inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none ${statusTone(row.status).pill}`}>
+                <span className={`inline-flex h-5 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium leading-none ${statusTone(row.status).pill}`}>
                   <span className={`size-1.5 rounded-full ${statusTone(row.status).dot}`} />
                   {approvalStatusLabel(row.status)}
                 </span>
