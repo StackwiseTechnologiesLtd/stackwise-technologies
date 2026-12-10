@@ -115,6 +115,25 @@
   color: white;
 }
 
+.sw-cal--studio .sw-cal-day.today {
+  background: color-mix(in srgb, var(--accent) 9%, var(--sw-cal-surface));
+}
+
+.sw-cal--studio .sw-cal-day.today .dn {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sw-cal--studio .sw-cal-day.selected {
+  background: color-mix(in srgb, var(--accent) 6%, var(--sw-cal-surface));
+}
+
+.sw-cal--studio .sw-cal-day.today.selected {
+  background: color-mix(in srgb, var(--accent) 12%, var(--sw-cal-surface));
+}
+
 .sw-cal--scrapbook .sw-cal-day.today .dn {
   background: transparent;
   color: var(--accent);
@@ -152,6 +171,10 @@
   flex: 1;
   min-height: 0;
   position: relative;
+}
+
+.sw-cal-day-body:empty {
+  display: none;
 }
 
 .sw-cal--scrapbook .sw-cal-day-body {

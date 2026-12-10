@@ -238,26 +238,11 @@ function KebabIcon() {
 function TrendIcon({ up }: { up: boolean }) {
   return (
     <svg
-      viewBox="0 0 16 16"
-      className="size-3.5"
+      viewBox="0 0 8 8"
+      className={`size-2 shrink-0 ${up ? "" : "rotate-180"}`}
       aria-hidden
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
     >
-      {up ? (
-        <>
-          <path d="M2.5 11.5 L8 6 L11 9 L13.5 6.5" />
-          <path d="M10 6h3.5v3.5" />
-        </>
-      ) : (
-        <>
-          <path d="M2.5 4.5 L8 10 L11 7 L13.5 10.5" />
-          <path d="M10 10h3.5v-3.5" />
-        </>
-      )}
+      <path d="M4 1.2L7.2 6.4H0.8Z" fill="currentColor" />
     </svg>
   );
 }

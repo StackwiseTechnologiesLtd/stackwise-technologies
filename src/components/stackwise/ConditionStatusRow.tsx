@@ -330,7 +330,7 @@ function CompactSelect({
         </span>
       </button>
       {open && onChange ? (
-        <div className="sw-dd-panel sw-condition-chip" role="presentation" style={{ minWidth: "9rem" }}>
+        <div className="sw-dd-panel" role="presentation" style={{ minWidth: "9rem" }}>
           <ul id={listId} className="sw-dd-list" role="listbox" aria-label={ariaLabel}>
             {options.map((o) => {
               const selected = o.value === value;
@@ -390,15 +390,15 @@ function TrashIcon() {
       className="size-4"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.35"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
     >
-      <path d="M2.5 4.25H13.5" />
-      <path d="M5.75 4.25V3.25H10.25V4.25" />
-      <path d="M5.5 4.25V12.75H10.5V4.25" />
-      <path d="M6.25 6.75V10.75M9.75 6.75V10.75" />
+      <path d="M6.25 3.25h3.5" />
+      <path d="M5.5 3.25V2.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v.5" />
+      <path d="M3.25 4.25h9.5" />
+      <path d="M4.75 4.25l.5 7.25a.75.75 0 0 0 .75.7h4a.75.75 0 0 0 .75-.7l.5-7.25" />
     </svg>
   );
 }

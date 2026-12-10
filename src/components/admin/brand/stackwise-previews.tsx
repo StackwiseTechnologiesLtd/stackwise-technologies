@@ -473,9 +473,7 @@ function CalendarDemo() {
         visual="studio"
         selectedIso={isoDateLocal(cursor)}
         minMonthRowHeight="6rem"
-        renderDayBody={({ today, dayNum }) => (
-          <span className={today ? "font-medium text-accent" : "text-muted"}>{dayNum}</span>
-        )}
+        renderDayBody={() => null}
         className="text-sm"
       />
     </PlaygroundShell>

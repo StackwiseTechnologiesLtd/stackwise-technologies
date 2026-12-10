@@ -5,6 +5,27 @@
   gap: 0.5rem;
 }
 
+.sw-condition-row .sw-dd-root {
+  position: relative;
+}
+
+.sw-condition-row .sw-dd-panel {
+  top: calc(100% + 0.35rem);
+  bottom: auto;
+  z-index: 120;
+}
+
+.sw-condition-chip:not(.sw-condition-chip--grow) .sw-dd-panel {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+}
+
+.sw-condition-chip--grow .sw-dd-panel {
+  left: 0;
+  right: 0;
+}
+
 .sw-condition-join {
   flex-shrink: 0;
   padding: 0 0.125rem;
