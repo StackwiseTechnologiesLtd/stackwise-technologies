@@ -12,6 +12,7 @@ import {
   StackwiseTimePicker,
   SystemStatusCard,
 } from "@/components/stackwise";
+import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
 import { systemStatusDemoServices } from "@/lib/admin/system-status-demo";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
@@ -103,6 +104,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       );
     case "system-status-card":
       return <MiniSystemStatusArt />;
+    case "metric-kpi-cards":
+      return <MiniMetricKpiArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -128,6 +131,25 @@ function MiniCalendarArt() {
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function MiniMetricKpiArt() {
+  return (
+    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 shadow-[var(--admin-panel-inset)]">
+      <p className="text-[8px] font-medium text-muted">Total revenue</p>
+      <p className="text-sm font-semibold tabular-nums text-foreground">$48,290</p>
+      <div className="mt-1.5 flex h-3 gap-px">
+        {Array.from({ length: 16 }, (_, i) => (
+          <span
+            key={i}
+            className="flex-1 rounded-sm"
+            style={{ backgroundColor: i < 5 ? "#ef5f52" : "var(--admin-border)" }}
+          />
+        ))}
+      </div>
+      <p className="mt-1 text-[7px] text-emerald-600">+18.4%</p>
     </div>
   );
 }
@@ -231,6 +253,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <PaginationDemo />;
     case "system-status-card":
       return <SystemStatusDemo />;
+    case "metric-kpi-cards":
+      return <MetricKpiDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
@@ -385,6 +409,14 @@ function SystemStatusDemo() {
   return (
     <div className="w-full max-w-2xl">
       <SystemStatusCard services={systemStatusDemoServices()} />
+    </div>
+  );
+}
+
+function MetricKpiDemo() {
+  return (
+    <div className="w-full">
+      <MetricKpiDemoGrid />
     </div>
   );
 }

@@ -17,6 +17,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `StackwiseCalendar` | Month/week content grid (calendar feature) |
 | `AdminPanelPagination` | Audit-style footer: `1-4 of 6` + « page nums » (`TablePagination` re-exports this) |
 | `SystemStatusCard` | Uptime card with 60-day status bars (operational / degraded / maintenance) |
+| `MetricKpiCard` / `MetricKpiCardGrid` | KPI tile with tick progress bar and delta vs prior period |
 
 ## Import
 

@@ -69,6 +69,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Uptime summary with 60-day capsule timeline, per-service bars, and status legend.",
     hub: "cards",
   },
+  {
+    slug: "metric-kpi-cards",
+    title: "Metric KPI cards",
+    description: "Finance KPI row — value, tick progress bar, delta vs prior period, optional menu.",
+    hub: "kpi-cards",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {
