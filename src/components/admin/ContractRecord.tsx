@@ -6,7 +6,6 @@ import { ContractEngagementOpsPanel } from "@/components/admin/ContractEngagemen
 import { ContractReviewPanel } from "@/components/admin/ContractReviewPanel";
 import { ContractStatusBadge } from "@/components/admin/ContractStatusBadge";
 import { ClientContractDocumentPreview } from "@/components/contracts/ClientContractDocumentPreview";
-import { ContractMarkdownBody } from "@/components/contracts/ContractMarkdownBody";
 import {
   contractDeliveryPhaseLabel,
   contractDocumentKindLabel,
@@ -19,6 +18,7 @@ import { formatMoney } from "@/lib/currency";
 import type { PaymentLink } from "@/lib/payments/types";
 
 type Neighbor = { id: string; reference: string } | null;
+type MainTabId = "overview" | "activity" | "lines" | "payments" | "signers" | "document" | "delivery";
 
 const FAVORITES_KEY = "agreement-favorites";
 
@@ -36,7 +36,7 @@ export function ContractRecord({
   next: Neighbor;
 }) {
   const [side, setSide] = useState<"details" | "terms">("details");
-  const [main, setMain] = useState<"overview" | "document" | "payments" | "delivery">("overview");
+  const [main, setMain] = useState<MainTabId>("overview");
   const [briefOpen, setBriefOpen] = useState(false);
   const [favorite, setFavorite] = useState(false);
 
@@ -76,6 +76,24 @@ export function ContractRecord({
 
   const currency = paymentLinks[0]?.currency ?? "USD";
   const previewPayments = paymentLinks.slice(0, 4);
+  const scopeLines = paymentLinks.flatMap((link) =>
+    link.lineItems.map((item, index) => {
+      const quantity = Number(item.quantity) || 0;
+      const unit = Number(item.unitPriceUsd) || 0;
+      return {
+        key: `${link.id}-${index}`,
+        name: item.name,
+        quantity,
+        unit,
+        amount: quantity * unit,
+        currency: link.currency,
+      };
+    }),
+  );
+  const activity = buildActivity(engagement, paymentLinks);
+  const paidAmount = sumAmount(paid, currency);
+  const openAmount = sumAmount(open, currency);
+  const barTotal = paidAmount + openAmount;
 
   return (
     <div>
@@ -177,30 +195,60 @@ export function ContractRecord({
           </div>
 
           {side === "details" ? (
-            <dl className="mt-1">
-              <Field label="Customer">{engagement.customerName}</Field>
-              <Field label="Company">{engagement.companyName || "—"}</Field>
-              <Field label="Email">{engagement.customerEmail}</Field>
-              <Field label="Status">
+            <dl className="mt-2">
+              <RailRow label="Customer">
+                <Chip>{engagement.customerName}</Chip>
+              </RailRow>
+              <RailRow label="Company">
+                <Chip>{engagement.companyName || "—"}</Chip>
+              </RailRow>
+              <RailRow label="Email">
+                <Chip>{engagement.customerEmail}</Chip>
+              </RailRow>
+              <RailRow label="Status">
                 <ContractStatusBadge status={engagement.status} />
-              </Field>
-              <Field label="Type">{contractDocumentKindLabel(engagement.documentKind)}</Field>
-              <Field label="Phase">{contractDeliveryPhaseLabel(engagement.deliveryPhase)}</Field>
-              <Field label="Sent">{engagement.sentAt ? formatDate(engagement.sentAt) : "Not sent"}</Field>
-              <Field label="Accepted">
-                {engagement.acceptedAt
-                  ? `${formatDate(engagement.acceptedAt)}${engagement.acceptedByName ? ` · ${engagement.acceptedByName}` : ""}`
-                  : "Not accepted"}
-              </Field>
+              </RailRow>
+              <RailRow label="Type">
+                <Chip>{contractDocumentKindLabel(engagement.documentKind)}</Chip>
+              </RailRow>
+              <RailRow label="Phase">
+                <Chip>{contractDeliveryPhaseLabel(engagement.deliveryPhase)}</Chip>
+              </RailRow>
+              <RailRow label="Sent">
+                <Chip>{engagement.sentAt ? formatDate(engagement.sentAt) : "Not sent"}</Chip>
+              </RailRow>
+              <RailRow label="Accepted">
+                <Chip>
+                  {engagement.acceptedAt
+                    ? `${formatDate(engagement.acceptedAt)}${engagement.acceptedByName ? ` · ${engagement.acceptedByName}` : ""}`
+                    : "Not accepted"}
+                </Chip>
+              </RailRow>
             </dl>
           ) : (
-            <div className="mt-3 max-h-[28rem] overflow-y-auto rounded-lg bg-white p-3">
-              {engagement.bodyMarkdown.trim() ? (
-                <ContractMarkdownBody markdown={engagement.bodyMarkdown} />
-              ) : (
-                <p className="text-sm text-slate-500">No terms drafted yet.</p>
-              )}
-            </div>
+            <dl className="mt-2">
+              <RailRow label="Type">
+                <Chip>{contractDocumentKindLabel(engagement.documentKind)}</Chip>
+              </RailRow>
+              <RailRow label="Sent">
+                <Chip>{engagement.sentAt ? formatDate(engagement.sentAt) : "Not sent"}</Chip>
+              </RailRow>
+              <RailRow label="Accepted">
+                <Chip>{engagement.acceptedAt ? formatDate(engagement.acceptedAt) : "Not accepted"}</Chip>
+              </RailRow>
+              <div className="mt-3">
+                <p className="text-xs text-muted">Commercial notes</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">
+                  {engagement.commercialNotes || "No commercial notes on this agreement."}
+                </p>
+              </div>
+              {engagement.servicesBrief ? (
+                <div className="mt-3">
+                  <p className="text-xs text-muted">Brief</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted">{engagement.servicesBrief}</p>
+                </div>
+              ) : null}
+            </dl>
           )}
         </aside>
 
@@ -209,11 +257,20 @@ export function ContractRecord({
             <MainTab current={main} id="overview" onSelect={setMain}>
               Overview
             </MainTab>
-            <MainTab current={main} id="document" onSelect={setMain}>
-              Document
+            <MainTab current={main} id="activity" onSelect={setMain}>
+              Activity
+            </MainTab>
+            <MainTab current={main} id="lines" onSelect={setMain}>
+              Line items
             </MainTab>
             <MainTab current={main} id="payments" onSelect={setMain}>
               Payments {paymentLinks.length}
+            </MainTab>
+            <MainTab current={main} id="signers" onSelect={setMain}>
+              Signers
+            </MainTab>
+            <MainTab current={main} id="document" onSelect={setMain}>
+              Document
             </MainTab>
             <MainTab current={main} id="delivery" onSelect={setMain}>
               Delivery
@@ -247,6 +304,24 @@ export function ContractRecord({
                   value={formatDate(engagement.updatedAt)}
                   caption={`Created ${formatDate(engagement.createdAt)}`}
                 />
+              </div>
+              <div className="mt-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <p>Payments by status</p>
+                  <p className="font-medium">{moneyTotal([...paid, ...open], currency)}</p>
+                </div>
+                <div className="mt-3 flex h-1.5 overflow-hidden rounded-md bg-white/10">
+                  {barTotal > 0 ? (
+                    <div className="h-full bg-emerald-400" style={{ width: `${(paidAmount / barTotal) * 100}%` }} />
+                  ) : null}
+                  {barTotal > 0 ? (
+                    <div className="h-full bg-sky-400" style={{ width: `${(openAmount / barTotal) * 100}%` }} />
+                  ) : null}
+                </div>
+                <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
+                  <span>Paid {moneyTotal(paid, currency)}</span>
+                  <span>Open {moneyTotal(open, currency)}</span>
+                </p>
               </div>
               <div className="mt-3 grid gap-3 lg:grid-cols-2">
                 <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
@@ -282,32 +357,112 @@ export function ContractRecord({
                 </div>
                 <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-sm font-medium">Milestones</h3>
-                    <button type="button" className="text-xs text-muted hover:text-foreground" onClick={() => setMain("delivery")}>
-                      Delivery
+                    <h3 className="text-sm font-medium">Line items</h3>
+                    <button type="button" className="text-xs text-muted hover:text-foreground" onClick={() => setMain("lines")}>
+                      View all
                     </button>
                   </div>
-                  {engagement.milestones.length === 0 ? (
-                    <p className="mt-4 text-sm text-muted">No milestones yet.</p>
+                  {scopeLines.length === 0 ? (
+                    <p className="mt-4 text-sm text-muted">No line items on the payment links.</p>
                   ) : (
                     <ul className="mt-3 space-y-3">
-                      {engagement.milestones.map((milestone) => (
-                        <li key={milestone.id} className="flex items-start justify-between gap-3">
+                      {scopeLines.slice(0, 4).map((line) => (
+                        <li key={line.key} className="flex items-start justify-between gap-3 text-sm">
                           <span>
-                            <span className="block text-sm">{milestone.title}</span>
-                            {milestone.note ? <span className="mt-0.5 block text-xs text-muted">{milestone.note}</span> : null}
+                            <span className="block">{line.name}</span>
+                            <span className="mt-0.5 block text-xs text-muted">
+                              {line.quantity} × {formatMoney(line.unit, line.currency)}
+                            </span>
                           </span>
-                          <span className="shrink-0 text-xs text-muted">{milestoneLabel(milestone.status)}</span>
+                          <span>{formatMoney(line.amount, line.currency)}</span>
                         </li>
                       ))}
                     </ul>
                   )}
-                  {engagement.progressDetail ? (
-                    <p className="mt-4 border-t border-[var(--admin-border)] pt-3 text-xs leading-relaxed text-muted">
-                      {engagement.progressDetail}
-                    </p>
-                  ) : null}
                 </div>
+              </div>
+            </div>
+          ) : null}
+
+          {main === "activity" ? <ActivityList events={activity} /> : null}
+
+          {main === "lines" ? (
+            <div className="mt-4">
+              <p className="text-sm text-muted">
+                {scopeLines.length === 1 ? "1 line item" : `${scopeLines.length} line items`}
+              </p>
+              {scopeLines.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">Line items appear when a payment link is added.</p>
+              ) : (
+                <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--admin-border)]">
+                  <table className="w-full min-w-[32rem] text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr className="border-b border-[var(--admin-border)]">
+                        <th className="px-3 py-2 font-medium">Description</th>
+                        <th className="px-3 py-2 text-right font-medium">Qty</th>
+                        <th className="px-3 py-2 text-right font-medium">Unit price</th>
+                        <th className="px-3 py-2 text-right font-medium">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scopeLines.map((line) => (
+                        <tr key={line.key} className="border-b border-[var(--admin-border)] last:border-0">
+                          <td className="px-3 py-3">{line.name}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{line.quantity}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{formatMoney(line.unit, line.currency)}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{formatMoney(line.amount, line.currency)}</td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <td className="px-3 py-3 font-medium" colSpan={3}>
+                          Total
+                        </td>
+                        <td className="px-3 py-3 text-right font-medium tabular-nums">
+                          {formatMoney(
+                            scopeLines.reduce((sum, line) => sum + line.amount, 0),
+                            currency,
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {main === "signers" ? (
+            <div className="mt-4">
+              <h2 className="text-sm font-medium">Signers</h2>
+              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted">For {engagement.companyName || engagement.customerName}</p>
+                    {engagement.acceptedAt ? (
+                      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        Signed {formatDate(engagement.acceptedAt)}
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-muted">Not signed</span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm font-medium">{engagement.acceptedByName || engagement.customerName}</p>
+                  <p className="mt-1 text-xs text-muted">{engagement.customerEmail}</p>
+                </article>
+                <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted">For Stackwise</p>
+                    {engagement.sentAt ? (
+                      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        Sent {formatDate(engagement.sentAt)}
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-muted">Not sent</span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm font-medium">Stackwise Technologies</p>
+                  <p className="mt-1 text-xs text-muted">Sends the agreement. The client signs on the portal.</p>
+                </article>
               </div>
             </div>
           ) : null}
@@ -329,25 +484,42 @@ export function ContractRecord({
 
           {main === "payments" ? (
             <div className="mt-4">
+              <p className="text-sm text-muted">
+                {paymentLinks.length === 1 ? "1 payment" : `${paymentLinks.length} payments`}
+              </p>
               {paymentLinks.length === 0 ? (
-                <p className="text-sm text-muted">No payment links on this agreement.</p>
+                <p className="mt-3 text-sm text-muted">No payment links on this agreement.</p>
               ) : (
-                <ul className="divide-y divide-[var(--admin-border)] rounded-lg border border-[var(--admin-border)]">
-                  {paymentLinks.map((link) => (
-                    <li key={link.id}>
-                      <Link
-                        href={`/admin/payment-links/${link.id}`}
-                        className="flex items-center justify-between gap-3 px-3 py-3 text-sm hover:bg-[var(--admin-surface-hover)]"
-                      >
-                        <span>
-                          <span className="font-medium">{link.invoiceNumber}</span>
-                          <span className="mt-0.5 block text-xs text-muted">{link.status}</span>
-                        </span>
-                        <span>{formatMoney(link.amountLocal, link.currency)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--admin-border)]">
+                  <table className="w-full min-w-[36rem] text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr className="border-b border-[var(--admin-border)]">
+                        <th className="px-3 py-2 font-medium">Invoice</th>
+                        <th className="px-3 py-2 font-medium">Issued</th>
+                        <th className="px-3 py-2 font-medium">Paid</th>
+                        <th className="px-3 py-2 text-right font-medium">Amount</th>
+                        <th className="px-3 py-2 text-right font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentLinks.map((link) => (
+                        <tr key={link.id} className="border-b border-[var(--admin-border)] last:border-0">
+                          <td className="px-3 py-3">
+                            <Link href={`/admin/payment-links/${link.id}`} className="text-accent hover:underline">
+                              {link.invoiceNumber}
+                            </Link>
+                          </td>
+                          <td className="px-3 py-3 text-muted">{formatDate(link.sentAt ?? link.createdAt)}</td>
+                          <td className="px-3 py-3 text-muted">{link.paidAt ? formatDate(link.paidAt) : "—"}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{formatMoney(link.amountLocal, link.currency)}</td>
+                          <td className="px-3 py-3 text-right">
+                            <PaymentPill status={link.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           ) : null}
@@ -381,10 +553,57 @@ function moneyTotal(links: PaymentLink[], currency: string): string {
   return moneyLine(links);
 }
 
-function milestoneLabel(status: string): string {
-  if (status === "in_progress") return "In progress";
-  if (status === "done") return "Done";
-  return "Pending";
+function sumAmount(links: PaymentLink[], currency: string): number {
+  return links.filter((link) => link.currency === currency).reduce((sum, link) => sum + link.amountLocal, 0);
+}
+
+function buildActivity(engagement: ContractEngagement, links: PaymentLink[]): { at: number; text: string }[] {
+  const events: { at: number; text: string }[] = [
+    { at: engagement.createdAt, text: "Agreement drafted" },
+  ];
+  if (engagement.sentAt) events.push({ at: engagement.sentAt, text: `Sent to ${engagement.customerName}` });
+  if (engagement.acceptedAt) {
+    events.push({
+      at: engagement.acceptedAt,
+      text: `${engagement.acceptedByName || engagement.customerName} accepted`,
+    });
+  }
+  if (engagement.clientFeedbackAt) events.push({ at: engagement.clientFeedbackAt, text: "Client sent feedback" });
+  for (const link of links) {
+    const issued = link.sentAt ?? link.createdAt;
+    events.push({ at: issued, text: `Invoice ${link.invoiceNumber} issued` });
+    if (link.paidAt) events.push({ at: link.paidAt, text: `${engagement.companyName || engagement.customerName} paid ${link.invoiceNumber}` });
+  }
+  return events.sort((a, b) => b.at - a.at);
+}
+
+function ActivityList({ events }: { events: { at: number; text: string }[] }) {
+  const groups = new Map<string, { at: number; text: string }[]>();
+  for (const event of events) {
+    const label = new Date(event.at).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+    const bucket = groups.get(label) ?? [];
+    bucket.push(event);
+    groups.set(label, bucket);
+  }
+  if (events.length === 0) return <p className="mt-4 text-sm text-muted">No activity yet.</p>;
+  return (
+    <div className="mt-4 space-y-6">
+      <h2 className="text-sm font-medium">Activity</h2>
+      {[...groups.entries()].map(([label, items]) => (
+        <section key={label}>
+          <h3 className="text-sm text-muted">{label}</h3>
+          <ul className="mt-2 space-y-2">
+            {items.map((item) => (
+              <li key={`${item.at}-${item.text}`} className="flex items-start justify-between gap-3 text-sm">
+                <span>{item.text}</span>
+                <span className="shrink-0 text-xs text-muted">{formatDate(item.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function PaymentPill({ status }: { status: PaymentLink["status"] }) {
@@ -400,13 +619,17 @@ function PaymentPill({ status }: { status: PaymentLink["status"] }) {
   return <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${tone}`}>{label}</span>;
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function RailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] py-2 text-sm last:border-0">
+    <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
       <dt className="text-muted">{label}</dt>
       <dd className="min-w-0 text-right">{children}</dd>
     </div>
   );
+}
+
+function Chip({ children }: { children: ReactNode }) {
+  return <span className="inline-flex max-w-[12rem] truncate rounded-md bg-white/10 px-2 py-0.5 text-xs">{children}</span>;
 }
 
 function SideTab({
@@ -440,9 +663,9 @@ function MainTab({
   onSelect,
   children,
 }: {
-  current: "overview" | "document" | "payments" | "delivery";
-  id: "overview" | "document" | "payments" | "delivery";
-  onSelect: (id: "overview" | "document" | "payments" | "delivery") => void;
+  current: MainTabId;
+  id: MainTabId;
+  onSelect: (id: MainTabId) => void;
   children: ReactNode;
 }) {
   const selected = current === id;

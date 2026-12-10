@@ -83,7 +83,8 @@ const agreements = [
         status: "PAID",
         sentAt: "2026-11-02T09:00:00.000Z",
         paidAt: "2026-11-03T11:20:00.000Z",
-        name: "Kickoff deposit",
+        name: "Kickoff and sitemap",
+        lines: [{ name: "Kickoff and sitemap", quantity: 1, unitPriceUsd: 4800 }],
       },
       {
         id: "22222222-2222-4222-8222-222222222202",
@@ -94,6 +95,11 @@ const agreements = [
         sentAt: "2026-12-01T09:00:00.000Z",
         paidAt: null,
         name: "Launch balance",
+        lines: [
+          { name: "Visual design", quantity: 1, unitPriceUsd: 2400 },
+          { name: "Site build", quantity: 1, unitPriceUsd: 3600 },
+          { name: "Launch", quantity: 1, unitPriceUsd: 1200 },
+        ],
       },
     ],
   },
@@ -234,14 +240,14 @@ for (const agreement of agreements) {
   `;
 
   for (const payment of agreement.payments) {
-    const lineItems = JSON.stringify([
-      {
+    const lineItems = JSON.stringify(
+      (payment.lines ?? [{ name: payment.name, quantity: 1, unitPriceUsd: payment.amount }]).map((line) => ({
         serviceId: "demo",
-        name: payment.name,
-        quantity: 1,
-        unitPriceUsd: payment.amount,
-      },
-    ]);
+        name: line.name,
+        quantity: line.quantity,
+        unitPriceUsd: line.unitPriceUsd,
+      })),
+    );
     await sql`
       INSERT INTO payment_links (
         id, slug, customer_name, customer_email, currency,
@@ -275,6 +281,7 @@ for (const agreement of agreements) {
         status = EXCLUDED.status,
         amount_usd = EXCLUDED.amount_usd,
         amount_local = EXCLUDED.amount_local,
+        line_items = EXCLUDED.line_items,
         paid_at = EXCLUDED.paid_at,
         contract_engagement_id = EXCLUDED.contract_engagement_id,
         updated_at = EXCLUDED.updated_at
