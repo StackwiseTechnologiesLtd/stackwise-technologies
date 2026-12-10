@@ -14,29 +14,151 @@ import {
 import { isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
 import { useMemo, useState, type ReactNode } from "react";
 
-function StackwisePreviewShell({
-  children,
-  gallery,
-  className = "",
-}: {
-  children: ReactNode;
-  gallery?: boolean;
-  className?: string;
-}) {
+function PlaygroundShell({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={
-        gallery
-          ? `flex size-full items-center justify-center overflow-auto bg-[var(--admin-surface)] p-2 text-foreground ${className}`
-          : `overflow-auto rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-foreground ${className}`
-      }
+      className={`overflow-visible rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-4 text-foreground sm:p-6 ${className}`}
     >
       {children}
     </div>
   );
 }
 
-const WIDE_SLUGS = new Set(["calendar", "admin-data-table"]);
+function ThumbnailShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-surface)] p-2 opacity-90">
+      <div className="pointer-events-none w-full scale-[0.92] transform-gpu">{children}</div>
+    </div>
+  );
+}
+
+export function StackwiseComponentPlayground({ slug }: { slug: string }) {
+  switch (slug) {
+    case "date-picker":
+      return <DatePickerDemo />;
+    case "time-picker":
+      return <TimePickerDemo />;
+    case "color-picker":
+      return <ColorPickerDemo />;
+    case "file-picker":
+      return <FilePickerDemo />;
+    case "select":
+      return <SelectDemo />;
+    case "multi-select":
+      return <MultiSelectDemo />;
+    case "calendar":
+      return <CalendarDemo full />;
+    case "admin-data-table":
+      return <DataTableDemo />;
+    case "admin-panel-pagination":
+      return <PaginationDemo />;
+    default:
+      return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
+  }
+}
+
+export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
+  return (
+    <ThumbnailShell>
+      <StackwiseComponentPlayground slug={slug} />
+    </ThumbnailShell>
+  );
+}
+
+function DatePickerDemo() {
+  const [value, setValue] = useState("2026-12-11");
+  return (
+    <PlaygroundShell className="max-w-sm">
+      <StackwiseDatePicker value={value} onChange={setValue} />
+    </PlaygroundShell>
+  );
+}
+
+function TimePickerDemo() {
+  const [value, setValue] = useState("14:30");
+  return (
+    <PlaygroundShell className="max-w-sm">
+      <StackwiseTimePicker value={value} onChange={setValue} />
+    </PlaygroundShell>
+  );
+}
+
+function ColorPickerDemo() {
+  const [value, setValue] = useState("#6366f1");
+  return (
+    <PlaygroundShell className="max-w-sm">
+      <StackwiseColorPicker value={value} onChange={setValue} />
+    </PlaygroundShell>
+  );
+}
+
+function FilePickerDemo() {
+  return (
+    <PlaygroundShell className="max-w-lg">
+      <StackwiseFilePicker
+        assets={[]}
+        assetUrl={() => "#"}
+        onUploadFiles={() => {}}
+        onAddLink={() => {}}
+        onRemove={() => {}}
+      />
+    </PlaygroundShell>
+  );
+}
+
+function SelectDemo() {
+  const [value, setValue] = useState<"eu" | "us" | "apac">("eu");
+  return (
+    <PlaygroundShell className="max-w-sm">
+      <StackwiseSelect
+        aria-label="Region"
+        value={value}
+        onChange={setValue}
+        options={[
+          { value: "eu", label: "Europe" },
+          { value: "us", label: "Americas" },
+          { value: "apac", label: "Asia Pacific" },
+        ]}
+      />
+    </PlaygroundShell>
+  );
+}
+
+function MultiSelectDemo() {
+  const [values, setValues] = useState<string[]>(["crm"]);
+  return (
+    <PlaygroundShell className="max-w-sm">
+      <StackwiseMultiSelect
+        aria-label="Tags"
+        values={values}
+        onChange={setValues}
+        options={[
+          { value: "crm", label: "CRM" },
+          { value: "pay", label: "Payments" },
+          { value: "social", label: "Social" },
+        ]}
+      />
+    </PlaygroundShell>
+  );
+}
+
+function CalendarDemo({ full }: { full?: boolean }) {
+  const [cursor] = useState(() => startOfDay(new Date()));
+  return (
+    <PlaygroundShell className={full ? "w-full" : ""}>
+      <StackwiseCalendar
+        cursor={cursor}
+        visual="studio"
+        selectedIso={isoDateLocal(cursor)}
+        minMonthRowHeight={full ? "6rem" : "3.5rem"}
+        renderDayBody={({ today, dayNum }) => (
+          <span className={today ? "font-medium text-accent" : "text-muted"}>{dayNum}</span>
+        )}
+        className={full ? "text-sm" : "max-h-[9rem] overflow-hidden text-xs"}
+      />
+    </PlaygroundShell>
+  );
+}
 
 function DataTableDemo() {
   type Row = { id: string; name: string; status: string };
@@ -46,6 +168,8 @@ function DataTableDemo() {
       { id: "2", name: "Northwind", status: "Review" },
       { id: "3", name: "Globex", status: "Active" },
       { id: "4", name: "Initech", status: "Paused" },
+      { id: "5", name: "Umbrella", status: "Active" },
+      { id: "6", name: "Wayne", status: "Review" },
     ],
     [],
   );
@@ -57,144 +181,31 @@ function DataTableDemo() {
     [],
   );
   return (
-    <AdminDataTable
-      rows={rows}
-      columns={columns}
-      rowKey={(r) => r.id}
-      searchText={(r) => `${r.name} ${r.status}`}
-      defaultOrderBy="name"
-      pageSize={4}
-      dense
-      minWidth="min(100%, 20rem)"
-    />
-  );
-}
-
-function CalendarDemo() {
-  const [cursor] = useState(() => startOfDay(new Date()));
-  return (
-    <StackwiseCalendar
-      cursor={cursor}
-      visual="studio"
-      selectedIso={isoDateLocal(cursor)}
-      minMonthRowHeight="4.5rem"
-      renderDayBody={({ today, dayNum }) => (
-        <span className={today ? "font-medium text-accent" : "text-muted"}>{dayNum}</span>
-      )}
-      className="max-h-[12rem] overflow-hidden text-xs"
-    />
-  );
-}
-
-function SelectDemo() {
-  const [value, setValue] = useState<"eu" | "us" | "apac">("eu");
-  return (
-    <StackwiseSelect
-      aria-label="Region"
-      value={value}
-      onChange={setValue}
-      options={[
-        { value: "eu", label: "Europe" },
-        { value: "us", label: "Americas" },
-        { value: "apac", label: "Asia Pacific" },
-      ]}
-    />
-  );
-}
-
-function MultiSelectDemo() {
-  const [value, setValue] = useState<string[]>(["crm"]);
-  return (
-    <StackwiseMultiSelect
-      aria-label="Tags"
-      values={value}
-      onChange={setValue}
-      options={[
-        { value: "crm", label: "CRM" },
-        { value: "pay", label: "Payments" },
-        { value: "social", label: "Social" },
-      ]}
-    />
+    <PlaygroundShell className="w-full min-w-0 p-2 sm:p-3">
+      <AdminDataTable
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => r.id}
+        searchText={(r) => `${r.name} ${r.status}`}
+        defaultOrderBy="name"
+        pageSize={5}
+        minWidth="min(100%, 100%)"
+      />
+    </PlaygroundShell>
   );
 }
 
 function PaginationDemo() {
   const [page, setPage] = useState(2);
   return (
-    <AdminPanelPagination
-      currentPage={page}
-      totalPages={6}
-      totalItems={48}
-      pageSize={8}
-      onPageChange={setPage}
-    />
-  );
-}
-
-const PREVIEW_NODES: Record<string, ReactNode> = {
-  "date-picker": (
-    <StackwisePreviewShell className="max-w-xs">
-      <StackwiseDatePicker value="2026-12-11" onChange={() => {}} />
-    </StackwisePreviewShell>
-  ),
-  "time-picker": (
-    <StackwisePreviewShell className="max-w-xs">
-      <StackwiseTimePicker value="14:30" onChange={() => {}} />
-    </StackwisePreviewShell>
-  ),
-  "color-picker": (
-    <StackwisePreviewShell className="max-w-xs">
-      <StackwiseColorPicker value="#6366f1" onChange={() => {}} />
-    </StackwisePreviewShell>
-  ),
-  "file-picker": (
-    <StackwisePreviewShell className="max-w-sm">
-      <StackwiseFilePicker
-        assets={[]}
-        assetUrl={() => "#"}
-        onUploadFiles={() => {}}
-        onAddLink={() => {}}
-        onRemove={() => {}}
+    <PlaygroundShell>
+      <AdminPanelPagination
+        currentPage={page}
+        totalPages={6}
+        totalItems={48}
+        pageSize={8}
+        onPageChange={setPage}
       />
-    </StackwisePreviewShell>
-  ),
-  select: (
-    <StackwisePreviewShell className="max-w-xs">
-      <SelectDemo />
-    </StackwisePreviewShell>
-  ),
-  "multi-select": (
-    <StackwisePreviewShell className="max-w-xs">
-      <MultiSelectDemo />
-    </StackwisePreviewShell>
-  ),
-  calendar: (
-    <StackwisePreviewShell className="w-full min-w-0">
-      <CalendarDemo />
-    </StackwisePreviewShell>
-  ),
-  "admin-data-table": (
-    <StackwisePreviewShell className="w-full min-w-0">
-      <DataTableDemo />
-    </StackwisePreviewShell>
-  ),
-  "admin-panel-pagination": (
-    <StackwisePreviewShell>
-      <PaginationDemo />
-    </StackwisePreviewShell>
-  ),
-};
-
-export function StackwiseComponentPreview({ slug, gallery = false }: { slug: string; gallery?: boolean }) {
-  const node = PREVIEW_NODES[slug];
-  if (!node) {
-    return (
-      <StackwisePreviewShell gallery={gallery} className={WIDE_SLUGS.has(slug) ? "w-full min-w-0" : ""}>
-        <p className="text-xs text-muted">Preview not wired for {slug}.</p>
-      </StackwisePreviewShell>
-    );
-  }
-  if (!gallery) return node;
-
-  return <div className="size-full [&>div]:size-full [&>div]:min-h-0 [&>div]:rounded-none">{node}</div>;
+    </PlaygroundShell>
+  );
 }

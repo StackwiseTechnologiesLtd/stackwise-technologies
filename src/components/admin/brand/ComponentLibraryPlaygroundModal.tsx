@@ -1,0 +1,65 @@
+"use client";
+
+import { ADMIN_BTN_GHOST } from "@/lib/ui/admin";
+import { useEffect, type ReactNode } from "react";
+
+export function ComponentLibraryPlaygroundModal({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose, open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-6" role="presentation">
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+        aria-label="Close playground"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="component-playground-title"
+        className="relative flex max-h-[min(92dvh,56rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:rounded-2xl"
+        style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
+      >
+        <header className="flex shrink-0 items-start gap-3 border-b border-[var(--admin-border)] px-4 py-3 sm:px-5 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <h2 id="component-playground-title" className="text-base font-semibold text-foreground">
+              {title}
+            </h2>
+            {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+          </div>
+          <button type="button" className={`${ADMIN_BTN_GHOST} shrink-0`} onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">{children}</div>
+      </div>
+    </div>
+  );
+}

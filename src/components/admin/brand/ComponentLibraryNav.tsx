@@ -2,9 +2,7 @@
 
 import {
   COMPONENT_LIBRARY_HUBS,
-  COMPONENT_LIBRARY_REFERENCE_TOTAL,
   COMPONENT_LIBRARY_SECONDARY,
-  INGOT_DESIGN_SYSTEMS,
   type ComponentLibraryHub,
   hubLabel,
 } from "@/lib/admin/component-library-nav";
@@ -13,34 +11,27 @@ function NavRow({
   active,
   label,
   localCount,
-  referenceCount,
   badge,
   onClick,
 }: {
   active: boolean;
   label: string;
   localCount: number;
-  referenceCount: number;
   badge?: "new";
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      data-active={active}
-      className="sw-gal-nav-btn"
-      onClick={onClick}
-    >
-      <span className="min-w-0 flex-1 truncate">
+    <button type="button" data-active={active} className="sw-gal-nav-btn" onClick={onClick}>
+      <span className="min-w-0 flex-1 truncate text-left">
         {label}
         {badge === "new" ? (
           <span className="ml-1.5 text-[10px] font-medium text-accent">new</span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-baseline gap-1 tabular-nums text-xs">
-        <span className={localCount > 0 ? "text-foreground" : "text-muted/50"}>{localCount}</span>
-        <span className="text-[10px] text-muted/40">/</span>
-        <span className="text-muted/70">{referenceCount.toLocaleString()}</span>
+      <span
+        className={`shrink-0 tabular-nums text-xs ${localCount > 0 ? "text-foreground" : "text-muted/50"}`}
+      >
+        {localCount}
       </span>
     </button>
   );
@@ -61,10 +52,7 @@ export function ComponentLibraryNav({
     <>
       <p className="text-xs text-muted">
         <span className="font-medium text-foreground">Components</span>{" "}
-        <span className="tabular-nums">
-          <span className="text-foreground">{localTotal}</span>
-          <span className="text-muted/60"> / {COMPONENT_LIBRARY_REFERENCE_TOTAL.toLocaleString()}</span>
-        </span>
+        <span className="tabular-nums text-foreground">{localTotal}</span>
       </p>
       <nav className="mt-3 space-y-0.5" aria-label="Component hubs">
         <p className="mb-1 px-2.5 text-[10px] font-medium uppercase tracking-wide text-muted">Components</p>
@@ -74,7 +62,6 @@ export function ComponentLibraryNav({
             active={hub === item.id}
             label={item.label}
             localCount={localCountForHub(item.id)}
-            referenceCount={item.referenceCount}
             onClick={() => onHubChange(item.id)}
           />
         ))}
@@ -86,7 +73,6 @@ export function ComponentLibraryNav({
             active={hub === item.id}
             label={item.label}
             localCount={localCountForHub(item.id)}
-            referenceCount={item.referenceCount}
             badge={item.badge}
             onClick={() => onHubChange(item.id)}
           />
@@ -96,49 +82,21 @@ export function ComponentLibraryNav({
   );
 }
 
-export function ComponentLibraryHubEmpty({
-  hub,
-  isStackwise,
-}: {
-  hub: ComponentLibraryHub;
-  isStackwise: boolean;
-}) {
+export function ComponentLibraryHubEmpty({ hub }: { hub: ComponentLibraryHub }) {
   if (hub === "design-systems") {
     return (
-      <div className="space-y-4">
-        <p className="text-sm text-muted">
-          Eleven dashboard design systems on{" "}
-          <a href="https://ingotui.com/systems" className="text-accent underline" target="_blank" rel="noopener noreferrer">
-            ingotui.com
-          </a>
-          . Stackwise tab lists our admin UI; use Ingot for visual reference when adding new blocks.
-        </p>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {INGOT_DESIGN_SYSTEMS.map((sys) => (
-            <li key={sys.slug}>
-              <a
-                href={`https://ingotui.com/systems/${sys.slug}`}
-                className="block rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2.5 text-sm text-foreground hover:bg-[var(--admin-surface-hover)]"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {sys.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="text-sm text-muted">
+        Stackwise admin uses <code className="text-foreground/85">--admin-*</code> tokens and{" "}
+        <code className="text-foreground/85">AdminShell</code> — see the brand guidelines and admin UI style guide.
+      </p>
     );
   }
 
   if (hub === "templates") {
     return (
       <p className="text-sm text-muted">
-        Free page templates live on{" "}
-        <a href="https://ingotui.com/templates" className="text-accent underline" target="_blank" rel="noopener noreferrer">
-          ingotui.com/templates
-        </a>
-        . We have not vendored templates yet; assemble pages from Stackwise components in-repo.
+        Page templates are assembled from Stackwise components in-repo. Add entries to the catalog as you ship reusable
+        layouts.
       </p>
     );
   }
@@ -146,11 +104,9 @@ export function ComponentLibraryHubEmpty({
   const label = hubLabel(hub);
   return (
     <p className="text-sm text-muted">
-      No <strong className="font-medium text-foreground">{label}</strong> in{" "}
-      {isStackwise ? "Stackwise" : "Loopo"} yet. Counts in the sidebar are{" "}
-      <span className="text-foreground/80">local / ingotui.com reference</span>. Add components under{" "}
-      <code className="text-foreground/85">src/components/stackwise/</code> (and register in{" "}
-      <code className="text-foreground/85">stackwise-component-catalog.ts</code>).
+      No <strong className="font-medium text-foreground">{label}</strong> in the catalog yet. Add under{" "}
+      <code className="text-foreground/85">src/components/stackwise/</code> and register in{" "}
+      <code className="text-foreground/85">stackwise-component-catalog.ts</code>.
     </p>
   );
 }

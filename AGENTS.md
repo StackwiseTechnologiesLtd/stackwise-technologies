@@ -8,7 +8,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Use shared pickers from `@/components/stackwise` (date, time, color, file attachments, single/multi dropdowns). See `docs/engineering/STACKWISE_UI.md`. **Admin chrome and panels:** `docs/engineering/ADMIN_UI_STYLE_GUIDE.md` — one `AdminShell`, `ADMIN_PANEL*` / `--admin-*` tokens; no separate feature shells.
 
-**Component gallery:** `/admin/brand/components` — Stackwise tab lists `@/components/stackwise` and admin table primitives; Ingot tab is vendored reference only. Do not import `@/components/ingot` from product code.
+**Component gallery:** `/admin/brand/components` — catalog of `@/components/stackwise` and admin table primitives; cards open an interactive playground modal. Do not import `@/components/ingot` from product code.
 
 ## Stackwise integrations (agents)
 
