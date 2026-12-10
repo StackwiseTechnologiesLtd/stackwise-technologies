@@ -117,13 +117,12 @@ export function ContractReviewPanel({
         <p className="text-sm text-amber-400">AI note: {initial.generationError}</p>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
-        <section className="space-y-4">
+      <div className="flex min-w-0 flex-col gap-6">
+        <section className="min-w-0 space-y-4">
           <div>
             <h2 className="text-sm font-semibold">Draft</h2>
             <p className="mt-1 text-xs text-muted">
-              Edit in preview mode or switch to source. Client sees the formatted document on
-              the right.
+              Edit in preview mode or switch to source. The formatted document is below.
             </p>
           </div>
 
@@ -171,12 +170,12 @@ export function ContractReviewPanel({
           )}
         </section>
 
-        <section className="min-w-0 space-y-3 xl:sticky xl:top-4">
+        <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2 print:hidden">
             <div>
               <h2 className="text-sm font-semibold">Client view</h2>
               <p className="mt-1 text-xs text-muted">
-                Fixed A4 (210×297mm) · 12pt · scroll sideways if needed.
+                A4 (210×297mm) · 12pt · scales to this column. Print stays full size.
               </p>
             </div>
             <PrintButton admin />

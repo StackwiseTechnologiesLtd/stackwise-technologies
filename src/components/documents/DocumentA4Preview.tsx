@@ -6,7 +6,9 @@ import type { ReactNode } from "react";
 export function DocumentA4Preview({ children }: { children: ReactNode }) {
   return (
     <div className="document-a4-preview">
-      <div className="document-a4-sheet">{children}</div>
+      <div className="document-a4-scale">
+        <div className="document-a4-sheet">{children}</div>
+      </div>
     </div>
   );
 }

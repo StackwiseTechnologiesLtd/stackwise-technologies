@@ -93,23 +93,35 @@
   margin-right: auto;
 }
 
-/* Fixed A4 sheet — never shrinks with viewport. */
+/* Fixed A4 sheet. On screen it scales down to the column; print stays full size. */
 .document-a4-preview {
-  overflow-x: auto;
-  overflow-y: visible;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 210mm;
+  min-width: 0;
+  margin-inline: auto;
   padding: 0.5rem 0 1rem;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
+}
+
+.document-a4-scale {
+  position: relative;
+  width: 100%;
+  height: calc(297mm * min(1, 100cqi / 210mm));
 }
 
 .document-a4-sheet {
   box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 210mm;
   min-width: 210mm;
   max-width: 210mm;
   min-height: 297mm;
-  margin-left: auto;
-  margin-right: auto;
-  flex-shrink: 0;
+  margin: 0;
+  transform: scale(min(1, 100cqi / 210mm));
+  transform-origin: top left;
 }
 
 .document-a4-sheet .brand-doc--a4-fixed {
@@ -172,9 +184,18 @@
   .document-a4-preview {
     overflow: visible !important;
     padding: 0 !important;
+    max-width: none !important;
+    container-type: normal !important;
+  }
+
+  .document-a4-scale {
+    height: auto !important;
+    overflow: visible !important;
   }
 
   .document-a4-sheet {
+    position: static !important;
+    transform: none !important;
     width: auto !important;
     min-width: 0 !important;
     max-width: none !important;
