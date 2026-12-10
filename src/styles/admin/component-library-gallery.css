@@ -1,0 +1,204 @@
+/* Ingot-style component gallery (light stage inside admin). */
+.sw-gallery {
+  --sw-gal-page: #f3f3f3;
+  --sw-gal-tile: #ffffff;
+  --sw-gal-hair: rgb(0 0 0 / 0.06);
+  --sw-gal-ink: #202020;
+  --sw-gal-mute: #747474;
+  --sw-gal-chip: #ebebeb;
+  background: var(--sw-gal-page);
+  color: var(--sw-gal-ink);
+  border-radius: 12px;
+  border: 1px solid var(--sw-gal-hair);
+}
+
+.sw-gallery .sw-gal-title {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--sw-gal-ink);
+}
+
+.sw-gallery .sw-gal-sub {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sw-gal-mute);
+  max-width: 36rem;
+}
+
+.sw-gallery .sw-gal-search {
+  display: flex;
+  height: 2.75rem;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--sw-gal-hair);
+  background: var(--sw-gal-tile);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--sw-gal-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+
+.sw-gallery .sw-gal-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: inherit;
+}
+
+.sw-gallery .sw-gal-search input::placeholder {
+  color: var(--sw-gal-mute);
+}
+
+.sw-gallery .sw-gal-tabs {
+  display: flex;
+  gap: 0.125rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.sw-gallery .sw-gal-tab {
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--sw-gal-mute);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.sw-gallery .sw-gal-tab:hover {
+  color: var(--sw-gal-ink);
+  background: rgb(0 0 0 / 0.04);
+}
+
+.sw-gallery .sw-gal-tab[data-active="true"] {
+  color: var(--sw-gal-ink);
+  font-weight: 500;
+  background: var(--sw-gal-tile);
+  box-shadow:
+    0 0 0 1px var(--sw-gal-hair),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.sw-gal-card {
+  position: relative;
+}
+
+.sw-gal-card-tile {
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--sw-gal-tile);
+  box-shadow: inset 0 0 0 1px var(--sw-gal-hair);
+}
+
+.sw-gal-card-stage {
+  display: flex;
+  height: 14rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sw-gal-card-stage-inner {
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+}
+
+.sw-gal-card-toolbar {
+  pointer-events: none;
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+  z-index: 10;
+  display: flex;
+  translate: 0 2px;
+  align-items: center;
+  gap: 1px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.82);
+  padding: 2px;
+  opacity: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.05);
+  backdrop-filter: blur(12px);
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.2s ease-out;
+}
+
+.sw-gal-card:focus-within .sw-gal-card-toolbar,
+.sw-gal-card:hover .sw-gal-card-toolbar {
+  pointer-events: auto;
+  translate: 0 0;
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .sw-gal-card-toolbar {
+    pointer-events: auto;
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+.sw-gal-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.125rem 0;
+  font-size: 0.8125rem;
+}
+
+.sw-gal-card-meta-title {
+  font-weight: 500;
+  color: var(--sw-gal-ink);
+}
+
+.sw-gal-card-meta-system {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--sw-gal-mute);
+}
+
+.sw-gal-card-meta-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--sw-gal-mute);
+}
+
+.sw-gal-sidebar {
+  font-size: 0.8125rem;
+}
+
+.sw-gal-sidebar .sw-gal-nav-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 6px;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  color: var(--admin-muted, #a1a1aa);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.sw-gal-sidebar .sw-gal-nav-btn:hover {
+  color: var(--foreground);
+  background: var(--admin-surface-hover);
+}
+
+.sw-gal-sidebar .sw-gal-nav-btn[data-active="true"] {
+  color: var(--foreground);
+  background: var(--admin-nav-active);
+}

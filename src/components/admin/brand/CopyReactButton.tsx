@@ -7,10 +7,14 @@ import { useCallback, useState } from "react";
 export function CopyReactButton({
   code,
   compact = false,
+  variant = "admin",
+  label,
   className = "",
 }: {
   code: string;
   compact?: boolean;
+  variant?: "admin" | "gallery";
+  label?: string;
   className?: string;
 }) {
   const toast = useToast();
@@ -26,6 +30,22 @@ export function CopyReactButton({
       toast.error("Could not copy to clipboard");
     }
   }, [code, toast]);
+
+  if (variant === "gallery") {
+    const aria = label ?? (copied ? "Copied" : "Copy React code");
+    return (
+      <button
+        type="button"
+        data-no-click-sound="true"
+        aria-label={aria}
+        className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] text-[#202020]/70 transition-[background-color,color,transform] duration-150 hover:bg-black/[0.05] hover:text-[#202020] active:scale-[0.94] motion-reduce:transition-none ${className}`}
+        onClick={() => void onCopy()}
+      >
+        <ReactMark className="size-3.5" />
+        <span className="font-medium">{copied ? "Copied" : "React"}</span>
+      </button>
+    );
+  }
 
   if (compact) {
     return (
@@ -62,5 +82,34 @@ export function CopyReactButton({
         <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
       </svg>
     </button>
+  );
+}
+
+function ReactMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden>
+      <circle cx="8" cy="8" r="1.35" fill="currentColor" />
+      <ellipse cx="8" cy="8" rx="6" ry="2.3" fill="none" stroke="currentColor" strokeWidth="0.9" />
+      <ellipse
+        cx="8"
+        cy="8"
+        rx="6"
+        ry="2.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        transform="rotate(60 8 8)"
+      />
+      <ellipse
+        cx="8"
+        cy="8"
+        rx="6"
+        ry="2.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        transform="rotate(120 8 8)"
+      />
+    </svg>
   );
 }

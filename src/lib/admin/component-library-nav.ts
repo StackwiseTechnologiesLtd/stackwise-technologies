@@ -86,3 +86,22 @@ export function hubLabel(id: ComponentLibraryHub): string {
 export function isComponentHub(id: ComponentLibraryHub): boolean {
   return id !== "design-systems" && id !== "templates";
 }
+
+/** Horizontal tabs on ingotui.com /components main area. */
+export const COMPONENT_LIBRARY_QUICK_TABS: { id: ComponentLibraryHub; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "templates", label: "Templates" },
+  { id: "navigation", label: "Navigation" },
+  { id: "page-headers", label: "Headers" },
+  { id: "kpi-cards", label: "KPIs" },
+  { id: "charts", label: "Charts" },
+  { id: "tables", label: "Tables" },
+  { id: "cards", label: "Cards" },
+  { id: "forms", label: "Forms" },
+  { id: "modals", label: "Modals" },
+  { id: "drawers", label: "Drawers" },
+  { id: "menus", label: "Menus" },
+  { id: "popovers", label: "Popovers" },
+  { id: "editors", label: "Editors" },
+  { id: "feedback", label: "Feedback" },
+];

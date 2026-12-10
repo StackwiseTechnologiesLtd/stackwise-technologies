@@ -33,11 +33,23 @@ export function IngotPreviewShell({
   children,
   className = "",
   wide,
+  gallery,
 }: {
   children: ReactNode;
   className?: string;
   wide?: boolean;
+  gallery?: boolean;
 }) {
+  if (gallery) {
+    return (
+      <div
+        data-system="loopo"
+        className={`flex size-full items-center justify-center overflow-auto bg-fu-page ${className}`}
+      >
+        <div className={wide ? "w-full min-w-[min(100%,520px)]" : "w-full"}>{children}</div>
+      </div>
+    );
+  }
   return (
     <div
       data-system="loopo"
@@ -48,16 +60,34 @@ export function IngotPreviewShell({
   );
 }
 
-export function IngotComponentPreview({ slug }: { slug: string }) {
+const WIDE_SLUGS = new Set([
+  "capsule-bars",
+  "stacked-blocks",
+  "line-highlight",
+  "donut",
+  "pill-meter",
+  "hatch-track-list",
+  "data-table",
+  "sidebar-nav",
+  "ranked-list",
+]);
+
+export function IngotComponentPreview({ slug, gallery = false }: { slug: string; gallery?: boolean }) {
   const node = PREVIEW_NODES[slug];
   if (!node) {
     return (
-      <IngotPreviewShell>
+      <IngotPreviewShell gallery={gallery} wide={WIDE_SLUGS.has(slug)}>
         <p className="text-xs text-fu-muted">Preview not wired for {slug}.</p>
       </IngotPreviewShell>
     );
   }
-  return node;
+  if (!gallery) return node;
+
+  return (
+    <div className="size-full [&>div]:size-full [&>div]:min-h-0 [&>div]:rounded-none [&>div]:bg-fu-page [&>div]:p-2">
+      {node}
+    </div>
+  );
 }
 
 const PREVIEW_NODES: Record<string, ReactNode> = {

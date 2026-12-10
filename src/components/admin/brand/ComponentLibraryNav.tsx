@@ -8,7 +8,6 @@ import {
   type ComponentLibraryHub,
   hubLabel,
 } from "@/lib/admin/component-library-nav";
-import { ADMIN_INPUT } from "@/lib/ui/admin";
 
 function NavRow({
   active,
@@ -28,11 +27,8 @@ function NavRow({
   return (
     <button
       type="button"
-      className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
-        active
-          ? "bg-[var(--admin-nav-active)] text-foreground"
-          : "text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
-      }`}
+      data-active={active}
+      className="sw-gal-nav-btn"
       onClick={onClick}
     >
       <span className="min-w-0 flex-1 truncate">
@@ -53,15 +49,11 @@ function NavRow({
 export function ComponentLibraryNav({
   hub,
   onHubChange,
-  query,
-  onQueryChange,
   localTotal,
   localCountForHub,
 }: {
   hub: ComponentLibraryHub;
   onHubChange: (hub: ComponentLibraryHub) => void;
-  query: string;
-  onQueryChange: (q: string) => void;
   localTotal: number;
   localCountForHub: (hub: ComponentLibraryHub) => number;
 }) {
@@ -74,14 +66,7 @@ export function ComponentLibraryNav({
           <span className="text-muted/60"> / {COMPONENT_LIBRARY_REFERENCE_TOTAL.toLocaleString()}</span>
         </span>
       </p>
-      <input
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Search components"
-        aria-label="Search components"
-        className={`${ADMIN_INPUT} mt-2`}
-      />
-      <nav className="mt-4 space-y-0.5" aria-label="Component hubs">
+      <nav className="mt-3 space-y-0.5" aria-label="Component hubs">
         <p className="mb-1 px-2.5 text-[10px] font-medium uppercase tracking-wide text-muted">Components</p>
         {COMPONENT_LIBRARY_HUBS.map((item) => (
           <NavRow
