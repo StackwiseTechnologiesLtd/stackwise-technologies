@@ -20,6 +20,7 @@ export default async function PaymentLinksPage() {
       showTest={board.showTest}
       agreements={board.agreements}
       cardProcessor={board.cardProcessor}
+      paystackCurrencies={board.paystackCurrencies}
       siteUrl={siteUrl()}
     />
   );

@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       notes?: string;
       sendEmail?: boolean;
       allowedPaymentMethods?: PaymentMethodsOption;
+      contractEngagementId?: string | null;
     };
 
     if (!body.customerName?.trim() || !body.customerEmail?.trim()) {
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
       lineItems: body.lineItems,
       notes: body.notes,
       allowedPaymentMethods: body.allowedPaymentMethods,
+      contractEngagementId: body.contractEngagementId,
     });
 
     let saved = link;

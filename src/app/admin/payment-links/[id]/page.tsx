@@ -36,6 +36,7 @@ export default async function PaymentLinkDetailPage({
       showTest={board.showTest}
       agreements={board.agreements}
       cardProcessor={board.cardProcessor}
+      paystackCurrencies={board.paystackCurrencies}
       selectedId={link.id}
       siteUrl={siteUrl()}
     >

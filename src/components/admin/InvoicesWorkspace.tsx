@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { InvoiceCreateDialog } from "@/components/admin/InvoiceCreateDialog";
 import { SendLinkButton } from "@/components/admin/SendLinkButton";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { useToast } from "@/components/ToastProvider";
@@ -111,6 +112,7 @@ export function InvoicesWorkspace({
   showTest,
   agreements,
   cardProcessor,
+  paystackCurrencies,
   selectedId,
   siteUrl,
   children,
@@ -120,6 +122,7 @@ export function InvoicesWorkspace({
   showTest: boolean;
   agreements: Record<string, InvoiceAgreementRef>;
   cardProcessor: CardProcessor;
+  paystackCurrencies: string[];
   selectedId?: string | null;
   siteUrl: string;
   children?: ReactNode;
@@ -129,6 +132,7 @@ export function InvoicesWorkspace({
   const selectedLive = liveLinks.some((link) => link.id === selectedId);
   const [scope, setScope] = useState<Scope>(selectedId && !selectedLive ? "test" : "live");
   const [bucket, setBucket] = useState<Bucket>("all");
+  const [creating, setCreating] = useState(false);
 
   const links = scope === "test" ? testLinks : liveLinks;
   const selected = [...liveLinks, ...testLinks].find((link) => link.id === selectedId) ?? null;
@@ -285,12 +289,13 @@ export function InvoicesWorkspace({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-medium">Invoices</h1>
-        <Link
-          href="/admin/payment-links/new"
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
           className="inline-flex h-8 items-center rounded-lg bg-[var(--accent)] px-3 text-xs font-medium text-white"
         >
           New invoice
-        </Link>
+        </button>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1" role="tablist">
@@ -359,6 +364,15 @@ export function InvoicesWorkspace({
           </>
         ) : null}
       </div>
+      {creating ? (
+        <InvoiceCreateDialog
+          agreements={agreements}
+          links={[...liveLinks, ...testLinks]}
+          cardProcessor={cardProcessor}
+          paystackCurrencies={paystackCurrencies}
+          onClose={() => setCreating(false)}
+        />
+      ) : null}
     </div>
   );
 }
