@@ -40,7 +40,7 @@ export const SWDS_COMPONENT_ENTRIES: SwdsComponentEntry[] = [
   {
     slug: "event-volume-card",
     title: "Event volume",
-    description: "Auton-style audit volume — KPI header and weekly capsule bars on a card.",
+    description: "Auton-style audit volume — KPI header and stacked weekly capsules (processed / flagged / blocked).",
     hub: "cards",
     system: "auton",
   },

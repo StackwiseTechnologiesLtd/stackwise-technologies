@@ -13,7 +13,7 @@ import {
   hubLabel,
 } from "@/lib/admin/component-library-nav";
 import { SWDS_COMPONENT_ENTRIES, swdsComponentCount } from "@/lib/admin/swds-catalog";
-import { formatSwdsPasteSource } from "@/lib/admin/swds-sources.shared";
+import { bundleSwdsPasteSource } from "@/lib/admin/swds-sources.shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ComponentLibraryCard } from "./ComponentLibraryCard";
@@ -170,7 +170,7 @@ export function BrandComponentsLibrary({
               {isStackwise
                 ? filteredSwds.map((entry) => {
                     const raw = swdsSources[entry.slug] ?? "";
-                    const code = raw ? formatSwdsPasteSource(raw) : undefined;
+                    const code = raw ? bundleSwdsPasteSource(entry.slug, swdsSources) : undefined;
                     return (
                       <li key={entry.slug}>
                         <ComponentLibraryCard
