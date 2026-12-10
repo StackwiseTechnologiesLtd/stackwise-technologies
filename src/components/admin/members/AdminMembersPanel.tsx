@@ -217,6 +217,7 @@ export function AdminMembersPanel() {
             rows={rows}
             rowKey={(row) => row.email}
             searchPlaceholder="Search by name or email"
+            onRefresh={load}
             defaultOrderBy="member"
             minWidth="640px"
             empty="No matching people"

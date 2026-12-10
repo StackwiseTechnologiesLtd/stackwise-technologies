@@ -57,6 +57,7 @@ export function AgencyProjectsList() {
       rows={projects}
       rowKey={(project) => project.id}
       searchPlaceholder="Search projects"
+      onRefresh={load}
       defaultOrderBy="updated"
       defaultOrder="desc"
       minWidth="32rem"

@@ -37,6 +37,8 @@ export function InstagramCampaignInsightsTable({
   accounts,
   compact,
   emptyMessage = "No automations yet.",
+  searchable = !compact,
+  onRefresh,
   onToggleActive,
   onDelete,
 }: {
@@ -44,6 +46,8 @@ export function InstagramCampaignInsightsTable({
   accounts: InstagramAccount[];
   compact?: boolean;
   emptyMessage?: string;
+  searchable?: boolean;
+  onRefresh?: () => void | Promise<void>;
   onToggleActive?: (id: string, active: boolean) => void;
   onDelete?: (id: string, name: string) => void;
 }) {
@@ -182,6 +186,8 @@ export function InstagramCampaignInsightsTable({
       columns={columns}
       rowKey={(row) => row.campaignId}
       searchPlaceholder="Search campaigns"
+      searchable={searchable}
+      onRefresh={onRefresh}
       defaultOrderBy="name"
       minWidth="42rem"
       empty={emptyMessage}

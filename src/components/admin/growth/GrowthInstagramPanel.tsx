@@ -722,6 +722,7 @@ export function GrowthInstagramPanel({
           <InstagramCampaignInsightsTable
             insights={campaignInsights}
             accounts={accounts}
+            onRefresh={load}
             onToggleActive={(id, active) => void toggleCampaign(id, active)}
             onDelete={(id, name) => requestDeleteCampaign(id, name)}
           />
@@ -838,49 +839,14 @@ export function GrowthInstagramPanel({
           Only keyword-matched campaign events on connected accounts. Unmatched DMs and removed
           accounts are omitted.
         </p>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-semibold tracking-tight">Delivery log</h3>
-          <div className="flex flex-wrap gap-2">
-            <StackwiseSelect
-              aria-label="Filter deliveries by campaign"
-              className="min-w-[10rem]"
-              value={deliveryCampaignId}
-              onChange={(v) => {
-                setDeliveryCampaignId(v);
-                setDeliveryPage(1);
-              }}
-              options={[
-                { value: "", label: "All campaigns" },
-                ...campaignInsights.map((c) => ({
-                  value: c.campaignId,
-                  label: c.name,
-                })),
-              ]}
-            />
-            <StackwiseSelect
-              aria-label="Filter deliveries by status"
-              className="min-w-[9rem]"
-              value={deliveryFilter}
-              onChange={(v) => {
-                setDeliveryFilter(v);
-                setDeliveryPage(1);
-              }}
-              options={[
-                { value: "", label: "All statuses" },
-                ...instagramDeliveryStatuses.map((s) => ({
-                  value: s,
-                  label: s,
-                })),
-              ]}
-            />
-          </div>
-        </div>
+        <h3 className="mt-3 text-base font-semibold tracking-tight">Delivery log</h3>
         <div className="mt-3">
           {deliveriesLoading ? <p className="mb-2 text-sm text-muted">Loading deliveries…</p> : null}
           <AdminDataTable
             rows={deliveries}
             rowKey={(delivery) => delivery.id}
-            searchPlaceholder="Search this page"
+            searchable={false}
+            onRefresh={loadDeliveries}
             defaultOrderBy="time"
             defaultOrder="desc"
             minWidth="640px"
@@ -891,16 +857,41 @@ export function GrowthInstagramPanel({
               totalItems: deliveryTotal,
               onPageChange: setDeliveryPage,
             }}
-            searchText={(delivery) =>
-              [
-                formatWhen(delivery.createdAt),
-                formatDeliveryStatus(delivery),
-                delivery.triggerType,
-                delivery.campaignName ?? "",
-                delivery.recipientUsername ?? "",
-                delivery.triggerText ?? "",
-                formatDeliveryReason(delivery),
-              ].join(" ")
+            toolbar={
+              <>
+                <StackwiseSelect
+                  aria-label="Filter deliveries by campaign"
+                  className="min-w-[10rem]"
+                  value={deliveryCampaignId}
+                  onChange={(v) => {
+                    setDeliveryCampaignId(v);
+                    setDeliveryPage(1);
+                  }}
+                  options={[
+                    { value: "", label: "All campaigns" },
+                    ...campaignInsights.map((c) => ({
+                      value: c.campaignId,
+                      label: c.name,
+                    })),
+                  ]}
+                />
+                <StackwiseSelect
+                  aria-label="Filter deliveries by status"
+                  className="min-w-[9rem]"
+                  value={deliveryFilter}
+                  onChange={(v) => {
+                    setDeliveryFilter(v);
+                    setDeliveryPage(1);
+                  }}
+                  options={[
+                    { value: "", label: "All statuses" },
+                    ...instagramDeliveryStatuses.map((s) => ({
+                      value: s,
+                      label: s,
+                    })),
+                  ]}
+                />
+              </>
             }
             columns={[
               {

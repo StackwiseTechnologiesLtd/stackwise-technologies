@@ -2,7 +2,7 @@
 
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Category = "Communication" | "Finance" | "Pipeline" | "Search";
 type Mark = "slack" | "paystack" | "instagram" | "linkedin" | "x" | "firecrawl" | "huginn" | "freehire";
@@ -174,21 +174,21 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<"cards" | "table">("cards");
   const [selected, setSelected] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/integrations/status")
-      .then(async (res) => {
-        const json = (await res.json()) as { error?: string; services?: ServiceStatus[] };
-        if (!res.ok) throw new Error(json.error ?? "Could not load connection status");
-        if (!cancelled) setServices(json.services ?? []);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setStatusError(err instanceof Error ? err.message : "Could not load connection status");
-      });
-    return () => {
-      cancelled = true;
-    };
+  const loadStatus = useCallback(async () => {
+    setStatusError(null);
+    try {
+      const res = await fetch("/api/admin/integrations/status");
+      const json = (await res.json()) as { error?: string; services?: ServiceStatus[] };
+      if (!res.ok) throw new Error(json.error ?? "Could not load connection status");
+      setServices(json.services ?? []);
+    } catch (err: unknown) {
+      setStatusError(err instanceof Error ? err.message : "Could not load connection status");
+    }
   }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
 
   const connectedCount = APPS.filter((app) => isConnected(app, services)).length;
   const listed = useMemo(() => {
@@ -308,6 +308,7 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
             rows={listed}
             rowKey={(app) => app.name}
             searchPlaceholder="Search apps"
+            onRefresh={loadStatus}
             defaultOrderBy="name"
             searchText={(app) => `${app.name} ${app.category} ${app.action} ${app.detail}`}
             columns={[

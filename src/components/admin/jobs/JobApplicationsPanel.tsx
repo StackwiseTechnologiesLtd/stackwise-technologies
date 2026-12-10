@@ -130,6 +130,7 @@ export function JobApplicationsPanel({
         rows={applications}
         rowKey={(row) => row.id}
         searchPlaceholder="Search applications"
+        onRefresh={load}
         defaultOrderBy="when"
         defaultOrder="desc"
         pageSize={compact ? 8 : 10}

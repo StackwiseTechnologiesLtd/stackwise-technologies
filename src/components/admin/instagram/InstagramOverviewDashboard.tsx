@@ -409,6 +409,7 @@ export function InstagramOverviewDashboard() {
               insights={filteredInsights}
               accounts={data?.accounts ?? []}
               compact
+              onRefresh={load}
               emptyMessage="No automations in this view."
             />
             {filteredInsights.length === 0 ? (

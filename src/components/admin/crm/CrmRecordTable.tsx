@@ -62,6 +62,7 @@ export function CrmRecordTable({
       rows={items}
       rowKey={(opp) => opp.id}
       searchPlaceholder="Search opportunities"
+      onRefresh={load}
       defaultOrderBy="updated"
       defaultOrder="desc"
       minWidth="640px"

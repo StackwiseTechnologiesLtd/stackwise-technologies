@@ -396,6 +396,7 @@ export function ApprovalsPanel() {
           rows={history}
           rowKey={(row) => row.id}
           searchPlaceholder="Search past approvals"
+          onRefresh={load}
           defaultOrderBy="when"
           defaultOrder="desc"
           searchText={(row) => `${row.title} ${kindLabel(row.kind)} ${row.status} ${row.resultNote ?? ""} ${row.decidedVia ?? ""}`}
