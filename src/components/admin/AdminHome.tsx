@@ -3,7 +3,7 @@
 import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Turn = { role: "you" | "marc"; text: string; good?: boolean };
 type Thread = {
@@ -295,6 +295,7 @@ export function AdminHome({ email }: { email: string }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [threadsReady, setThreadsReady] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
+  const transcriptRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     setPrevious(loadThreads());
@@ -343,8 +344,7 @@ export function AdminHome({ email }: { email: string }) {
     setAddsOpen(false);
     setMentionsOpen(false);
     setSkillQuery("");
-    const field = panelOpen ? "marc-panel-prompt" : "marc-prompt";
-    document.getElementById(field)?.focus();
+    document.getElementById("marc-prompt")?.focus();
   }
 
   function closeMenus() {
@@ -513,25 +513,111 @@ export function AdminHome({ email }: { email: string }) {
 
   const iconBtn =
     "grid size-8 place-items-center rounded-md text-[#a3a3a3] hover:bg-white/5 hover:text-white";
+  const inChat = Boolean(panelOpen && thread);
+  const example =
+    inChat && thread
+      ? followUps(thread.title)[0]
+      : "Who knows Quantum Innovations best? I need a warm intro";
+
+  useEffect(() => {
+    const node = transcriptRef.current;
+    if (!node) return;
+    node.scrollTop = node.scrollHeight;
+  }, [thread, busy, inChat]);
 
   if (appsOpen) {
     return <AdminAppLibrary onBack={() => setAppsOpen(false)} />;
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]">
-      <header className="flex flex-col items-center gap-3 pt-8 text-center">
-        <Spark className="size-11" />
-        <h1
-          className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
-          style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
-        >
-          Good {dayPart()}, {greetingName(email)}
-        </h1>
-        <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
-      </header>
+    <div
+      className={
+        inChat
+          ? "-mx-3 -my-5 flex h-[calc(100dvh-3rem)] min-h-0 w-[calc(100%+1.5rem)] flex-col text-[#fafafa] sm:-mx-6 sm:-my-8 sm:w-[calc(100%+3rem)] lg:-mx-10 lg:w-[calc(100%+5rem)]"
+          : "mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]"
+      }
+    >
+      {inChat && thread ? (
+        <>
+          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-3">
+            <button
+              type="button"
+              className="rounded-md px-2 py-1 text-sm text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+              onClick={() => {
+                archiveCurrent();
+                setPanelOpen(false);
+              }}
+            >
+              Home
+            </button>
+            <p className="min-w-0 flex-1 truncate text-sm text-[#fafafa]">{thread.title}</p>
+            <button
+              type="button"
+              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
+              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
+              aria-pressed={Boolean(thread.favorite)}
+              onClick={toggleFavorite}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
+              </svg>
+            </button>
+            <button type="button" className="rounded-md px-2 py-1 text-sm text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
+              New
+            </button>
+          </header>
+          <ol ref={transcriptRef} className="mx-auto min-h-0 w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-5 py-6">
+            {thread.turns.map((turn, index) => (
+              <li key={`${turn.role}-${index}`}>
+                {turn.role === "you" ? (
+                  <p className="text-sm leading-relaxed text-[#fafafa]">{turn.text}</p>
+                ) : (
+                  <div>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
+                      <MarcText text={turn.text} />
+                    </p>
+                    <div className="mt-2 flex items-center gap-1">
+                      <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={() => void copyTurn(index, turn.text)}>
+                        {copied === index ? "Copied" : "Copy"}
+                      </button>
+                      <button
+                        type="button"
+                        className={`rounded-md px-2 py-1 text-xs hover:bg-white/5 ${turn.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
+                        aria-pressed={Boolean(turn.good)}
+                        onClick={() => markGood(index)}
+                      >
+                        {turn.good ? "Marked" : "Good"}
+                      </button>
+                      <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" disabled={busy} onClick={() => void regenerate()}>
+                        Regenerate
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+            {busy ? (
+              <li>
+                <p className="text-sm text-[#fafafa]">Working</p>
+                <p className="mt-1 text-sm text-[#8a8a8a]">Marc is reading that.</p>
+              </li>
+            ) : null}
+          </ol>
+        </>
+      ) : (
+        <header className="flex flex-col items-center gap-3 pt-8 text-center">
+          <Spark className="size-11" />
+          <h1
+            className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
+            style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
+          >
+            Good {dayPart()}, {greetingName(email)}
+          </h1>
+          <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
+        </header>
+      )}
 
-      <div className="mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6">
+      <div className={inChat ? "mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-3 px-4 pb-4" : "mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6"}>
       <form
         className="relative flex w-full flex-col justify-between gap-3 p-2.5"
         style={CHATBOX_STYLE}
@@ -546,7 +632,7 @@ export function AdminHome({ email }: { email: string }) {
         <div className="relative flex min-h-11 items-start px-1 pt-1">
           {draft.length === 0 ? (
             <span className="pointer-events-none absolute top-1 right-1 left-1 overflow-hidden pl-1 text-sm leading-[22px] text-[#8a8a8a] opacity-80">
-              Example: Who knows Quantum Innovations best? I need a warm intro
+              Example: {example}
               <kbd className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded border border-white/10 px-1 align-middle font-sans text-[10px] leading-none text-[#8a8a8a]">
                 Tab
               </kbd>
@@ -559,7 +645,7 @@ export function AdminHome({ email }: { email: string }) {
             onKeyDown={(event) => {
               if (event.key === "Tab" && !draft.trim()) {
                 event.preventDefault();
-                setDraft("Who knows Quantum Innovations best? I need a warm intro");
+                setDraft(example);
                 return;
               }
               if (event.key === "Enter" && !event.shiftKey) {
@@ -727,7 +813,7 @@ export function AdminHome({ email }: { email: string }) {
         </div>
       </form>
 
-      <div className="flex flex-wrap justify-center gap-2">
+      {!inChat ? <div className="flex flex-wrap justify-center gap-2">
         {ACTIONS.map((action) => (
           <button
             key={action.label}
@@ -740,7 +826,7 @@ export function AdminHome({ email }: { email: string }) {
             {action.label}
           </button>
         ))}
-      </div>
+      </div> : null}
       </div>
 
       {error ? (
@@ -749,117 +835,7 @@ export function AdminHome({ email }: { email: string }) {
         </p>
       ) : null}
 
-      {panelOpen && thread ? (
-        <aside className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0c0c0c] text-[#fafafa] shadow-2xl">
-          <header className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
-              Agent / Marc / <span className="text-[#fafafa]">{thread.title}</span>
-            </p>
-            <button
-              type="button"
-              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
-              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
-              aria-pressed={Boolean(thread.favorite)}
-              onClick={toggleFavorite}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
-                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
-              </svg>
-            </button>
-            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
-              New
-            </button>
-            <button
-              type="button"
-              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
-              aria-label="Close chat"
-              onClick={() => setPanelOpen(false)}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </header>
-          <ol className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-            {thread.turns.map((turn, index) => (
-              <li key={`${turn.role}-${index}`} className={turn.role === "you" ? "ml-8" : ""}>
-                <p className={`rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${turn.role === "you" ? "bg-[#171717] text-[#fafafa]" : "text-[#f5f5f5]"}`}>
-                  <MarcText text={turn.text} />
-                </p>
-                {turn.role === "marc" ? (
-                  <div className="mt-1 flex items-center gap-1">
-                    <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={() => void copyTurn(index, turn.text)}>
-                      {copied === index ? "Copied" : "Copy"}
-                    </button>
-                    <button
-                      type="button"
-                      className={`rounded-md px-2 py-1 text-xs hover:bg-white/5 ${turn.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
-                      aria-pressed={Boolean(turn.good)}
-                      onClick={() => markGood(index)}
-                    >
-                      {turn.good ? "Marked" : "Good"}
-                    </button>
-                    <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" disabled={busy} onClick={() => void regenerate()}>
-                      Regenerate
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-            {busy ? <li className="text-sm text-[#8a8a8a]">Working on that.</li> : null}
-          </ol>
-          {!busy && thread.turns.some((turn) => turn.role === "marc") ? (
-            <div className="border-t border-white/10 px-4 py-3">
-              <p className="text-xs text-[#8a8a8a]">Suggestions</p>
-              <div className="mt-2 flex flex-col gap-1">
-                {followUps(thread.title).map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    className="rounded-md px-2 py-1.5 text-left text-sm text-[#fafafa] hover:bg-white/5"
-                    onClick={() => fillDraft(prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          <form
-            className="border-t border-white/10 p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send(draft);
-            }}
-          >
-            <label htmlFor="marc-panel-prompt" className="sr-only">
-              Continue with Marc
-            </label>
-            <div className="flex items-end gap-2">
-              <textarea
-                id="marc-panel-prompt"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void send(draft);
-                  }
-                }}
-                rows={2}
-                placeholder="Continue this chat"
-                className="marc-prompt min-h-11 w-full resize-none bg-transparent text-sm leading-[22px] text-[#fafafa] outline-none placeholder:text-[#6f6f6f]"
-              />
-              <button type="submit" aria-label="Send" className="grid size-8 shrink-0 place-items-center bg-[#fafafa] text-[#0a0a0a]" style={{ borderRadius: 8 }}>
-                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
-                </svg>
-              </button>
-            </div>
-          </form>
-        </aside>
-      ) : null}
-
+      {!inChat ? <>
       <section className="mt-10">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-medium text-white">Previous chats</h2>
@@ -967,6 +943,7 @@ export function AdminHome({ email }: { email: string }) {
           </ul>
         )}
       </section>
+      </> : null}
     </div>
   );
 }
