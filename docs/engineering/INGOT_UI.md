@@ -21,6 +21,14 @@ Previews use `data-system="loopo"` so Loopo tokens apply without replacing admin
 
 ## Add or update components
 
+**Same source as “Copy React” on ingotui.com (free Loopo):**
+
+```bash
+npm run ingot:pull          # fetch https://ingotui.com/r/index.json + all free files
+```
+
+Or via CLI:
+
 ```bash
 npm run ingot:init          # first time only (tokens + cx + icons)
 npm run ingot:add -- kpi-card dialog capsule-bars
@@ -28,6 +36,10 @@ npx ingotui list            # all free Loopo slugs
 ```
 
 `scripts/ingotui-sync.mjs` runs the CLI and moves files from `./components/ingot` into `src/components/ingot`.
+
+### Pro components (Montra, Spendix, …)
+
+The gallery on ingotui.com lists **4,000+** items; most are **Pro**. Registry URLs like `https://ingotui.com/r/{slug}.json` return **404** without a Pro account. Copy those in the browser while logged in, then add files under `src/components/ingot/` (or extend the pull script once you have API access).
 
 Dependency: `@base-ui/react` (select, tabs, dialog, menu).
 

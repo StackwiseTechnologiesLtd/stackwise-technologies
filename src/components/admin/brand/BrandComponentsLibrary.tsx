@@ -88,7 +88,12 @@ export function BrandComponentsLibrary({
             <a href="https://ingotui.com/docs" className="text-accent underline" target="_blank" rel="noopener noreferrer">
               MIT
             </a>
-            . Add more: <code className="text-foreground/80">npm run ingot:add -- kpi-card</code>
+            . Sync free from site registry: <code className="text-foreground/80">npm run ingot:pull</code>.{" "}
+            <strong className="font-medium text-foreground">Pro</strong> cards on{" "}
+            <a href="https://ingotui.com/components" className="text-accent underline" target="_blank" rel="noopener noreferrer">
+              ingotui.com
+            </a>{" "}
+            need a paid login to copy.
           </p>
           <Link href="/admin/brand-guidelines" className="mt-3 inline-block text-xs text-accent underline underline-offset-2">
             Brand guidelines →
