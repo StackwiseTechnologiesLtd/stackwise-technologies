@@ -1,11 +1,16 @@
 "use client";
 
 import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
-import type { PendingQuestion } from "@/lib/ops/slack-intent";
+import {
+  classifyMarcIntent,
+  type MarcIntent,
+  type PendingQuestion,
+} from "@/lib/ops/slack-intent";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type Turn = { role: "you" | "marc"; text: string; good?: boolean };
+type MarcTrace = { working: string; toolLabel?: string };
+type Turn = { role: "you" | "marc"; text: string; good?: boolean; trace?: MarcTrace };
 type Thread = {
   id: string;
   title: string;
@@ -145,6 +150,350 @@ function loadThreads(): Thread[] {
 function followUps(title: string): string[] {
   const short = title.length > 72 ? `${title.slice(0, 72).trim()}…` : title;
   return [`Give me the short version of “${short}”`, "What should I do next?"];
+}
+
+function workingMessage(intent: MarcIntent): string {
+  switch (intent.type) {
+    case "discover":
+      return "I'll search for companies with one visible friction and a contact email.";
+    case "status":
+      return "I'm pulling what's waiting on you and what moved lately.";
+    case "integration_status":
+      return "I'll check which integrations are wired and what Marc can use.";
+    case "list_followups":
+      return "I'll list who is due a follow-up bump.";
+    case "run_outreach":
+      return "I'll draft outreach from the newest leads and queue it for your yes.";
+    case "list_tools":
+      return "I'll lay out what Marc can use and what still needs a human yes.";
+    case "standup":
+      return "I'll build today's standup from live numbers.";
+    case "approve":
+    case "deny":
+      return "I'll update that approval from your instruction.";
+    case "send_followups":
+      return "I'll queue follow-up bumps for your yes.";
+    default:
+      return "I'm reading that in the context of your live workspace and will answer from what's here.";
+  }
+}
+
+function toolLabelForIntent(intent: MarcIntent): string | undefined {
+  switch (intent.type) {
+    case "discover":
+      return "Searched the web for leads";
+    case "status":
+      return "Checked workspace records";
+    case "integration_status":
+      return "Checked integrations";
+    case "list_followups":
+      return "Listed follow-ups";
+    case "run_outreach":
+      return "Drafted outreach";
+    case "send_followups":
+      return "Queued follow-ups";
+    case "approve":
+    case "deny":
+      return "Updated approval";
+    case "standup":
+      return "Built daily standup";
+    default:
+      return undefined;
+  }
+}
+
+function buildMarcTrace(intent: MarcIntent): MarcTrace {
+  return {
+    working: workingMessage(intent),
+    toolLabel: toolLabelForIntent(intent),
+  };
+}
+
+function processingPreview(text: string): string {
+  const line = text.split(/\n/).find((row) => row.trim())?.trim() ?? text.trim();
+  const cut = line.length > 160 ? `${line.slice(0, 157).trim()}…` : line;
+  return `Putting it together: ${cut}`;
+}
+
+function nextPickOptions(asked: PendingQuestion, title: string): string[] {
+  if (asked === "approval") {
+    return [
+      "What should I check before I decide?",
+      "Give me the short version of what's waiting",
+      "Summarize the outreach letters",
+    ];
+  }
+  if (asked === "followups") {
+    return ["Who has not replied yet?", "What follow-ups are due?", "What should I work on today?"];
+  }
+  return [followUps(title)[0], "What should I do next?", "What's waiting?"];
+}
+
+function pickIsFillOnly(prompt: string, pending: PendingQuestion): boolean {
+  const intent = classifyMarcIntent(prompt, pending);
+  return (
+    intent.type === "approve" ||
+    intent.type === "deny" ||
+    intent.type === "send_followups" ||
+    intent.type === "run_outreach" ||
+    intent.type === "discover"
+  );
+}
+
+type TranscriptBlock =
+  | { kind: "you"; text: string; index: number }
+  | { kind: "marc"; userText: string; turns: { turn: Turn; index: number }[] };
+
+function transcriptBlocks(turns: Turn[]): TranscriptBlock[] {
+  const blocks: TranscriptBlock[] = [];
+  let index = 0;
+  while (index < turns.length) {
+    const turn = turns[index];
+    if (turn.role === "you") {
+      blocks.push({ kind: "you", text: turn.text, index });
+      index += 1;
+      const group: { turn: Turn; index: number }[] = [];
+      while (index < turns.length && turns[index].role === "marc") {
+        group.push({ turn: turns[index], index });
+        index += 1;
+      }
+      if (group.length > 0) blocks.push({ kind: "marc", userText: turn.text, turns: group });
+      continue;
+    }
+    index += 1;
+  }
+  return blocks;
+}
+
+function MarcBusyTimeline({ intent }: { intent: MarcIntent }) {
+  const trace = buildMarcTrace(intent);
+  return (
+    <div className="space-y-3 border-l border-white/10 pl-4">
+      {trace.toolLabel ? (
+        <div className="flex items-center gap-2 text-sm text-[#fafafa]">
+          <MiniSpark />
+          <span>1 tool used</span>
+        </div>
+      ) : null}
+      <div>
+        <p className="text-sm font-medium text-[#fafafa]">Working</p>
+        <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
+          {trace.working}
+        </div>
+      </div>
+      {trace.toolLabel ? (
+        <div className="flex items-center gap-2 text-sm text-[#8a8a8a]">
+          <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="11" cy="11" r="6" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          {trace.toolLabel}
+        </div>
+      ) : null}
+      <p className="text-sm text-[#8a8a8a]">Processing</p>
+    </div>
+  );
+}
+
+function MarcAgentBlock({
+  userText,
+  turns,
+  showPicker,
+  pickerOptions,
+  pending,
+  onPick,
+  copiedIndex,
+  onCopy,
+  onGood,
+  onRegenerate,
+  busy,
+}: {
+  userText: string;
+  turns: { turn: Turn; index: number }[];
+  showPicker: boolean;
+  pickerOptions: string[];
+  pending: PendingQuestion;
+  onPick: (prompt: string) => void;
+  copiedIndex: number | null;
+  onCopy: (index: number, text: string) => void;
+  onGood: (index: number) => void;
+  onRegenerate: () => void;
+  busy: boolean;
+}) {
+  const primary = turns[0]?.turn;
+  const extra = turns.slice(1).map((row) => row.turn);
+  const trace =
+    primary?.trace ?? buildMarcTrace(classifyMarcIntent(userText, pending));
+  const primaryIndex = turns[0]?.index ?? 0;
+  const [toolsOpen, setToolsOpen] = useState(true);
+  const [workingOpen, setWorkingOpen] = useState(false);
+  const [processingOpen, setProcessingOpen] = useState(false);
+
+  if (!primary) return null;
+
+  return (
+    <div className="space-y-4">
+      {trace?.toolLabel ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 text-sm text-[#fafafa]"
+          aria-expanded={toolsOpen}
+          onClick={() => setToolsOpen((open) => !open)}
+        >
+          <MiniSpark />
+          <span>1 tool used</span>
+          <svg
+            viewBox="0 0 24 24"
+            className={`size-4 text-[#8a8a8a] transition-transform ${toolsOpen ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      ) : null}
+
+      {trace && (!trace.toolLabel || toolsOpen) ? (
+        <div className="border-l border-white/10 pl-4">
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#fafafa]"
+            aria-expanded={workingOpen}
+            onClick={() => setWorkingOpen((open) => !open)}
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-[#fafafa]" aria-hidden />
+            Working
+            <svg
+              viewBox="0 0 24 24"
+              className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${workingOpen ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {workingOpen ? (
+            <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
+              {trace.working}
+            </div>
+          ) : null}
+
+          {trace.toolLabel ? (
+            <div className="mt-4 flex items-center gap-2 text-sm text-[#8a8a8a]">
+              <span className="size-1.5 shrink-0 rounded-full bg-[#525252]" aria-hidden />
+              <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <circle cx="11" cy="11" r="6" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              {trace.toolLabel}
+            </div>
+          ) : null}
+
+          {trace.toolLabel && primary.text ? (
+            <div className="mt-4">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#fafafa]"
+                aria-expanded={processingOpen}
+                onClick={() => setProcessingOpen((open) => !open)}
+              >
+                <span className="size-1.5 shrink-0 rounded-full bg-[#525252]" aria-hidden />
+                Processing
+                <svg
+                  viewBox="0 0 24 24"
+                  className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${processingOpen ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              {processingOpen ? (
+                <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
+                  {processingPreview(primary.text)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
+        <MarcText text={primary.text} />
+      </p>
+      {extra.map((turn, extraIndex) => (
+        <p key={`extra-${extraIndex}`} className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
+          <MarcText text={turn.text} />
+        </p>
+      ))}
+
+      {showPicker && pickerOptions.length > 0 ? (
+        <div className="rounded-lg border border-white/10 bg-transparent p-4">
+          <p className="text-sm font-medium text-[#fafafa]">What would you like me to do next?</p>
+          <p className="mt-1 text-xs text-[#8a8a8a]">Pick one to continue</p>
+          <div className="mt-3 space-y-1">
+            {pickerOptions.map((option) => (
+              <button
+                key={option}
+                type="button"
+                disabled={busy}
+                className="flex w-full items-center gap-3 rounded-lg border border-transparent px-2 py-2.5 text-left text-sm text-[#fafafa] hover:border-white/10 hover:bg-[#171717] disabled:opacity-50"
+                onClick={() => onPick(option)}
+              >
+                <span className="grid size-4 shrink-0 place-items-center rounded-full border border-white/25" aria-hidden />
+                {option}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-end gap-1">
+        <button
+          type="button"
+          className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+          aria-label={copiedIndex === primaryIndex ? "Copied" : "Copy"}
+          onClick={() => void onCopy(primaryIndex, primary.text)}
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${primary.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
+          aria-label={primary.good ? "Marked good" : "Good response"}
+          aria-pressed={Boolean(primary.good)}
+          onClick={() => onGood(primaryIndex)}
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M7 10v12M15 10V6a2 2 0 0 0-2-2h-1l-2.5 5" />
+            <path d="M15 10h2.5a1.5 1.5 0 0 1 1.45 1.9l-1.7 6A2 2 0 0 1 15.35 20H9a2 2 0 0 1-2-1.72L5 11.5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white disabled:opacity-40"
+          aria-label="Regenerate"
+          disabled={busy}
+          onClick={() => void onRegenerate()}
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function dayPart(): string {
@@ -441,7 +790,9 @@ export function AdminHome({ email }: { email: string }) {
         asked?: PendingQuestion;
       };
       if (!res.ok || !json.text) throw new Error(json.error ?? "Marc could not do that");
-      const turns = [...withYou.turns, { role: "marc" as const, text: json.text }];
+      const intent = classifyMarcIntent(clean, withYou.asked);
+      const trace = buildMarcTrace(intent);
+      const turns = [...withYou.turns, { role: "marc" as const, text: json.text, trace }];
       if (json.follow) turns.push({ role: "marc", text: json.follow });
       const next = { ...withYou, turns, asked: json.asked ?? null };
       setThread(next);
@@ -518,6 +869,22 @@ export function AdminHome({ email }: { email: string }) {
     inChat && thread
       ? followUps(thread.title)[0]
       : "Who knows Quantum Innovations best? I need a warm intro";
+  const blocks = thread ? transcriptBlocks(thread.turns) : [];
+  const lastMarcBlock = [...blocks].reverse().find((block) => block.kind === "marc");
+  const busyUserText = [...(thread?.turns ?? [])].reverse().find((turn) => turn.role === "you")?.text;
+  const busyIntent = busyUserText
+    ? classifyMarcIntent(busyUserText, thread?.asked ?? null)
+    : ({ type: "chat" } satisfies MarcIntent);
+
+  function handlePick(prompt: string) {
+    if (pickIsFillOnly(prompt, thread?.asked ?? null)) fillDraft(prompt);
+    else void send(prompt);
+  }
+
+  function closeChat() {
+    archiveCurrent();
+    setPanelOpen(false);
+  }
 
   useEffect(() => {
     const node = transcriptRef.current;
@@ -539,18 +906,12 @@ export function AdminHome({ email }: { email: string }) {
     >
       {inChat && thread ? (
         <>
-          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-3">
-            <button
-              type="button"
-              className="rounded-md px-2 py-1 text-sm text-[#8a8a8a] hover:bg-white/5 hover:text-white"
-              onClick={() => {
-                archiveCurrent();
-                setPanelOpen(false);
-              }}
-            >
-              Home
-            </button>
-            <p className="min-w-0 flex-1 truncate text-sm text-[#fafafa]">{thread.title}</p>
+          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-2.5">
+            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
+              Agent <span className="text-[#525252]">/</span> Marc{" "}
+              <span className="text-[#525252]">/</span>{" "}
+              <span className="text-[#fafafa]">{thread.title}</span>
+            </p>
             <button
               type="button"
               className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
@@ -562,44 +923,51 @@ export function AdminHome({ email }: { email: string }) {
                 <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
               </svg>
             </button>
-            <button type="button" className="rounded-md px-2 py-1 text-sm text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
+            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
               New
             </button>
+            <button
+              type="button"
+              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+              aria-label="Close chat"
+              onClick={closeChat}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
           </header>
-          <ol ref={transcriptRef} className="mx-auto min-h-0 w-full max-w-[720px] flex-1 space-y-6 overflow-y-auto px-5 py-6">
-            {thread.turns.map((turn, index) => (
-              <li key={`${turn.role}-${index}`}>
-                {turn.role === "you" ? (
-                  <p className="text-sm leading-relaxed text-[#fafafa]">{turn.text}</p>
-                ) : (
-                  <div>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
-                      <MarcText text={turn.text} />
-                    </p>
-                    <div className="mt-2 flex items-center gap-1">
-                      <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={() => void copyTurn(index, turn.text)}>
-                        {copied === index ? "Copied" : "Copy"}
-                      </button>
-                      <button
-                        type="button"
-                        className={`rounded-md px-2 py-1 text-xs hover:bg-white/5 ${turn.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
-                        aria-pressed={Boolean(turn.good)}
-                        onClick={() => markGood(index)}
-                      >
-                        {turn.good ? "Marked" : "Good"}
-                      </button>
-                      <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" disabled={busy} onClick={() => void regenerate()}>
-                        Regenerate
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
+          <ol ref={transcriptRef} className="mx-auto min-h-0 w-full max-w-[820px] flex-1 space-y-8 overflow-y-auto px-5 py-6">
+            {blocks.map((block, blockIndex) => {
+              if (block.kind === "you") {
+                return (
+                  <li key={`you-${block.index}`} className="flex justify-end">
+                    <p className="max-w-[min(100%,28rem)] text-sm leading-relaxed text-[#fafafa]">{block.text}</p>
+                  </li>
+                );
+              }
+              const isLastMarc = lastMarcBlock === block;
+              return (
+                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`}>
+                  <MarcAgentBlock
+                    userText={block.userText}
+                    turns={block.turns}
+                    showPicker={isLastMarc && !busy}
+                    pickerOptions={nextPickOptions(thread.asked, thread.title)}
+                    pending={thread.asked}
+                    onPick={handlePick}
+                    copiedIndex={copied}
+                    onCopy={copyTurn}
+                    onGood={markGood}
+                    onRegenerate={regenerate}
+                    busy={busy}
+                  />
+                </li>
+              );
+            })}
             {busy ? (
               <li>
-                <p className="text-sm text-[#fafafa]">Working</p>
-                <p className="mt-1 text-sm text-[#8a8a8a]">Marc is reading that.</p>
+                <MarcBusyTimeline intent={busyIntent} />
               </li>
             ) : null}
           </ol>
