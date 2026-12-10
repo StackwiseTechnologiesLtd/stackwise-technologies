@@ -5,7 +5,7 @@ import {
   INGOT_COMPONENT_ENTRIES,
   ingotComponentCount,
   type IngotComponentCategory,
-} from "@/lib/admin/ingot-component-catalog";
+} from "@/lib/admin/ingot-component-index";
 import { formatIngotPasteSource, ingotCliAddCommand } from "@/lib/admin/ingot-sources.shared";
 import { ADMIN_INPUT, ADMIN_PANEL } from "@/lib/ui/admin";
 import Link from "next/link";
@@ -40,7 +40,7 @@ export function BrandComponentsLibrary({
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <aside className="shrink-0 lg:sticky lg:top-0 lg:w-56 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
           <p className="text-xs text-muted">
-            Search <span className="tabular-nums text-foreground">{total}</span> Loopo items
+            Search <span className="tabular-nums text-foreground">{total}</span> Ingot items
           </p>
           <input
             value={query}
@@ -88,12 +88,14 @@ export function BrandComponentsLibrary({
             <a href="https://ingotui.com/docs" className="text-accent underline" target="_blank" rel="noopener noreferrer">
               MIT
             </a>
-            . Sync free from site registry: <code className="text-foreground/80">npm run ingot:pull</code>.{" "}
-            <strong className="font-medium text-foreground">Pro</strong> cards on{" "}
+            . Free Loopo: <code className="text-foreground/80">npm run ingot:pull</code>.{" "}
+            <strong className="font-medium text-foreground">Pro</strong> (e.g. Event volume): use{" "}
+            <strong className="font-medium text-foreground">Copy React</strong> on{" "}
             <a href="https://ingotui.com/components" className="text-accent underline" target="_blank" rel="noopener noreferrer">
               ingotui.com
             </a>{" "}
-            need a paid login to copy.
+            while logged in, or{" "}
+            <code className="text-foreground/80">INGOT_API_KEY=… npm run ingot:pull:mcp -- auton-event-volume-16940625</code>.
           </p>
           <Link href="/admin/brand-guidelines" className="mt-3 inline-block text-xs text-accent underline underline-offset-2">
             Brand guidelines →

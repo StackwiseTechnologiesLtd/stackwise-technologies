@@ -96,7 +96,8 @@
     "integrations:huginn:scenario": "node scripts/render-huginn-scenario.mjs",
     "ingot:init": "node scripts/ingotui-sync.mjs init",
     "ingot:add": "node scripts/ingotui-sync.mjs add",
-    "ingot:pull": "node scripts/ingot-pull-free.mjs"
+    "ingot:pull": "node scripts/ingot-pull-free.mjs",
+    "ingot:pull:mcp": "node scripts/ingot-pull-mcp.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.984.0",

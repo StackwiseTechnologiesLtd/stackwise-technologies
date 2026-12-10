@@ -37,15 +37,26 @@ npx ingotui list            # all free Loopo slugs
 
 `scripts/ingotui-sync.mjs` runs the CLI and moves files from `./components/ingot` into `src/components/ingot`.
 
-### Pro components (Montra, Spendix, …)
+### Pro components (Auton, Montra, Spendix, …)
 
-The gallery on ingotui.com lists **4,000+** items; most are **Pro**. Registry URLs like `https://ingotui.com/r/{slug}.json` return **404** without a Pro account. Copy those in the browser while logged in, then add files under `src/components/ingot/` (or extend the pull script once you have API access).
+Most gallery items are **Pro**. Public `https://ingotui.com/r/{slug}.json` only covers **free Loopo** — Pro slugs (e.g. `auton-event-volume-16940625`) 404 there, but **Copy React** on ingotui.com still works when you are logged in: it uses the same **MCP** backend as `get_component_code`, not the public registry.
+
+Ways to vendor Pro source in this repo:
+
+1. **Browser:** hover the card → **Copy React** → paste into `src/components/ingot/`.
+2. **MCP pull (recommended for teams):** create an API key at [ingotui.com/account](https://ingotui.com/account), then:
+
+   ```bash
+   INGOT_API_KEY=fu_… npm run ingot:pull:mcp -- auton-event-volume-16940625
+   ```
+
+   Files land under `src/components/ingot/` and the slug is added to `ingot-component-extra.ts` for `/admin/brand/components`.
 
 Dependency: `@base-ui/react` (select, tabs, dialog, menu).
 
 ## Pro components
 
-Free gallery covers Loopo. **Pro** systems from ingotui.com need a paid plan to copy; once added to the repo they appear in the gallery automatically.
+Once Pro files are in `src/components/ingot/`, they appear in `/admin/brand/components` via `ingot-component-extra.ts` (MCP pull) or any manual add with a matching catalog entry.
 
 ## Licence
 
