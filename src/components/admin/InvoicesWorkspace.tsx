@@ -1,21 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
 import { AdminAreaSparkline } from "@/components/admin/AdminAreaSparkline";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { InvoiceCreateDialog } from "@/components/admin/InvoiceCreateDialog";
 import { SendLinkButton } from "@/components/admin/SendLinkButton";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { useToast } from "@/components/ToastProvider";
+import type { InvoiceAgreementRef } from "@/lib/admin/invoice-board";
 import { EMAIL, SITE_NAME } from "@/lib/content";
 import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/format-datetime";
-import type { InvoiceAgreementRef } from "@/lib/admin/invoice-board";
 import { formatLinkProcessorLine } from "@/lib/payments/payment-source";
 import type { CardProcessor } from "@/lib/payments/processor";
 import type { PaymentLink, PaymentLinkStatus } from "@/lib/payments/types";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type ReactNode } from "react";
 
 type Scope = "live" | "test";
 type Bucket = "all" | "draft" | "sent" | "paid" | "closed";
@@ -230,50 +230,50 @@ export function InvoicesWorkspace({
         ...(selected
           ? []
           : [
-              {
-                id: "status",
-                label: "Status",
-                sortValue: (link: PaymentLink) => link.status,
-                render: (link: PaymentLink) => <StatusBadge status={link.status} />,
+            {
+              id: "status",
+              label: "Status",
+              sortValue: (link: PaymentLink) => link.status,
+              render: (link: PaymentLink) => <StatusBadge status={link.status} />,
+            },
+            {
+              id: "issued",
+              label: "Issued",
+              sortValue: (link: PaymentLink) => link.sentAt ?? link.createdAt,
+              className: "text-muted",
+              render: (link: PaymentLink) => formatDate(link.sentAt ?? link.createdAt),
+            },
+            {
+              id: "paid",
+              label: "Paid",
+              sortValue: (link: PaymentLink) => link.paidAt ?? 0,
+              className: "text-muted",
+              render: (link: PaymentLink) => (link.paidAt ? formatDate(link.paidAt) : "—"),
+            },
+            {
+              id: "agreement",
+              label: "Agreement",
+              sortValue: (link: PaymentLink) =>
+                (link.contractEngagementId && agreements[link.contractEngagementId]?.reference) || "",
+              render: (link: PaymentLink) => {
+                const agreement = link.contractEngagementId
+                  ? agreements[link.contractEngagementId]
+                  : null;
+                return agreement ? (
+                  <span className="font-mono text-xs">{agreement.reference}</span>
+                ) : (
+                  <span className="text-muted">—</span>
+                );
               },
-              {
-                id: "issued",
-                label: "Issued",
-                sortValue: (link: PaymentLink) => link.sentAt ?? link.createdAt,
-                className: "text-muted",
-                render: (link: PaymentLink) => formatDate(link.sentAt ?? link.createdAt),
-              },
-              {
-                id: "paid",
-                label: "Paid",
-                sortValue: (link: PaymentLink) => link.paidAt ?? 0,
-                className: "text-muted",
-                render: (link: PaymentLink) => (link.paidAt ? formatDate(link.paidAt) : "—"),
-              },
-              {
-                id: "agreement",
-                label: "Agreement",
-                sortValue: (link: PaymentLink) =>
-                  (link.contractEngagementId && agreements[link.contractEngagementId]?.reference) || "",
-                render: (link: PaymentLink) => {
-                  const agreement = link.contractEngagementId
-                    ? agreements[link.contractEngagementId]
-                    : null;
-                  return agreement ? (
-                    <span className="font-mono text-xs">{agreement.reference}</span>
-                  ) : (
-                    <span className="text-muted">—</span>
-                  );
-                },
-              },
-              {
-                id: "method",
-                label: "Method",
-                sortValue: (link: PaymentLink) => formatLinkProcessorLine(link, cardProcessor),
-                className: "text-muted",
-                render: (link: PaymentLink) => formatLinkProcessorLine(link, cardProcessor),
-              },
-            ]),
+            },
+            {
+              id: "method",
+              label: "Method",
+              sortValue: (link: PaymentLink) => formatLinkProcessorLine(link, cardProcessor),
+              className: "text-muted",
+              render: (link: PaymentLink) => formatLinkProcessorLine(link, cardProcessor),
+            },
+          ]),
       ]}
     />
   );
@@ -298,11 +298,10 @@ export function InvoicesWorkspace({
             type="button"
             role="tab"
             aria-selected={bucket === item.id}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm ${
-              bucket === item.id
-                ? "bg-[var(--admin-nav-active)] text-foreground"
-                : "text-muted hover:text-foreground"
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm ${bucket === item.id
+              ? "bg-[var(--admin-nav-active)] text-foreground"
+              : "text-muted hover:text-foreground"
+              }`}
             onClick={() => setBucket(item.id)}
           >
             {item.label}
@@ -316,7 +315,7 @@ export function InvoicesWorkspace({
           <Metric
             label="Outstanding"
             value={usd(openTotal)}
-            caption={`${open.length} ${open.length === 1 ? "invoice" : "invoices"} waiting for payment`}
+            caption={`${open.length} waiting for payment`}
             series={sumInMonths(open, (link) => link.sentAt ?? link.createdAt)}
             color="#fb7185"
           />
