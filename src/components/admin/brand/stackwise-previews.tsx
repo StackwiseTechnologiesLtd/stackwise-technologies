@@ -17,7 +17,7 @@ import { useMemo, useState, type ReactNode } from "react";
 function PlaygroundShell({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`mx-auto w-full overflow-visible rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-4 text-foreground sm:p-6 ${className}`}
+      className={`relative z-0 mx-auto w-full overflow-visible rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-4 text-foreground sm:p-6 ${className}`}
     >
       {children}
     </div>
@@ -69,7 +69,7 @@ function DatePickerDemo() {
   const [value, setValue] = useState("2026-12-11");
   return (
     <PlaygroundShell className="max-w-sm">
-      <StackwiseDatePicker value={value} onChange={setValue} />
+      <StackwiseDatePicker value={value} onChange={setValue} className="min-h-[19rem]" />
     </PlaygroundShell>
   );
 }
@@ -78,7 +78,7 @@ function TimePickerDemo() {
   const [value, setValue] = useState("14:30");
   return (
     <PlaygroundShell className="max-w-sm">
-      <StackwiseTimePicker value={value} onChange={setValue} />
+      <StackwiseTimePicker value={value} onChange={setValue} className="min-h-[19rem]" />
     </PlaygroundShell>
   );
 }
