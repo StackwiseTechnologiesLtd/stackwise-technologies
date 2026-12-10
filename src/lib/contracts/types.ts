@@ -173,6 +173,23 @@ export function contractDocumentKindHeaderLabel(kind: ContractDocumentKind): str
   }
 }
 
+export type ContractBucket = "active" | "awaiting" | "draft" | "ended";
+
+export function contractBucket(status: ContractStatus): ContractBucket {
+  switch (status) {
+    case "ACCEPTED":
+    case "IN_PROGRESS":
+      return "active";
+    case "SENT":
+    case "FEEDBACK_RECEIVED":
+      return "awaiting";
+    case "COMPLETED":
+      return "ended";
+    default:
+      return "draft";
+  }
+}
+
 export function contractStatusLabel(status: ContractStatus): string {
   switch (status) {
     case "GENERATING":

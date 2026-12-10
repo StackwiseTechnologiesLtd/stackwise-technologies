@@ -1,22 +1,22 @@
 import type { ContractStatus } from "@/lib/contracts/types";
-import { contractStatusLabel } from "@/lib/contracts/types";
+import { contractBucket, contractStatusLabel } from "@/lib/contracts/types";
 
-const styles: Record<ContractStatus, string> = {
-  GENERATING: "bg-violet-950 text-violet-300",
-  GENERATION_FAILED: "bg-red-950 text-red-300",
-  PENDING_REVIEW: "bg-amber-950 text-amber-300",
-  SENT: "bg-blue-950 text-blue-300",
-  FEEDBACK_RECEIVED: "bg-orange-950 text-orange-300",
-  ACCEPTED: "bg-emerald-950 text-emerald-300",
-  IN_PROGRESS: "bg-sky-950 text-sky-300",
-  COMPLETED: "bg-zinc-800 text-zinc-300",
+const dots: Record<ReturnType<typeof contractBucket>, string> = {
+  active: "bg-emerald-400",
+  awaiting: "bg-sky-400",
+  draft: "bg-zinc-400",
+  ended: "bg-zinc-500",
 };
 
 export function ContractStatusBadge({ status }: { status: ContractStatus }) {
+  const bucket = contractBucket(status);
+  const failed = status === "GENERATION_FAILED";
   return (
-    <span
-      className={`inline-flex w-fit rounded-sm px-2.5 py-0.5 text-xs font-medium ${styles[status]}`}
-    >
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-2 py-0.5 text-xs text-foreground">
+      <span
+        aria-hidden
+        className={`size-1.5 shrink-0 rounded-full ${failed ? "bg-red-400" : dots[bucket]}`}
+      />
       {contractStatusLabel(status)}
     </span>
   );

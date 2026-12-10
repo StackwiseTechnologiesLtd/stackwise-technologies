@@ -396,7 +396,7 @@ export function AdminShell({
           }}
         >
           <div
-            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" ? "max-w-[88rem]" : "max-w-6xl"}`}
+            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname.startsWith("/admin/contracts") ? "max-w-[88rem]" : "max-w-6xl"}`}
           >
             {children}
           </div>
