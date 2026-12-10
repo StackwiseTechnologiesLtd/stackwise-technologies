@@ -11,6 +11,7 @@ import {
   StackwiseSelect,
   StackwiseTimePicker,
 } from "@/components/stackwise";
+import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -24,11 +25,153 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
   );
 }
 
-function ThumbnailShell({ children }: { children: ReactNode }) {
+/** Static card art — not live components (playground opens on click). */
+export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
   return (
-    <div className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-surface)] p-2 opacity-90">
-      <div className="pointer-events-none w-full scale-[0.92] transform-gpu">{children}</div>
+    <div
+      className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-canvas)] p-3"
+      aria-hidden
+    >
+      <div className="w-full max-w-[13rem] scale-100">{thumbnailForSlug(slug)}</div>
     </div>
+  );
+}
+
+function thumbnailForSlug(slug: string): ReactNode {
+  const field = `${ADMIN_INPUT} flex items-center gap-2 text-left text-xs text-foreground`;
+  switch (slug) {
+    case "date-picker":
+      return (
+        <div className={field}>
+          <CalendarIcon />
+          <span>Fri, Dec 11, 2026</span>
+        </div>
+      );
+    case "time-picker":
+      return (
+        <div className={field}>
+          <ClockIcon />
+          <span>2:30 PM</span>
+        </div>
+      );
+    case "color-picker":
+      return (
+        <div className="flex items-center gap-2">
+          <span className="size-8 shrink-0 rounded-md border border-[var(--admin-border)] bg-[#6366f1]" />
+          <div className={field}>
+            <span className="font-mono text-[11px]">#6366F1</span>
+          </div>
+        </div>
+      );
+    case "file-picker":
+      return (
+        <div className="rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-5 text-center text-[10px] leading-snug text-muted">
+          Drop files or browse
+        </div>
+      );
+    case "select":
+      return (
+        <div className={`${field} justify-between`}>
+          <span>Europe</span>
+          <ChevronIcon />
+        </div>
+      );
+    case "multi-select":
+      return (
+        <div className={`${field} min-h-9 flex-wrap gap-1 py-1.5`}>
+          <span className="rounded-md bg-[var(--admin-nav-active)] px-1.5 py-0.5 text-[10px]">CRM</span>
+          <span className="rounded-md bg-[var(--admin-nav-active)] px-1.5 py-0.5 text-[10px]">+2</span>
+        </div>
+      );
+    case "calendar":
+      return <MiniCalendarArt />;
+    case "admin-data-table":
+      return <MiniTableArt />;
+    case "admin-panel-pagination":
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted">
+          <span className="tabular-nums">1–4 of 6</span>
+          <span className="flex gap-0.5">
+            <span className="grid size-6 place-items-center rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] text-foreground">
+              1
+            </span>
+            <span className="grid size-6 place-items-center rounded border border-[var(--admin-border)] text-muted">2</span>
+          </span>
+        </div>
+      );
+    default:
+      return <div className="text-center text-[10px] text-muted">Preview</div>;
+  }
+}
+
+function MiniCalendarArt() {
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  return (
+    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 text-[9px]">
+      <div className="mb-1.5 text-center text-[10px] font-medium text-foreground">December 2026</div>
+      <div className="grid grid-cols-7 gap-0.5 text-center text-muted">
+        {days.map((d, i) => (
+          <span key={i} className="py-0.5 font-medium">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: 14 }, (_, i) => (
+          <span
+            key={i}
+            className={`grid aspect-square place-items-center rounded ${i === 10 ? "bg-accent text-white font-medium" : ""}`}
+          >
+            {i + 1}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MiniTableArt() {
+  return (
+    <div className="overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[9px]">
+      <div className="grid grid-cols-2 gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-canvas)] px-2 py-1 font-medium uppercase tracking-wide text-muted">
+        <span>Client</span>
+        <span>Status</span>
+      </div>
+      {[
+        ["Acme", "Active"],
+        ["Globex", "Active"],
+        ["Northwind", "Review"],
+      ].map(([a, b]) => (
+        <div key={a} className="grid grid-cols-2 gap-2 border-b border-[var(--admin-border)] px-2 py-1 last:border-0">
+          <span className="text-foreground">{a}</span>
+          <span className="text-muted">{b}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4 shrink-0 opacity-60" aria-hidden>
+      <rect x="3" y="4" width="14" height="13" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3 7.5h14M7 2.5v3M13 2.5v3" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4 shrink-0 opacity-60" aria-hidden>
+      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M10 6v4l2.5 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5 shrink-0 opacity-50" aria-hidden>
+      <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -47,7 +190,7 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
     case "multi-select":
       return <MultiSelectDemo />;
     case "calendar":
-      return <CalendarDemo full />;
+      return <CalendarDemo />;
     case "admin-data-table":
       return <DataTableDemo />;
     case "admin-panel-pagination":
@@ -55,14 +198,6 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
-}
-
-export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
-  return (
-    <ThumbnailShell>
-      <StackwiseComponentPlayground slug={slug} />
-    </ThumbnailShell>
-  );
 }
 
 function DatePickerDemo() {
@@ -142,19 +277,19 @@ function MultiSelectDemo() {
   );
 }
 
-function CalendarDemo({ full }: { full?: boolean }) {
+function CalendarDemo() {
   const [cursor] = useState(() => startOfDay(new Date()));
   return (
-    <PlaygroundShell className={full ? "w-full" : ""}>
+    <PlaygroundShell className="w-full">
       <StackwiseCalendar
         cursor={cursor}
         visual="studio"
         selectedIso={isoDateLocal(cursor)}
-        minMonthRowHeight={full ? "6rem" : "3.5rem"}
+        minMonthRowHeight="6rem"
         renderDayBody={({ today, dayNum }) => (
           <span className={today ? "font-medium text-accent" : "text-muted"}>{dayNum}</span>
         )}
-        className={full ? "text-sm" : "max-h-[9rem] overflow-hidden text-xs"}
+        className="text-sm"
       />
     </PlaygroundShell>
   );
