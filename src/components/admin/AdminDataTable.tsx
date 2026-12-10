@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AdminPanelPagination } from "@/components/admin/AdminPanelPagination";
+import { StackwiseSelect } from "@/components/stackwise";
 
 export type AdminTableColumn<T> = {
   id: string;
@@ -66,6 +67,14 @@ export function AdminDataTable<T>({
   const [order, setOrder] = useState<"asc" | "desc">(defaultOrder);
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(pageSize);
+  const rowSizeOptions = useMemo(
+    () =>
+      [pageSize, 10, 25, 50]
+        .filter((option, index, all) => all.indexOf(option) === index)
+        .sort((a, b) => a - b)
+        .map((option) => ({ value: String(option), label: String(option) })),
+    [pageSize],
+  );
 
   const sortColumn = columns.find((column) => column.id === orderBy && column.sortValue);
 
@@ -234,27 +243,20 @@ export function AdminDataTable<T>({
         {serverPage ? (
           <span />
         ) : (
-          <label className="flex items-center gap-2 text-xs text-muted">
-            Rows
-            <select
-              aria-label="Rows per page"
-              value={rowsPerPage}
-              onChange={(event) => {
-                setRowsPerPage(Number(event.target.value));
-                setPage(1);
-              }}
-              className="h-8 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-xs text-foreground"
-            >
-              {[pageSize, 10, 25, 50]
-                .filter((option, index, all) => all.indexOf(option) === index)
-                .sort((a, b) => a - b)
-                .map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span>Rows</span>
+            <span className="w-24">
+              <StackwiseSelect
+                aria-label="Rows per page"
+                value={String(rowsPerPage)}
+                onChange={(value) => {
+                  setRowsPerPage(Number(value));
+                  setPage(1);
+                }}
+                options={rowSizeOptions}
+              />
+            </span>
+          </div>
         )}
         <AdminPanelPagination
           currentPage={currentPage}
