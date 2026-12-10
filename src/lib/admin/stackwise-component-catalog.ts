@@ -81,6 +81,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Filter rule row — field, operator, status values with dots, remove.",
     hub: "forms",
   },
+  {
+    slug: "execution-status-card",
+    title: "Execution status",
+    description: "Run summary — success rate, segmented bar, legend, and recent execution grid.",
+    hub: "cards",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

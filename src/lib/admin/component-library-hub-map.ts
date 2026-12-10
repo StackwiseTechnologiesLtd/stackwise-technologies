@@ -45,6 +45,7 @@ export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "system-status-card": "cards",
   "metric-kpi-cards": "kpi-cards",
   "condition-status": "forms",
+  "execution-status-card": "cards",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {

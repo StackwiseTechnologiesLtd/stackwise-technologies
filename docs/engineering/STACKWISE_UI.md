@@ -19,6 +19,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `SystemStatusCard` | Uptime card with 60-day status bars (operational / degraded / maintenance) |
 | `MetricKpiCard` / `MetricKpiCardGrid` | KPI tile with tick progress bar and delta vs prior period |
 | `ConditionStatusRow` | Query filter row — field, operator, multi status values with dots |
+| `ExecutionStatusCard` | Execution summary — rate, mix bar, legend, recent run grid |
 
 ## Import
 

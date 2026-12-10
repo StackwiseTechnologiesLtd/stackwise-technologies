@@ -10,9 +10,11 @@ import {
   StackwiseMultiSelect,
   StackwiseSelect,
   StackwiseTimePicker,
+  ExecutionStatusCard,
   SystemStatusCard,
 } from "@/components/stackwise";
 import { ConditionStatusDemoStack } from "@/lib/admin/condition-status-demo";
+import { executionStatusDemoProps } from "@/lib/admin/execution-status-demo";
 import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
 import { systemStatusDemoServices } from "@/lib/admin/system-status-demo";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
@@ -116,6 +118,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       return <MiniMetricKpiArt />;
     case "condition-status":
       return <MiniConditionStatusArt />;
+    case "execution-status-card":
+      return <MiniExecutionStatusArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -308,6 +312,36 @@ function MiniTrashGlyph() {
   );
 }
 
+function MiniExecutionStatusArt() {
+  return (
+    <div className="w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2.5 shadow-[var(--admin-panel-inset)]">
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-[7px] font-semibold tracking-wider text-muted uppercase">Execution</span>
+        <span className="text-[6px] text-muted">24h</span>
+      </div>
+      <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-foreground">
+        648<span className="ml-0.5 text-[8px] font-medium text-muted">runs</span>
+      </p>
+      <p className="mt-0.5 text-[7px] text-emerald-600">88.1% ok</p>
+      <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-sm">
+        <span className="bg-emerald-500" style={{ flex: 571 }} />
+        <span className="bg-emerald-300" style={{ flex: 38 }} />
+        <span className="bg-zinc-300" style={{ flex: 14 }} />
+        <span className="bg-red-500" style={{ flex: 25 }} />
+      </div>
+      <div className="mt-2 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-px">
+        {Array.from({ length: 32 }, (_, i) => {
+          let c = "bg-emerald-500";
+          if (i === 12 || i === 28) c = "bg-red-500";
+          if (i >= 26 && i < 29) c = "bg-zinc-300";
+          if (i >= 29) c = "bg-emerald-300";
+          return <span key={i} className={`aspect-square rounded-[1px] ${c}`} />;
+        })}
+      </div>
+    </div>
+  );
+}
+
 function MiniSystemStatusArt() {
   return (
     <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 text-[8px] shadow-[var(--admin-panel-inset)]">
@@ -411,6 +445,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <MetricKpiDemo />;
     case "condition-status":
       return <ConditionStatusDemo />;
+    case "execution-status-card":
+      return <ExecutionStatusDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
@@ -580,5 +616,13 @@ function ConditionStatusDemo() {
     <PlaygroundShell className="max-w-full border-0 bg-[color-mix(in_srgb,var(--admin-border)_16%,var(--admin-canvas))] shadow-none">
       <ConditionStatusDemoStack />
     </PlaygroundShell>
+  );
+}
+
+function ExecutionStatusDemo() {
+  return (
+    <div className="w-full max-w-md">
+      <ExecutionStatusCard {...executionStatusDemoProps()} />
+    </div>
   );
 }
