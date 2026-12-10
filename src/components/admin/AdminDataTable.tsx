@@ -38,6 +38,9 @@ export function AdminDataTable<T>({
   onRefresh,
   onRowClick,
   isRowSelected,
+  header,
+  dense = false,
+  hideRefresh = false,
 }: {
   rows: T[];
   columns: AdminTableColumn<T>[];
@@ -58,9 +61,14 @@ export function AdminDataTable<T>({
   onRefresh?: () => void | Promise<void>;
   onRowClick?: (row: T) => void;
   isRowSelected?: (row: T) => boolean;
+  /** Sits inside the table frame, above the column headings. */
+  header?: ReactNode;
+  dense?: boolean;
+  hideRefresh?: boolean;
 }) {
   const router = useRouter();
   const showSearch = searchable ?? Boolean(searchText);
+  const showToolbar = showSearch || Boolean(toolbar) || !hideRefresh;
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const [orderBy, setOrderBy] = useState(defaultOrderBy ?? "");
@@ -131,7 +139,7 @@ export function AdminDataTable<T>({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3">
+      {showToolbar ? <div className="flex flex-wrap items-center gap-3">
         {showSearch ? (
           <input
             type="search"
@@ -147,7 +155,7 @@ export function AdminDataTable<T>({
         ) : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {toolbar}
-          <button
+          {hideRefresh ? null : <button
             type="button"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-xs font-medium text-foreground hover:bg-[var(--admin-surface-hover)] disabled:opacity-60"
             onClick={() => void refresh()}
@@ -165,12 +173,13 @@ export function AdminDataTable<T>({
               <path d="M21 3v6h-6" />
             </svg>
             Refresh
-          </button>
+          </button>}
         </div>
-      </div>
+      </div> : null}
 
-      <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--admin-border)]">
-        <table className="w-full text-left text-sm" style={{ minWidth }}>
+      <div className={`${showToolbar ? "mt-3" : ""} overflow-x-auto rounded-lg border border-[var(--admin-border)]`}>
+        {header ? <div className="border-b border-[var(--admin-border)]">{header}</div> : null}
+        <table className={`w-full text-left ${dense ? "text-[13px]" : "text-sm"}`} style={{ minWidth }}>
           <thead className="text-xs text-muted">
             <tr className="border-b border-[var(--admin-border)]">
               {columns.map((column) => {
@@ -227,7 +236,7 @@ export function AdminDataTable<T>({
                   {columns.map((column) => (
                     <td
                       key={column.id}
-                      className={`px-3 py-3 align-top ${column.align === "right" ? "text-right" : ""} ${column.className ?? ""}`}
+                      className={`px-3 align-middle ${dense ? "py-2" : "py-3"} ${column.align === "right" ? "text-right" : ""} ${column.className ?? ""}`}
                     >
                       {column.render(row)}
                     </td>

@@ -50,12 +50,13 @@ export function approvalStatusLabel(status: string): string {
   return status;
 }
 
-function statusClass(status: string): string {
-  if (status === "pending") return "bg-amber-950 text-amber-200";
-  if (status === "approved") return "bg-emerald-950 text-emerald-300";
-  if (status === "running") return "bg-sky-950 text-sky-200";
-  if (status === "failed") return "bg-red-950 text-red-200";
-  return "bg-white/10 text-muted";
+function statusTone(status: string): { dot: string; pill: string } {
+  if (status === "pending") return { dot: "bg-amber-300", pill: "border-amber-400/50 text-amber-200" };
+  if (status === "approved") return { dot: "bg-emerald-300", pill: "border-emerald-400/50 text-emerald-200" };
+  if (status === "running") return { dot: "bg-sky-300", pill: "border-sky-400/50 text-sky-200" };
+  if (status === "failed") return { dot: "bg-red-300", pill: "border-red-400/50 text-red-200" };
+  if (status === "denied") return { dot: "bg-stone-400", pill: "border-stone-500/50 text-stone-300" };
+  return { dot: "bg-stone-500", pill: "border-[var(--admin-border)] text-muted" };
 }
 
 function stamp(iso: string): number {
@@ -108,13 +109,20 @@ function Metric({
   color: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
-        <p className="text-xs text-muted">{label}</p>
-        <p className="mt-2 text-2xl font-medium tracking-tight tabular-nums">{value}</p>
-        <p className="mt-2 text-xs leading-relaxed text-muted">{caption}</p>
+        <p className="text-[11px] text-muted">{label}</p>
+        <p className="mt-1 text-2xl font-medium leading-none tabular-nums">{value}</p>
+        <p className="mt-1.5 text-[11px] leading-snug text-muted">{caption}</p>
       </div>
-      <AdminAreaSparkline values={values} labels={MONTHS.map((month) => month.label)} color={color} />
+      <AdminAreaSparkline
+        values={values}
+        labels={MONTHS.map((month) => month.label)}
+        color={color}
+        name="Requests"
+        formatValue={(count) => String(Math.round(count))}
+        className="h-10 w-24 shrink-0"
+      />
     </div>
   );
 }
@@ -125,6 +133,7 @@ export function ApprovalsPanel() {
   const [rows, setRows] = useState<OperatorApproval[]>([]);
   const [loading, setLoading] = useState(true);
   const [bucket, setBucket] = useState<Bucket>("waiting");
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,7 +163,16 @@ export function ApprovalsPanel() {
     return tally;
   }, [rows]);
 
-  const filtered = useMemo(() => rows.filter((row) => inBucket(row, bucket)), [bucket, rows]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (!inBucket(row, bucket)) return false;
+      if (!q) return true;
+      return `${row.title} ${approvalKindLabel(row)} ${approvalStatusLabel(row.status)} ${row.summary} ${row.channels}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [bucket, query, rows]);
   const waiting = rows.filter((row) => row.status === "pending");
   const outreach = waiting.filter((row) => row.kind === "outreach_send" && !isFollowUp(row));
   const agreements = waiting.filter((row) => row.kind === "contract_send");
@@ -162,76 +180,100 @@ export function ApprovalsPanel() {
 
   return (
     <div>
-      <h1 className="text-lg font-medium">Approvals</h1>
-      <div className="mt-4 flex flex-wrap gap-1" role="tablist">
-        {BUCKETS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={bucket === item.id}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm ${
-              bucket === item.id ? "bg-[var(--admin-nav-active)] text-foreground" : "text-muted hover:text-foreground"
-            }`}
-            onClick={() => setBucket(item.id)}
-          >
-            {item.label}
-            <span className="text-xs text-muted">{counts[item.id]}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+        <div className="flex flex-wrap items-center" role="tablist">
+          {BUCKETS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={bucket === item.id}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-sm ${
+                bucket === item.id
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted hover:text-foreground"
+              }`}
+              onClick={() => setBucket(item.id)}
+            >
+              {item.label}
+              <span className="text-xs text-muted">{counts[item.id]}</span>
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search approvals"
+          aria-label="Search approvals"
+          className="ml-auto h-8 w-56 max-w-full rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-sm outline-none placeholder:text-muted"
+        />
+        <button
+          type="button"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--admin-border)] px-3 text-xs font-medium hover:bg-[var(--admin-surface-hover)]"
+          onClick={() => void load()}
+        >
+          Refresh
+        </button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric
-          label="Waiting"
-          value={waiting.length}
-          caption="Need a yes before anything goes out"
-          values={series(waiting, (row) => row.createdAt)}
-          color="#fbbf24"
-        />
-        <Metric
-          label="Outreach"
-          value={outreach.length}
-          caption="Letter batches still unsent"
-          values={series(outreach, (row) => row.createdAt)}
-          color="#38bdf8"
-        />
-        <Metric
-          label="Agreements"
-          value={agreements.length}
-          caption="Drafts waiting to be emailed"
-          values={series(agreements, (row) => row.createdAt)}
-          color="#c4b5fd"
-        />
-        <Metric
-          label="Decided"
-          value={decided.length}
-          caption="Approved, declined, or closed"
-          values={series(decided, (row) => row.decidedAt ?? row.createdAt)}
-          color="#34d399"
-        />
-      </div>
-      <div className="mt-4">
+      <div className="mt-3">
         <AdminDataTable
           rows={filtered}
           rowKey={(row) => row.id}
-          searchPlaceholder="Search approvals"
-          onRefresh={load}
+          searchable={false}
+          hideRefresh
+          dense
           defaultOrderBy="asked"
           defaultOrder="desc"
           empty={loading ? "Loading approvals…" : "Nothing in this view."}
           onRowClick={(row) => router.push(`/admin/approvals/${row.id}`)}
-          searchText={(row) =>
-            `${row.title} ${approvalKindLabel(row)} ${approvalStatusLabel(row.status)} ${row.summary} ${row.channels}`
+          header={
+            <div className="grid sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-[var(--admin-border)]">
+              <Metric
+                label="Waiting"
+                value={waiting.length}
+                caption="Need a yes before anything goes out"
+                values={series(waiting, (row) => row.createdAt)}
+                color="#fbbf24"
+              />
+              <Metric
+                label="Outreach"
+                value={outreach.length}
+                caption="Letter batches still unsent"
+                values={series(outreach, (row) => row.createdAt)}
+                color="#38bdf8"
+              />
+              <Metric
+                label="Agreements"
+                value={agreements.length}
+                caption="Drafts waiting to be emailed"
+                values={series(agreements, (row) => row.createdAt)}
+                color="#c4b5fd"
+              />
+              <Metric
+                label="Decided"
+                value={decided.length}
+                caption="Approved, declined, or closed"
+                values={series(decided, (row) => row.decidedAt ?? row.createdAt)}
+                color="#34d399"
+              />
+            </div>
           }
           columns={[
+            {
+              id: "n",
+              label: "#",
+              className: "w-10 text-muted",
+              render: (row) => filtered.findIndex((item) => item.id === row.id) + 1,
+            },
             {
               id: "request",
               label: "Request",
               sortValue: (row) => row.title,
               render: (row) => (
-                <span>
-                  <span className="block font-medium">{row.title}</span>
-                  <span className="mt-0.5 block max-w-md truncate text-xs text-muted">{row.summary}</span>
+                <span className="inline-flex items-center gap-2">
+                  <span className={`size-1.5 shrink-0 rounded-full ${statusTone(row.status).dot}`} />
+                  <span className="font-medium">{row.title}</span>
                 </span>
               ),
             },
@@ -239,6 +281,7 @@ export function ApprovalsPanel() {
               id: "kind",
               label: "Kind",
               sortValue: (row) => approvalKindLabel(row),
+              className: "text-muted",
               render: (row) => approvalKindLabel(row),
             },
             {
@@ -246,7 +289,8 @@ export function ApprovalsPanel() {
               label: "Status",
               sortValue: (row) => row.status,
               render: (row) => (
-                <span className={`inline-flex rounded-sm px-2 py-0.5 text-xs font-medium ${statusClass(row.status)}`}>
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(row.status).pill}`}>
+                  <span className={`size-1.5 rounded-full ${statusTone(row.status).dot}`} />
                   {approvalStatusLabel(row.status)}
                 </span>
               ),

@@ -11,10 +11,16 @@ export function AdminAreaSparkline({
   values,
   labels,
   color = "#e4e4e7",
+  name = "Amount",
+  formatValue = (value) => formatMoney(value, "USD"),
+  className = "h-12 w-28 shrink-0",
 }: {
   values: number[];
   labels: string[];
   color?: string;
+  name?: string;
+  formatValue?: (value: number) => string;
+  className?: string;
 }) {
   const data = values.length > 1 ? values : [0, 0, 0, 0, 0, 0];
   const options: ApexOptions = {
@@ -49,13 +55,13 @@ export function AdminAreaSparkline({
     tooltip: {
       theme: "dark",
       x: { show: true },
-      y: { formatter: (value) => formatMoney(Number(value) || 0, "USD") },
+      y: { formatter: (value) => formatValue(Number(value) || 0) },
     },
   };
 
   return (
-    <div className="h-12 w-28 shrink-0">
-      <Chart type="area" series={[{ name: "Amount", data }]} options={options} width="100%" height="100%" />
+    <div className={className}>
+      <Chart type="area" series={[{ name, data }]} options={options} width="100%" height="100%" />
     </div>
   );
 }

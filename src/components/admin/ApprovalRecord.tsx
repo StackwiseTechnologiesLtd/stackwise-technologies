@@ -7,7 +7,7 @@ import type { GrowthOutreachItem } from "@/lib/growth/outreach-types";
 import type { OperatorApproval } from "@/lib/ops/approvals";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
-import { ADMIN_BTN_GHOST, ADMIN_BTN_PRIMARY, ADMIN_INPUT } from "@/lib/ui/admin";
+import { ADMIN_BTN_GHOST, ADMIN_BTN_PRIMARY } from "@/lib/ui/admin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -18,6 +18,17 @@ function when(iso: string | null): string {
   if (!iso) return "—";
   const value = Date.parse(iso);
   return Number.isNaN(value) ? "—" : formatDate(value);
+}
+
+function ago(iso: string): string {
+  const value = Date.parse(iso);
+  if (Number.isNaN(value)) return "";
+  const hours = Math.round((Date.now() - value) / 36e5);
+  if (hours < 1) return "just now";
+  if (hours < 48) return `${hours}h`;
+  const days = Math.round(hours / 24);
+  if (days < 14) return `${days}d`;
+  return formatDate(value);
 }
 
 const PROMPTS = ["What's waiting?", "What should I check before I decide?"];
@@ -70,7 +81,9 @@ export function ApprovalRecord({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState(false);
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(true);
   const [pending, setPending] = useState<PendingQuestion>(null);
 
   const load = useCallback(async () => {
@@ -80,7 +93,9 @@ export function ApprovalRecord({
       const res = await fetch(`/api/admin/growth/outreach/runs/${approval.resourceKey}`);
       if (!res.ok) throw new Error("Could not load these drafts");
       const json = (await res.json()) as { items: GrowthOutreachItem[] };
-      setItems(json.items ?? []);
+      const next = json.items ?? [];
+      setItems(next);
+      setSelectedId((current) => current ?? next.find((item) => item.status === "awaiting_approval")?.id ?? null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Load failed");
     } finally {
@@ -217,9 +232,10 @@ export function ApprovalRecord({
         : approval.status === "failed"
           ? "bg-red-300"
           : "bg-stone-400";
+  const selected = waiting.find((item) => item.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]">
+    <div className="relative flex h-[calc(100dvh-7.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--admin-border)] px-3">
         <Link href="/admin/approvals" aria-label="Close" className="rounded-md px-2 py-1 text-sm text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground">
           ×
@@ -247,32 +263,46 @@ export function ApprovalRecord({
         </p>
         <button
           type="button"
-          className={`ml-auto rounded-lg border px-2.5 py-1 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)]" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
+          className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
           aria-pressed={chatOpen}
           onClick={() => setChatOpen((open) => !open)}
         >
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 1 1 18 0Z" />
+          </svg>
           Ask Marc
         </button>
       </header>
-      <div className={`grid min-h-0 flex-1 ${chatOpen ? "xl:grid-cols-[20rem_minmax(0,1fr)_22rem]" : "xl:grid-cols-[20rem_minmax(0,1fr)]"}`}>
-      <aside className="overflow-auto border-b border-[var(--admin-border)] p-4 xl:border-r xl:border-b-0">
-        <h1 className="text-lg font-medium leading-snug">{approval.title}</h1>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
+      <aside className="overflow-auto border-b border-[var(--admin-border)] px-4 py-4 lg:border-r lg:border-b-0">
+        <h1 className="text-[15px] font-medium leading-snug">{approval.title}</h1>
         <p className="mt-1 text-xs text-muted">
           {approvalKindLabel(approval)} · {when(approval.createdAt)}
+          {pendingDecision ? <span className="text-amber-200"> · Waiting on you</span> : null}
         </p>
         {pendingDecision ? (
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={ADMIN_BTN_GHOST} disabled={busy !== null} onClick={() => void decide("deny")}>
-              {busy === "deny" ? "Declining…" : "Decline"}
-            </button>
-            <button type="button" className={ADMIN_BTN_PRIMARY} disabled={busy !== null} onClick={() => void decide("approve")}>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-full bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-60"
+              disabled={busy !== null}
+              onClick={() => void decide("approve")}
+            >
               {busy === "approve" ? "Sending…" : "Approve and send"}
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-[var(--admin-border)] px-3 py-1 text-sm text-muted hover:text-foreground disabled:opacity-60"
+              disabled={busy !== null}
+              onClick={() => void decide("deny")}
+            >
+              {busy === "deny" ? "Declining…" : "Decline"}
             </button>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-muted">{approvalStatusLabel(approval.status)}</p>
+          <p className="mt-3 text-sm text-muted">{approvalStatusLabel(approval.status)}</p>
         )}
-        <h2 className="mt-6 text-xs text-muted">Request</h2>
+        <h2 className="mt-5 text-xs text-muted">Request</h2>
         <dl className="mt-1">
           <Field label="Status">
             <span className="inline-flex items-center gap-1.5">
@@ -303,89 +333,125 @@ export function ApprovalRecord({
         {approval.errorMessage ? <p className="mt-3 text-sm text-red-300">{approval.errorMessage}</p> : null}
       </aside>
 
-      <section className="flex min-h-[24rem] min-w-0 flex-col">
+      <section className="flex min-h-0 min-w-0 flex-col">
         <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
-          <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
-            <p className="flex items-center gap-2 text-xs text-muted">
+          <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs text-muted"
+              aria-expanded={summaryOpen}
+              onClick={() => setSummaryOpen((open) => !open)}
+            >
               <span className="size-1.5 rounded-full bg-sky-300" />
               Summary
-            </p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{approval.summary}</p>
+              <span className="ml-auto">{summaryOpen ? "▾" : "▸"}</span>
+            </button>
+            {summaryOpen ? <p className="whitespace-pre-wrap px-4 pb-4 text-sm leading-relaxed">{approval.summary}</p> : null}
           </article>
-          {approval.kind === "outreach_send" && !loading
-            ? waiting.map((item) => {
-                const text = draftText(item);
-                const dirty = text.subject !== item.subjectLine || text.body !== item.bodyText;
-                const who = item.companyName || item.recipientName || "Lead";
-                return (
-                  <article key={item.id} className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-medium">{who}</p>
-                      <p className="text-xs text-muted">{item.recipientEmail}</p>
-                    </div>
-                    {pendingDecision ? (
-                      <>
-                        <label className="mt-3 block text-xs text-muted" htmlFor={`subject-${item.id}`}>
-                          Subject
-                        </label>
-                        <input
-                          id={`subject-${item.id}`}
-                          className={`${ADMIN_INPUT} mt-1`}
-                          value={text.subject}
-                          onChange={(event) =>
-                            setEdits((prev) => ({
-                              ...prev,
-                              [item.id]: { ...draftText(item), subject: event.target.value },
-                            }))
-                          }
-                        />
-                        <label className="mt-3 block text-xs text-muted" htmlFor={`body-${item.id}`}>
-                          Letter
-                        </label>
-                        <textarea
-                          id={`body-${item.id}`}
-                          className={`${ADMIN_INPUT} mt-1 min-h-36 resize-y`}
-                          value={text.body}
-                          onChange={(event) =>
-                            setEdits((prev) => ({
-                              ...prev,
-                              [item.id]: { ...draftText(item), body: event.target.value },
-                            }))
-                          }
-                        />
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <button type="button" className={ADMIN_BTN_GHOST} disabled={!dirty || savingId === item.id} onClick={() => void saveDraft(item)}>
-                            {savingId === item.id ? "Saving…" : "Save"}
-                          </button>
-                          <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === item.id} onClick={() => void holdDraft(item)}>
-                            Leave out
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <p className="mt-2 text-sm font-medium">{item.subjectLine}</p>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">{item.bodyText}</p>
-                      </>
-                    )}
-                  </article>
-                );
-              })
-            : null}
+          {approval.kind === "contract_send" ? (
+            <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-sm">
+              <p>This agreement is ready to email.</p>
+              <Link href={`/admin/contracts/${approval.resourceKey}`} className="mt-2 inline-block hover:underline">
+                Open the agreement
+              </Link>
+            </article>
+          ) : null}
+          {loading ? <p className="text-sm text-muted">Loading letters…</p> : null}
+          {waiting.map((item) => {
+            const who = item.companyName || item.recipientName || "Lead";
+            const active = item.id === selected?.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className={`flex w-full gap-3 rounded-lg border p-3 text-left ${
+                  active ? "border-white/25 bg-[var(--admin-surface)]" : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:border-white/15"
+                }`}
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs">{who.slice(0, 1).toUpperCase()}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-medium">{who}</span>
+                    <span className="shrink-0 text-xs text-muted">{ago(item.createdAt)}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted">{item.subjectLine}</span>
+                  <span className="mt-1 line-clamp-3 block text-sm leading-relaxed text-muted">{item.bodyText}</span>
+                </span>
+              </button>
+            );
+          })}
           {pendingDecision
             ? held.map((item) => (
-                <article key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--admin-border)] px-4 py-3 text-sm text-muted">
-                  <span>Left out: {item.companyName || item.recipientName || "Lead"}</span>
+                <div key={item.id} className="flex items-center justify-between gap-3 px-1 text-sm text-muted">
+                  <span>Left out · {item.companyName || item.recipientName || "Lead"}</span>
                   <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === item.id} onClick={() => void holdDraft(item, true)}>
                     Put back
                   </button>
-                </article>
+                </div>
               ))
             : null}
         </div>
+        {pendingDecision && selected ? (
+          <form
+            className="shrink-0 border-t border-[var(--admin-border)] p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveDraft(selected);
+            }}
+          >
+            <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+              <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3 py-2 text-xs text-muted">
+                <span>Letter</span>
+                <span className="truncate text-foreground">{selected.companyName || selected.recipientName || "Lead"}</span>
+                <span className="ml-auto truncate">{selected.recipientEmail}</span>
+              </div>
+              <label className="sr-only" htmlFor="letter-subject">Subject</label>
+              <input
+                id="letter-subject"
+                className="w-full border-b border-[var(--admin-border)] bg-transparent px-3 py-2 text-sm outline-none"
+                value={draftText(selected).subject}
+                onChange={(event) =>
+                  setEdits((prev) => ({
+                    ...prev,
+                    [selected.id]: { ...draftText(selected), subject: event.target.value },
+                  }))
+                }
+              />
+              <label className="sr-only" htmlFor="letter-body">Letter</label>
+              <textarea
+                id="letter-body"
+                rows={3}
+                className="max-h-24 min-h-16 w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm leading-relaxed outline-none"
+                value={draftText(selected).body}
+                onChange={(event) =>
+                  setEdits((prev) => ({
+                    ...prev,
+                    [selected.id]: { ...draftText(selected), body: event.target.value },
+                  }))
+                }
+              />
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === selected.id} onClick={() => void holdDraft(selected)}>
+                  Leave out
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-md bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-40"
+                  disabled={
+                    savingId === selected.id ||
+                    (draftText(selected).subject === selected.subjectLine && draftText(selected).body === selected.bodyText)
+                  }
+                >
+                  {savingId === selected.id ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : null}
       </section>
       {chatOpen ? (
-        <aside className="flex min-h-[24rem] flex-col border-t border-[var(--admin-border)] xl:min-h-0 xl:border-t-0 xl:border-l">
+        <aside className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[24rem] flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl">
           <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] px-3">
             <p className="truncate text-sm text-muted">
               Marc <span className="px-1">/</span> <span className="text-foreground">This request</span>
