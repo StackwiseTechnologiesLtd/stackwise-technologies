@@ -10,7 +10,6 @@ import { loadInvoiceBoard } from "@/lib/admin/invoice-board";
 import { getAdminSession } from "@/lib/auth/session";
 import { getPaymentLinkById } from "@/lib/db/payment-links";
 import { canAccessReceipt } from "@/lib/payments/receipt-access";
-import { InvoiceView } from "@/components/payments/InvoiceView";
 import { ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 
 function siteUrl() {
@@ -52,7 +51,6 @@ export default async function PaymentLinkDetailPage({
         <GatewayPaymentSummary link={link} />
         <ManualPaymentSummary link={link} />
         <RecordManualPaymentForm link={link} />
-        <InvoiceView link={link} />
         <PaymentAuditLog paymentLinkId={link.id} />
       </div>
     </InvoicesWorkspace>

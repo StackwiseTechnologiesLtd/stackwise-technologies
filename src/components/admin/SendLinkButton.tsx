@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastProvider";
 import { ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 
-export function SendLinkButton({ id }: { id: string }) {
+export function SendLinkButton({ id, className = ADMIN_BTN_SECONDARY }: { id: string; className?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
@@ -32,7 +32,7 @@ export function SendLinkButton({ id }: { id: string }) {
       type="button"
       onClick={send}
       disabled={loading}
-      className={ADMIN_BTN_SECONDARY}
+      className={className}
     >
       {loading ? "Sending…" : "Email payment link"}
     </button>
