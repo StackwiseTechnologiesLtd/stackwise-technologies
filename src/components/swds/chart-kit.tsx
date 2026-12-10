@@ -30,6 +30,7 @@ export function useChartIds() {
     hatch: "swh" + id,
     shadow: "sws" + id,
     area: (k: string) => "swa" + id + k,
+    clip: (k: string) => "swclip" + id + k,
   };
 }
 
