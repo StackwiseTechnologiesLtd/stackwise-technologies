@@ -12,6 +12,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   calendar: "src/components/calendar/StackwiseCalendar.tsx",
   "admin-data-table": "src/components/admin/AdminDataTable.tsx",
   "admin-panel-pagination": "src/components/admin/AdminPanelPagination.tsx",
+  "system-status-card": "src/components/stackwise/SystemStatusCard.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

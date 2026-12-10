@@ -14,3 +14,10 @@ export { StackwiseSelect } from "@/components/stackwise/StackwiseSelect";
 export type { StackwiseSelectOption } from "@/components/stackwise/StackwiseSelect";
 export { StackwiseMultiSelect } from "@/components/stackwise/StackwiseMultiSelect";
 export type { StackwiseMultiSelectOption } from "@/components/stackwise/StackwiseMultiSelect";
+
+export { SystemStatusCard } from "@/components/stackwise/SystemStatusCard";
+export type {
+  StatusDayState,
+  SystemStatusCardProps,
+  SystemStatusSeries,
+} from "@/components/stackwise/SystemStatusCard";

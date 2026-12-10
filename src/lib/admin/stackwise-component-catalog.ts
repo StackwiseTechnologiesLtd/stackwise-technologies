@@ -63,6 +63,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Audit-style footer: range text plus « numbered pages ».",
     hub: "tables",
   },
+  {
+    slug: "system-status-card",
+    title: "System status",
+    description: "Uptime summary with 60-day capsule timeline, per-service bars, and status legend.",
+    hub: "cards",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

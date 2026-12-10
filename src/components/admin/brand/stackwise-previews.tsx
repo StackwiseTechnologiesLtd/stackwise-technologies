@@ -10,7 +10,9 @@ import {
   StackwiseMultiSelect,
   StackwiseSelect,
   StackwiseTimePicker,
+  SystemStatusCard,
 } from "@/components/stackwise";
+import { systemStatusDemoServices } from "@/lib/admin/system-status-demo";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
 import { useMemo, useState, type ReactNode } from "react";
@@ -99,6 +101,8 @@ function thumbnailForSlug(slug: string): ReactNode {
           </span>
         </div>
       );
+    case "system-status-card":
+      return <MiniSystemStatusArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -122,6 +126,37 @@ function MiniCalendarArt() {
           >
             {i + 1}
           </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MiniSystemStatusArt() {
+  return (
+    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 text-[8px] shadow-[var(--admin-panel-inset)]">
+      <div className="flex items-center justify-between gap-1">
+        <span className="font-semibold text-foreground">System status</span>
+        <span className="rounded-full bg-emerald-500/15 px-1 py-px text-[7px] text-emerald-700">OK</span>
+      </div>
+      <div className="mt-2 space-y-1.5">
+        {["Bank", "Pay", "Reports"].map((label, row) => (
+          <div key={label}>
+            <span className="text-muted">{label}</span>
+            <div className="mt-0.5 flex h-4 gap-px">
+              {Array.from({ length: 24 }, (_, i) => (
+                <span
+                  key={i}
+                  className="flex-1 rounded-full bg-emerald-500"
+                  style={{
+                    opacity: row === 0 && i === 18 ? 1 : row === 2 && i === 10 ? 1 : 0.35 + (i / 23) * 0.65,
+                    backgroundColor:
+                      row === 0 && i === 18 ? "#f97316" : row === 2 && i === 10 ? "#eab308" : "#22c55e",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </div>
@@ -195,6 +230,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <DataTableDemo />;
     case "admin-panel-pagination":
       return <PaginationDemo />;
+    case "system-status-card":
+      return <SystemStatusDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
@@ -342,5 +379,13 @@ function PaginationDemo() {
         onPageChange={setPage}
       />
     </PlaygroundShell>
+  );
+}
+
+function SystemStatusDemo() {
+  return (
+    <div className="w-full max-w-2xl">
+      <SystemStatusCard services={systemStatusDemoServices()} />
+    </div>
   );
 }

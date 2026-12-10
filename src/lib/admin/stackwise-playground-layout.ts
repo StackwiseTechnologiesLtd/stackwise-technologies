@@ -57,6 +57,11 @@ const LAYOUT: Record<string, StackwisePlaygroundLayout> = {
     bodyClass: "overflow-visible p-4 sm:p-6",
     innerClass: "pb-2 pt-1",
   },
+  "system-status-card": {
+    dialogMaxWidth: "max-w-2xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-4 sm:p-5",
+    innerClass: "pb-4 pt-0",
+  },
 };
 
 export function stackwisePlaygroundLayout(slug: string): StackwisePlaygroundLayout {
