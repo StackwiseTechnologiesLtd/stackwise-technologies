@@ -136,20 +136,26 @@ function MiniCalendarArt() {
 }
 
 function MiniMetricKpiArt() {
+  const track = "color-mix(in srgb, var(--admin-border) 55%, var(--admin-canvas))";
   return (
     <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 shadow-[var(--admin-panel-inset)]">
-      <p className="text-[8px] font-medium text-muted">Total revenue</p>
-      <p className="text-sm font-semibold tabular-nums text-foreground">$48,290</p>
-      <div className="mt-1.5 flex h-3 gap-px">
-        {Array.from({ length: 16 }, (_, i) => (
-          <span
-            key={i}
-            className="flex-1 rounded-sm"
-            style={{ backgroundColor: i < 5 ? "#ef5f52" : "var(--admin-border)" }}
-          />
-        ))}
+      <div className="flex items-center gap-1">
+        <span className="size-2.5 rounded-full bg-muted/40" aria-hidden />
+        <p className="text-[8px] font-medium text-muted">Total revenue</p>
       </div>
-      <p className="mt-1 text-[7px] text-emerald-600">+18.4%</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">$48,290</p>
+      <div className="mt-1.5 rounded bg-[var(--admin-canvas)] px-1 py-0.5">
+        <div className="flex h-2.5 justify-between gap-px">
+          {Array.from({ length: 14 }, (_, i) => (
+            <span
+              key={i}
+              className="w-px shrink-0 rounded-full"
+              style={{ backgroundColor: i < 5 ? "#ef5f52" : track }}
+            />
+          ))}
+        </div>
+      </div>
+      <p className="mt-1 text-[7px] font-medium text-emerald-600">+18.4%</p>
     </div>
   );
 }

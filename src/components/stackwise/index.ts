@@ -23,4 +23,8 @@ export type {
 } from "@/components/stackwise/SystemStatusCard";
 
 export { MetricKpiCard, MetricKpiCardGrid } from "@/components/stackwise/MetricKpiCard";
-export type { MetricKpiCardProps, MetricKpiIcon } from "@/components/stackwise/MetricKpiCard";
+export type {
+  MetricKpiCardProps,
+  MetricKpiIcon,
+  MetricKpiMenuItem,
+} from "@/components/stackwise/MetricKpiCard";

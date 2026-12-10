@@ -1,8 +1,11 @@
+"use client";
+
 import {
   MetricKpiCard,
   MetricKpiCardGrid,
   type MetricKpiCardProps,
 } from "@/components/stackwise/MetricKpiCard";
+import { useToast } from "@/components/ToastProvider";
 
 export const METRIC_KPI_DEMO_ITEMS: MetricKpiCardProps[] = [
   {
@@ -40,10 +43,15 @@ export const METRIC_KPI_DEMO_ITEMS: MetricKpiCardProps[] = [
 ];
 
 export function MetricKpiDemoGrid() {
+  const toast = useToast();
   return (
     <MetricKpiCardGrid>
       {METRIC_KPI_DEMO_ITEMS.map((item) => (
-        <MetricKpiCard key={item.label} {...item} />
+        <MetricKpiCard
+          key={item.label}
+          {...item}
+          onMenuAction={(id) => toast.success(`${item.label}: ${id}`)}
+        />
       ))}
     </MetricKpiCardGrid>
   );
