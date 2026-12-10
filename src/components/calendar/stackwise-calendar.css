@@ -98,6 +98,27 @@
   flex-shrink: 0;
 }
 
+.sw-cal--studio .sw-cal-g .sw-cal-day .dn {
+  font-size: 15px;
+  font-weight: 600;
+  width: 2rem;
+  height: 2rem;
+  align-self: flex-start;
+}
+
+.sw-cal--studio .sw-cal-g .sw-cal-day:has(.sw-cal-day-body:empty) {
+  justify-content: center;
+  align-items: center;
+}
+
+.sw-cal--studio .sw-cal-g .sw-cal-day:has(.sw-cal-day-body:empty) .dn {
+  align-self: center;
+  font-size: 17px;
+  font-weight: 700;
+  width: 2.35rem;
+  height: 2.35rem;
+}
+
 .sw-cal--scrapbook .sw-cal-day .dn {
   width: auto;
   height: auto;
@@ -120,10 +141,16 @@
 }
 
 .sw-cal--studio .sw-cal-day.today .dn {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 13px;
+  width: 2.35rem;
+  height: 2.35rem;
+  font-size: 17px;
   font-weight: 700;
+}
+
+.sw-cal--studio .sw-cal-g .sw-cal-day.today:has(.sw-cal-day-body:empty) .dn {
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 19px;
 }
 
 .sw-cal--studio .sw-cal-day.selected {

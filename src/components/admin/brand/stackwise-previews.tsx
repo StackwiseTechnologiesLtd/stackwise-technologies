@@ -135,7 +135,11 @@ function MiniCalendarArt() {
         {Array.from({ length: 14 }, (_, i) => (
           <span
             key={i}
-            className={`grid aspect-square place-items-center rounded ${i === 10 ? "bg-accent text-white font-medium" : ""}`}
+            className={`grid min-h-[1.35rem] place-items-center rounded text-[9px] tabular-nums ${
+              i === 10
+                ? "bg-accent text-[11px] font-semibold text-white shadow-[0_0_0_1px_var(--accent)]"
+                : "text-muted"
+            }`}
           >
             {i + 1}
           </span>
@@ -247,35 +251,60 @@ function MiniMetricKpiIcon({ name }: { name: (typeof MINI_KPI_TILES)[number]["ic
 }
 
 function MiniConditionStatusArt() {
+  const chip =
+    "inline-flex h-6 items-center gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1.5 text-[9px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.04)]";
+  const tag =
+    "inline-flex h-4 items-center gap-1 rounded bg-[color-mix(in_srgb,var(--admin-border)_28%,var(--admin-surface))] px-1 text-[8px] font-medium text-foreground";
   return (
-    <div className="flex w-full items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--admin-border)_18%,var(--admin-canvas))] p-2">
-      <span className="shrink-0 text-[8px] font-medium text-muted">and</span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5 text-[7px] font-medium">
-        <span className="size-1.5 rounded-sm bg-muted/40" aria-hidden />
-        <span className="font-mono text-muted">status</span>
-        <ChevronIcon />
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5 text-[7px] font-medium text-foreground">
-        is any of
-        <ChevronIcon />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-1 py-0.5">
-        {["Error", "Timeout"].map((label) => (
-          <span
-            key={label}
-            className="inline-flex items-center gap-0.5 rounded bg-[color-mix(in_srgb,var(--admin-border)_25%,var(--admin-surface))] px-0.5 py-px text-[6px] font-medium"
-          >
-            <span className="size-1 rounded-full bg-red-500" aria-hidden />
-            {label}
-            <span className="text-muted">×</span>
-          </span>
-        ))}
-        <ChevronIcon />
-      </span>
-      <span className="shrink-0 text-[9px] text-muted" aria-hidden>
-        ⌫
-      </span>
+    <div className="w-full rounded-lg bg-[color-mix(in_srgb,var(--admin-border)_14%,var(--admin-canvas))] p-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[9px] font-medium text-muted">and</span>
+        <span className={chip}>
+          <MiniWarningGlyph />
+          <span className="font-mono text-[8px] text-muted">status</span>
+          <ChevronIcon />
+        </span>
+        <span className={`${chip} text-foreground`}>
+          is any of
+          <ChevronIcon />
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-1.5">
+        <div className={`${chip} h-7 min-h-7 flex-1 flex-wrap justify-start gap-1 py-0.5`}>
+          {["Error", "Timeout"].map((label) => (
+            <span key={label} className={tag}>
+              <span className="size-1.5 shrink-0 rounded-full bg-red-500" />
+              {label}
+              <span className="text-[10px] leading-none text-muted">×</span>
+            </span>
+          ))}
+          <ChevronIcon />
+        </div>
+        <span className="grid size-6 shrink-0 place-items-center text-muted">
+          <MiniTrashGlyph />
+        </span>
+      </div>
     </div>
+  );
+}
+
+function MiniWarningGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+      <path d="M8 2.5L13.5 12.5H2.5L8 2.5Z" strokeLinejoin="round" />
+      <path d="M8 6.5V9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MiniTrashGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden>
+      <path d="M6.25 3.25h3.5" strokeLinecap="round" />
+      <path d="M5.5 3.25V2.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v.5" />
+      <path d="M3.25 4.25h9.5" strokeLinecap="round" />
+      <path d="M4.75 4.25l.5 7.25a.75.75 0 0 0 .75.7h4a.75.75 0 0 0 .75-.7l.5-7.25" strokeLinejoin="round" />
+    </svg>
   );
 }
 
