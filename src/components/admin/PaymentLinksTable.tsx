@@ -62,7 +62,7 @@ export function PaymentLinksTable({
       empty={links.length === 0 ? emptyMessage : "No payment links match your filters."}
       searchText={(link) => `${link.invoiceNumber} ${link.customerName} ${link.customerEmail}`}
       toolbar={
-        <div className="w-full sm:w-44">
+        <div className="w-44">
           <StackwiseSelect<PaymentLinkStatus | "ALL">
             aria-label="Filter by status"
             value={status}

@@ -132,26 +132,28 @@ export function AdminDataTable<T>({
             className="h-8 w-56 max-w-full rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-sm outline-none placeholder:text-muted"
           />
         ) : null}
-        {toolbar}
-        <button
-          type="button"
-          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-xs font-medium text-foreground hover:bg-[var(--admin-surface-hover)] disabled:opacity-60"
-          onClick={() => void refresh()}
-          disabled={refreshing}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className={`size-3.5 ${refreshing ? "animate-spin" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {toolbar}
+          <button
+            type="button"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-xs font-medium text-foreground hover:bg-[var(--admin-surface-hover)] disabled:opacity-60"
+            onClick={() => void refresh()}
+            disabled={refreshing}
           >
-            <path d="M21 12a9 9 0 1 1-2.6-6.3" />
-            <path d="M21 3v6h-6" />
-          </svg>
-          Refresh
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              className={`size-3.5 ${refreshing ? "animate-spin" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
+              <path d="M21 12a9 9 0 1 1-2.6-6.3" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--admin-border)]">

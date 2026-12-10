@@ -49,7 +49,7 @@ export function PaymentAuditLogsPanel({
         logs={filtered}
         showInvoice={showInvoice}
         toolbar={
-          <div className="w-full sm:w-52">
+          <div className="w-52">
             <StackwiseSelect<PaymentAuditEvent | "ALL">
               aria-label="Filter by event"
               value={event}
