@@ -514,7 +514,7 @@ function InvoiceSheet({
                   <dt className="text-xs text-muted">Invoice no.</dt>
                   <dd className="mt-1 font-mono">{link.invoiceNumber}</dd>
                 </div>
-                <div>
+                <div className="sm:text-right">
                   <dt className="text-xs text-muted">Issued</dt>
                   <dd className="mt-1">{formatDate(link.sentAt ?? link.createdAt)}</dd>
                 </div>
@@ -527,7 +527,7 @@ function InvoiceSheet({
                   <p className="text-xs text-muted">{COMPANY_WEBSITE}</p>
                   <p className="text-xs text-muted">RC {COMPANY_RC}</p>
                 </div>
-                <div>
+                <div className="sm:text-right">
                   <p className="text-xs text-muted">Bill to</p>
                   <p className="mt-1">{link.customerName}</p>
                   <p className="break-all text-xs text-muted">{link.customerEmail}</p>
