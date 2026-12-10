@@ -1,0 +1,31 @@
+import fs from "node:fs";
+import path from "node:path";
+
+/** Gallery slug → repo source file (primary component file). */
+const STACKWISE_SOURCE_FILES: Record<string, string> = {
+  "date-picker": "src/components/calendar/StackwiseDatePicker.tsx",
+  "time-picker": "src/components/calendar/StackwiseTimePicker.tsx",
+  "color-picker": "src/components/calendar/StackwiseColorPicker.tsx",
+  "file-picker": "src/components/calendar/StackwiseFilePicker.tsx",
+  select: "src/components/stackwise/StackwiseSelect.tsx",
+  "multi-select": "src/components/stackwise/StackwiseMultiSelect.tsx",
+  calendar: "src/components/calendar/StackwiseCalendar.tsx",
+  "admin-data-table": "src/components/admin/AdminDataTable.tsx",
+  "admin-panel-pagination": "src/components/admin/AdminPanelPagination.tsx",
+};
+
+export function loadStackwiseComponentSources(): Record<string, string> {
+  const root = process.cwd();
+  const out: Record<string, string> = {};
+  for (const [slug, rel] of Object.entries(STACKWISE_SOURCE_FILES)) {
+    const absolute = path.join(root, rel);
+    if (fs.existsSync(absolute)) {
+      out[slug] = fs.readFileSync(absolute, "utf8");
+    }
+  }
+  return out;
+}
+
+export function stackwiseSourcePath(slug: string): string | undefined {
+  return STACKWISE_SOURCE_FILES[slug];
+}

@@ -11,7 +11,7 @@ function systemLabel(system: string): string {
 function tierLabel(tier: string): string {
   if (tier === "free") return "Free";
   if (tier === "pro") return "Pro";
-  if (tier === "owned" || tier === "stackwise") return "SWDS";
+  if (tier === "owned" || tier === "stackwise") return "Stackwise";
   return tier;
 }
 

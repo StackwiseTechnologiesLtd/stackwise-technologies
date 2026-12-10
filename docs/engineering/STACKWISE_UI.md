@@ -52,3 +52,12 @@ Use `ADMIN_BTN_PRIMARY` / `ADMIN_BTN_SECONDARY` / `ADMIN_BTN_GHOST` (or `AdminAc
 1. Pick the closest Stackwise component from the table above.
 2. If nothing fits, extend an existing component or add a sibling under `src/components/stackwise/` with the same CSS prefix (`sw-dd-*` or existing picker CSS).
 3. Document it in this file.
+4. Register in `src/lib/admin/stackwise-component-catalog.ts` and wire a live preview in `src/components/admin/brand/stackwise-previews.tsx` so it appears on `/admin/brand/components` (Stackwise tab).
+
+## Component gallery
+
+| Piece | Path |
+|-------|------|
+| Catalog | `src/lib/admin/stackwise-component-catalog.ts` |
+| Previews | `src/components/admin/brand/stackwise-previews.tsx` |
+| Sources for Copy React | `src/lib/admin/stackwise-component-sources.server.ts` |

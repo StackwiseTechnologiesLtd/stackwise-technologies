@@ -1,6 +1,6 @@
 import type { ComponentLibraryHub } from "./component-library-nav";
 
-/** Maps Loopo / SWDS slugs → Ingot gallery hub. */
+/** Maps Loopo / Stackwise gallery slugs → Ingot hub IA. */
 export const INGOT_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   icons: "icons",
   "chart-kit": "charts",
@@ -32,20 +32,24 @@ export const INGOT_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "sidebar-nav": "navigation",
 };
 
-export const SWDS_SLUG_HUB: Record<string, ComponentLibraryHub> = {
-  "delta-chip": "buttons-badges",
-  "kpi-card": "kpi-cards",
-  "capsule-bars": "charts",
-  "line-highlight": "charts",
-  "event-volume-card": "cards",
+export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
+  "date-picker": "forms",
+  "time-picker": "forms",
+  "color-picker": "forms",
+  "file-picker": "forms",
+  select: "forms",
+  "multi-select": "forms",
+  calendar: "forms",
+  "admin-data-table": "tables",
+  "admin-panel-pagination": "tables",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {
   return INGOT_SLUG_HUB[slug] ?? "all";
 }
 
-export function swdsEntryHub(slug: string): ComponentLibraryHub {
-  return SWDS_SLUG_HUB[slug] ?? "cards";
+export function stackwiseEntryHub(slug: string): ComponentLibraryHub {
+  return STACKWISE_SLUG_HUB[slug] ?? "forms";
 }
 
 export function countByHub(

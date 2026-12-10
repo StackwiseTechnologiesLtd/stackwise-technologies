@@ -12,23 +12,25 @@ import {
   type ComponentLibraryHub,
   hubLabel,
 } from "@/lib/admin/component-library-nav";
-import { SWDS_COMPONENT_ENTRIES, swdsComponentCount } from "@/lib/admin/swds-catalog";
-import { bundleSwdsPasteSource } from "@/lib/admin/swds-sources.shared";
+import {
+  STACKWISE_COMPONENT_ENTRIES,
+  stackwiseComponentCount,
+} from "@/lib/admin/stackwise-component-catalog";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ComponentLibraryCard } from "./ComponentLibraryCard";
 import { ComponentLibraryHubEmpty, ComponentLibraryNav } from "./ComponentLibraryNav";
 import { IngotComponentPreview } from "./ingot-previews";
-import { SwdsComponentPreview } from "./swds-previews";
+import { StackwiseComponentPreview } from "./stackwise-previews";
 
 type Library = "stackwise" | "ingot";
 
 export function BrandComponentsLibrary({
   ingotSources,
-  swdsSources,
+  stackwiseSources,
 }: {
   ingotSources: Record<string, string>;
-  swdsSources: Record<string, string>;
+  stackwiseSources: Record<string, string>;
 }) {
   const [library, setLibrary] = useState<Library>("stackwise");
   const [hub, setHub] = useState<ComponentLibraryHub>("all");
@@ -37,13 +39,13 @@ export function BrandComponentsLibrary({
   const isStackwise = library === "stackwise";
 
   const localCountForHub = (id: ComponentLibraryHub) =>
-    isStackwise ? swdsComponentCount(id) : ingotComponentHubCount(id);
+    isStackwise ? stackwiseComponentCount(id) : ingotComponentHubCount(id);
 
-  const localTotal = isStackwise ? SWDS_COMPONENT_ENTRIES.length : INGOT_COMPONENT_ENTRIES.length;
+  const localTotal = isStackwise ? STACKWISE_COMPONENT_ENTRIES.length : INGOT_COMPONENT_ENTRIES.length;
 
-  const filteredSwds = useMemo(() => {
+  const filteredStackwise = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SWDS_COMPONENT_ENTRIES.filter((entry) => {
+    return STACKWISE_COMPONENT_ENTRIES.filter((entry) => {
       if (hub !== "all" && hub !== "design-systems" && hub !== "templates" && entry.hub !== hub) {
         return false;
       }
@@ -72,7 +74,7 @@ export function BrandComponentsLibrary({
   }, [query, hub]);
 
   const showSpecialHub = hub === "design-systems" || hub === "templates";
-  const filtered = isStackwise ? filteredSwds : filteredIngot;
+  const filtered = isStackwise ? filteredStackwise : filteredIngot;
 
   return (
     <div className="pb-16">
@@ -116,8 +118,9 @@ export function BrandComponentsLibrary({
           <header className="mb-6">
             <h1 className="sw-gal-title">Components</h1>
             <p className="sw-gal-sub mt-2">
-              Dashboard components that look finished — live React demos, copyable source, built as{" "}
-              <strong className="font-medium text-[var(--sw-gal-ink)]">Stackwise SWDS</strong> in your repo.
+              Stackwise admin UI — live demos and copyable source from{" "}
+              <strong className="font-medium text-[var(--sw-gal-ink)]">@/components/stackwise</strong> and admin
+              panels. Ingot tab is reference only.
             </p>
           </header>
 
@@ -127,7 +130,7 @@ export function BrandComponentsLibrary({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search, or pick: charts, KPIs, tables"
+                placeholder="Search, or pick: forms, tables"
                 aria-label="Search components"
               />
               <kbd className="hidden rounded border border-[var(--sw-gal-hair)] px-1 font-sans text-[10px] text-[var(--sw-gal-mute)] sm:inline">
@@ -168,18 +171,17 @@ export function BrandComponentsLibrary({
           ) : (
             <ul className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {isStackwise
-                ? filteredSwds.map((entry) => {
-                    const raw = swdsSources[entry.slug] ?? "";
-                    const code = raw ? bundleSwdsPasteSource(entry.slug, swdsSources) : undefined;
+                ? filteredStackwise.map((entry) => {
+                    const code = stackwiseSources[entry.slug];
                     return (
                       <li key={entry.slug}>
                         <ComponentLibraryCard
                           title={entry.title}
-                          system={entry.system}
+                          system="stackwise"
                           tier="stackwise"
                           copyCode={code}
-                          preview={<SwdsComponentPreview slug={entry.slug} gallery />}
-                          missing={!raw}
+                          preview={<StackwiseComponentPreview slug={entry.slug} gallery />}
+                          missing={!code}
                           missingMessage="Source missing"
                         />
                       </li>

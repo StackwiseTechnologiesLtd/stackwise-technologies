@@ -111,7 +111,7 @@ export function ComponentLibraryHubEmpty({
           <a href="https://ingotui.com/systems" className="text-accent underline" target="_blank" rel="noopener noreferrer">
             ingotui.com
           </a>
-          . SWDS rebuilds blocks in-repo; map each hub to that system&apos;s visual accent as we add components.
+          . Stackwise tab lists our admin UI; use Ingot for visual reference when adding new blocks.
         </p>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {INGOT_DESIGN_SYSTEMS.map((sys) => (
@@ -138,7 +138,7 @@ export function ComponentLibraryHubEmpty({
         <a href="https://ingotui.com/templates" className="text-accent underline" target="_blank" rel="noopener noreferrer">
           ingotui.com/templates
         </a>
-        . We have not vendored templates yet; use SWDS blocks to assemble pages in-repo.
+        . We have not vendored templates yet; assemble pages from Stackwise components in-repo.
       </p>
     );
   }
@@ -147,9 +147,10 @@ export function ComponentLibraryHubEmpty({
   return (
     <p className="text-sm text-muted">
       No <strong className="font-medium text-foreground">{label}</strong> in{" "}
-      {isStackwise ? "SWDS" : "Loopo"} yet. Counts in the sidebar are{" "}
-      <span className="text-foreground/80">local / ingotui.com reference</span>. Rebuild the next component for this hub in{" "}
-      <code className="text-foreground/85">src/components/swds/</code> or pull from Ingot.
+      {isStackwise ? "Stackwise" : "Loopo"} yet. Counts in the sidebar are{" "}
+      <span className="text-foreground/80">local / ingotui.com reference</span>. Add components under{" "}
+      <code className="text-foreground/85">src/components/stackwise/</code> (and register in{" "}
+      <code className="text-foreground/85">stackwise-component-catalog.ts</code>).
     </p>
   );
 }

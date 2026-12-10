@@ -1,0 +1,72 @@
+import type { ComponentLibraryHub } from "./component-library-nav";
+
+export type StackwiseComponentEntry = {
+  slug: string;
+  title: string;
+  description: string;
+  hub: ComponentLibraryHub;
+};
+
+/** In-repo Stackwise admin UI — see `docs/engineering/STACKWISE_UI.md`. */
+export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
+  {
+    slug: "date-picker",
+    title: "Date picker",
+    description: "ISO date field with month grid popover (`YYYY-MM-DD`).",
+    hub: "forms",
+  },
+  {
+    slug: "time-picker",
+    title: "Time picker",
+    description: "24-hour time with flip-clock panel.",
+    hub: "forms",
+  },
+  {
+    slug: "color-picker",
+    title: "Color picker",
+    description: "Hex accent — swatches, custom input, three-tier chrome.",
+    hub: "forms",
+  },
+  {
+    slug: "file-picker",
+    title: "File picker",
+    description: "Drop zone, attachment rows, image gallery, quick view.",
+    hub: "forms",
+  },
+  {
+    slug: "select",
+    title: "Select",
+    description: "Single-choice dropdown with optional search, icons, descriptions.",
+    hub: "forms",
+  },
+  {
+    slug: "multi-select",
+    title: "Multi select",
+    description: "Multi-choice with tags, avatars, checkboxes in the panel.",
+    hub: "forms",
+  },
+  {
+    slug: "calendar",
+    title: "Calendar",
+    description: "Month / week / day content grid for scheduling UIs.",
+    hub: "forms",
+  },
+  {
+    slug: "admin-data-table",
+    title: "Data table",
+    description: "Sortable admin table with search, toolbar, and pagination footer.",
+    hub: "tables",
+  },
+  {
+    slug: "admin-panel-pagination",
+    title: "Panel pagination",
+    description: "Audit-style footer: range text plus « numbered pages ».",
+    hub: "tables",
+  },
+];
+
+export function stackwiseComponentCount(hub: ComponentLibraryHub): number {
+  if (hub === "all") return STACKWISE_COMPONENT_ENTRIES.length;
+  if (hub === "design-systems" || hub === "templates") return 0;
+  return STACKWISE_COMPONENT_ENTRIES.filter((e) => e.hub === hub).length;
+}
