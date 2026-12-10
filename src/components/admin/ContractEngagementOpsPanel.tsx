@@ -74,7 +74,7 @@ export function ContractEngagementOpsPanel({
   if (!showOps) return null;
 
   return (
-    <div className="space-y-6 rounded-xl border border-line bg-panel p-5">
+    <div className="space-y-6 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5">
       <div>
         <h2 className="text-lg font-semibold">Engagement hub</h2>
         <p className="mt-1 text-sm text-muted">
