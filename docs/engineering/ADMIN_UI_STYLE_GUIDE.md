@@ -113,6 +113,7 @@ Older admin screens (some CRM/growth forms, login card) still use marketing toke
 
 ## Reference pages
 
+- **Component gallery:** `/admin/brand/components` — live previews of admin patterns (search + categories).
 - **Agency overview:** `AgencyOverviewDashboard.tsx` — KPI cards, panels, tables.
 - **CRM:** `CrmWorkspace.tsx` — tables, modals, Stackwise pickers.
 - **Instagram:** `InstagramOverviewDashboard.tsx` + `GrowthInstagramPanel.tsx` — after token unification.

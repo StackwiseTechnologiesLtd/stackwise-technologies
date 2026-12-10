@@ -27,6 +27,7 @@ export type AdminNavItem = {
     | "connect"
     | "settings"
     | "brand"
+    | "components"
     | "portal"
     | "projects"
     | "calendar"
@@ -121,6 +122,12 @@ export const adminNavSections: AdminNavSection[] = [
         match: "prefix",
       },
       {
+        href: "/admin/brand/components",
+        label: "Components",
+        icon: "components",
+        match: "prefix",
+      },
+      {
         href: "/admin/brand-portal",
         label: "Brand access",
         icon: "portal",
@@ -157,6 +164,7 @@ export function adminPageTitle(pathname: string): string {
   if (pathname.startsWith("/admin/payment-links/")) return "Payment link";
   if (pathname === "/admin/brand-guidelines") return "Brand guidelines";
   if (pathname.startsWith("/admin/brand-guidelines/")) return "Edit brand guidelines";
+  if (pathname === "/admin/brand/components") return "Components";
   if (pathname === "/admin/brand-portal") return "Brand guidelines access";
   if (pathname === "/admin/contracts") return "Agreements";
   if (pathname.startsWith("/admin/contracts/new")) return "New agreement";
@@ -191,6 +199,7 @@ export function adminBreadcrumbArea(pathname: string): string {
   }
   if (
     pathname.startsWith("/admin/brand-guidelines") ||
+    pathname.startsWith("/admin/brand/components") ||
     pathname.startsWith("/admin/brand-portal")
   ) {
     return "Brand";
