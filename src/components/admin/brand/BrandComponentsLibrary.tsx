@@ -49,6 +49,7 @@ export function BrandComponentsLibrary() {
     <div className="pb-16">
       <ComponentLibraryPlaygroundModal
         open={open !== null}
+        slug={open?.slug}
         title={open?.title ?? ""}
         description={open?.description}
         onClose={() => setOpen(null)}

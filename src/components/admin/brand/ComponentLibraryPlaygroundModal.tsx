@@ -1,21 +1,26 @@
 "use client";
 
+import { stackwisePlaygroundLayout } from "@/lib/admin/stackwise-playground-layout";
 import { ADMIN_BTN_GHOST } from "@/lib/ui/admin";
 import { useEffect, type ReactNode } from "react";
 
 export function ComponentLibraryPlaygroundModal({
   open,
+  slug,
   title,
   description,
   onClose,
   children,
 }: {
   open: boolean;
+  slug?: string;
   title: string;
   description?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const layout = stackwisePlaygroundLayout(slug ?? "");
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +49,7 @@ export function ComponentLibraryPlaygroundModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="component-playground-title"
-        className="relative flex max-h-[min(92dvh,56rem)] w-full max-w-3xl flex-col overflow-visible rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:rounded-2xl"
+        className={`relative flex h-auto w-full max-h-[min(92dvh,56rem)] flex-col overflow-visible rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:rounded-2xl ${layout.dialogMaxWidth}`}
         style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-[var(--admin-border)] px-4 py-3 sm:px-5 sm:py-4">
@@ -58,10 +63,8 @@ export function ComponentLibraryPlaygroundModal({
             Close
           </button>
         </header>
-        <div className="min-h-[min(28rem,55dvh)] flex-1 overflow-y-auto overflow-x-hidden overscroll-contain rounded-b-2xl p-4 sm:p-6 sm:py-8">
-          <div className="mx-auto flex w-full max-w-full justify-center pt-2 pb-[min(16rem,40vh)]">
-            {children}
-          </div>
+        <div className={`overscroll-contain rounded-b-2xl ${layout.bodyClass}`}>
+          <div className={`mx-auto flex w-full max-w-full justify-center ${layout.innerClass}`}>{children}</div>
         </div>
       </div>
     </div>

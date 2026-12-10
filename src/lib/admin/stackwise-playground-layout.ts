@@ -1,0 +1,64 @@
+/** Modal chrome per component — height/width tuned to each playground. */
+export type StackwisePlaygroundLayout = {
+  dialogMaxWidth: string;
+  bodyClass: string;
+  innerClass: string;
+};
+
+const DEFAULT: StackwisePlaygroundLayout = {
+  dialogMaxWidth: "max-w-2xl",
+  bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+  innerClass: "pb-6 pt-1",
+};
+
+const LAYOUT: Record<string, StackwisePlaygroundLayout> = {
+  "date-picker": {
+    dialogMaxWidth: "max-w-lg",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[22rem] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-56 pt-1",
+  },
+  "time-picker": {
+    dialogMaxWidth: "max-w-lg",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[22rem] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-56 pt-1",
+  },
+  "color-picker": {
+    dialogMaxWidth: "max-w-lg",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[14rem] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-40 pt-1",
+  },
+  "file-picker": {
+    dialogMaxWidth: "max-w-2xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[16rem] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-8 pt-1",
+  },
+  select: {
+    dialogMaxWidth: "max-w-lg",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-44 pt-1",
+  },
+  "multi-select": {
+    dialogMaxWidth: "max-w-lg",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-4 sm:p-6",
+    innerClass: "pb-44 pt-1",
+  },
+  calendar: {
+    dialogMaxWidth: "max-w-4xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[28rem] overflow-y-auto overflow-x-hidden p-4 sm:p-5",
+    innerClass: "pb-4 pt-0",
+  },
+  "admin-data-table": {
+    dialogMaxWidth: "max-w-4xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] min-h-[24rem] overflow-y-auto overflow-x-hidden p-3 sm:p-4",
+    innerClass: "pb-2 pt-0",
+  },
+  "admin-panel-pagination": {
+    dialogMaxWidth: "max-w-md",
+    bodyClass: "overflow-visible p-4 sm:p-6",
+    innerClass: "pb-2 pt-1",
+  },
+};
+
+export function stackwisePlaygroundLayout(slug: string): StackwisePlaygroundLayout {
+  return LAYOUT[slug] ?? DEFAULT;
+}

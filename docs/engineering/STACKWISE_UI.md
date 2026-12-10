@@ -61,3 +61,4 @@ Use `ADMIN_BTN_PRIMARY` / `ADMIN_BTN_SECONDARY` / `ADMIN_BTN_GHOST` (or `AdminAc
 | Catalog | `src/lib/admin/stackwise-component-catalog.ts` |
 | Thumbnail + playground | `src/components/admin/brand/stackwise-previews.tsx` |
 | Modal shell | `src/components/admin/brand/ComponentLibraryPlaygroundModal.tsx` |
+| Modal size per slug | `src/lib/admin/stackwise-playground-layout.ts` |
