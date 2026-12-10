@@ -6,7 +6,7 @@ In-repo **dashboard UI library** (`@/components/swds`) — Loopo-grade surfaces,
 |------|------|
 | Components | `src/components/swds/` |
 | Tokens | Shared `--fu-*` utilities via `data-system="loopo"` preview shell (see `src/styles/ingot/loopo.css`) |
-| Gallery | `/admin/brand/components` → **Stackwise** tab |
+| Gallery | `/admin/brand/components` → **Stackwise** tab; sidebar hubs match [ingotui.com](https://ingotui.com/components) (local / reference counts) |
 
 ## vs other UI folders
 

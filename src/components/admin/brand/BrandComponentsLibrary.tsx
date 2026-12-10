@@ -1,22 +1,17 @@
 "use client";
 
-import {
-  INGOT_COMPONENT_CATEGORIES,
-  INGOT_COMPONENT_ENTRIES,
-  ingotComponentCount,
-  type IngotComponentCategory,
-} from "@/lib/admin/ingot-component-index";
+import { INGOT_COMPONENT_ENTRIES } from "@/lib/admin/ingot-component-index";
 import { formatIngotPasteSource, ingotCliAddCommand } from "@/lib/admin/ingot-sources.shared";
-import {
-  SWDS_COMPONENT_CATEGORIES,
-  SWDS_COMPONENT_ENTRIES,
-  swdsComponentCount,
-  type SwdsComponentCategory,
-} from "@/lib/admin/swds-catalog";
+import { ingotComponentHubCount } from "@/lib/admin/ingot-hub-count";
+import { ingotEntryHub } from "@/lib/admin/component-library-hub-map";
+import type { ComponentLibraryHub } from "@/lib/admin/component-library-nav";
+import { hubLabel } from "@/lib/admin/component-library-nav";
+import { SWDS_COMPONENT_ENTRIES, swdsComponentCount } from "@/lib/admin/swds-catalog";
 import { formatSwdsPasteSource, swdsImportHint } from "@/lib/admin/swds-sources.shared";
-import { ADMIN_INPUT, ADMIN_PANEL } from "@/lib/ui/admin";
+import { ADMIN_PANEL } from "@/lib/ui/admin";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { ComponentLibraryHubEmpty, ComponentLibraryNav } from "./ComponentLibraryNav";
 import { CopyReactButton } from "./CopyReactButton";
 import { IngotComponentPreview } from "./ingot-previews";
 import { SwdsComponentPreview } from "./swds-previews";
@@ -31,17 +26,22 @@ export function BrandComponentsLibrary({
   swdsSources: Record<string, string>;
 }) {
   const [library, setLibrary] = useState<Library>("stackwise");
-  const [ingotCategory, setIngotCategory] = useState<IngotComponentCategory>("all");
-  const [swdsCategory, setSwdsCategory] = useState<SwdsComponentCategory>("all");
+  const [hub, setHub] = useState<ComponentLibraryHub>("all");
   const [query, setQuery] = useState("");
 
   const isStackwise = library === "stackwise";
-  const total = isStackwise ? SWDS_COMPONENT_ENTRIES.length : INGOT_COMPONENT_ENTRIES.length;
+
+  const localCountForHub = (id: ComponentLibraryHub) =>
+    isStackwise ? swdsComponentCount(id) : ingotComponentHubCount(id);
+
+  const localTotal = isStackwise ? SWDS_COMPONENT_ENTRIES.length : INGOT_COMPONENT_ENTRIES.length;
 
   const filteredSwds = useMemo(() => {
     const q = query.trim().toLowerCase();
     return SWDS_COMPONENT_ENTRIES.filter((entry) => {
-      if (swdsCategory !== "all" && entry.category !== swdsCategory) return false;
+      if (hub !== "all" && hub !== "design-systems" && hub !== "templates" && entry.hub !== hub) {
+        return false;
+      }
       if (!q) return true;
       return (
         entry.title.toLowerCase().includes(q) ||
@@ -49,12 +49,14 @@ export function BrandComponentsLibrary({
         entry.slug.toLowerCase().includes(q)
       );
     });
-  }, [query, swdsCategory]);
+  }, [query, hub]);
 
   const filteredIngot = useMemo(() => {
     const q = query.trim().toLowerCase();
     return INGOT_COMPONENT_ENTRIES.filter((entry) => {
-      if (ingotCategory !== "all" && entry.category !== ingotCategory) return false;
+      if (hub !== "all" && hub !== "design-systems" && hub !== "templates") {
+        if (ingotEntryHub(entry.slug) !== hub) return false;
+      }
       if (!q) return true;
       return (
         entry.title.toLowerCase().includes(q) ||
@@ -62,21 +64,15 @@ export function BrandComponentsLibrary({
         entry.slug.toLowerCase().includes(q)
       );
     });
-  }, [query, ingotCategory]);
+  }, [query, hub]);
 
-  const categories = isStackwise ? SWDS_COMPONENT_CATEGORIES : INGOT_COMPONENT_CATEGORIES;
-  const activeCategory = isStackwise ? swdsCategory : ingotCategory;
-  const setCategory = (id: string) => {
-    if (isStackwise) setSwdsCategory(id as SwdsComponentCategory);
-    else setIngotCategory(id as IngotComponentCategory);
-  };
-  const countFor = (id: string) =>
-    isStackwise ? swdsComponentCount(id as SwdsComponentCategory) : ingotComponentCount(id as IngotComponentCategory);
+  const showSpecialHub = hub === "design-systems" || hub === "templates";
+  const filtered = isStackwise ? filteredSwds : filteredIngot;
 
   return (
     <div className="pb-16">
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-        <aside className="shrink-0 lg:sticky lg:top-0 lg:w-56 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
+        <aside className="shrink-0 lg:sticky lg:top-0 lg:w-64 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
           <div className="flex gap-1 rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5">
             <button
               type="button"
@@ -101,56 +97,22 @@ export function BrandComponentsLibrary({
               Ingot
             </button>
           </div>
-          <p className="mt-3 text-xs text-muted">
-            Search <span className="tabular-nums text-foreground">{total}</span>{" "}
-            {isStackwise ? "SWDS" : "Loopo"} items
-          </p>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search components"
-            aria-label="Search components"
-            className={`${ADMIN_INPUT} mt-2`}
-          />
-          <nav className="mt-5 space-y-0.5" aria-label="Categories">
-            {categories.map((item) => {
-              if (item.id !== "all" && countFor(item.id) === 0) return null;
-              const active = activeCategory === item.id;
-              const count = countFor(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
-                    active
-                      ? "bg-[var(--admin-nav-active)] text-foreground"
-                      : "text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
-                  }`}
-                  onClick={() => setCategory(item.id)}
-                >
-                  <span>{item.label}</span>
-                  <span className="tabular-nums text-xs opacity-70">{count}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <p className="mt-6 text-[11px] leading-relaxed text-muted">
-            {isStackwise ? (
-              <>
-                Owned library: <code className="text-foreground/80">src/components/swds/</code>. See{" "}
-                <code className="text-foreground/80">docs/engineering/SWDS.md</code>. Visual language matches Loopo /
-                Auton; implementation is Stackwise code.
-              </>
-            ) : (
-              <>
-                Reference: <code className="text-foreground/80">src/components/ingot/</code>.{" "}
-                <code className="text-foreground/80">npm run ingot:pull</code> for free Loopo. Pro: MCP or copy on{" "}
-                <a href="https://ingotui.com/components" className="text-accent underline" target="_blank" rel="noopener noreferrer">
-                  ingotui.com
-                </a>
-                .
-              </>
-            )}
+          <div className="mt-3">
+            <ComponentLibraryNav
+              hub={hub}
+              onHubChange={setHub}
+              query={query}
+              onQueryChange={setQuery}
+              localTotal={localTotal}
+              localCountForHub={localCountForHub}
+            />
+          </div>
+          <p className="mt-5 border-t border-[var(--admin-border)] pt-4 text-[11px] leading-relaxed text-muted">
+            Sidebar order matches{" "}
+            <a href="https://ingotui.com/components" className="text-accent underline" target="_blank" rel="noopener noreferrer">
+              ingotui.com
+            </a>
+            . Counts: <span className="text-foreground/80">in repo / reference library</span>.
           </p>
           <Link href="/admin/brand-guidelines" className="mt-3 inline-block text-xs text-accent underline underline-offset-2">
             Brand guidelines →
@@ -161,27 +123,31 @@ export function BrandComponentsLibrary({
           <header className="mb-6 border-b border-[var(--admin-border)] pb-6">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Components</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+              {hub !== "all" ? (
+                <span className="text-foreground">{hubLabel(hub)}</span>
+              ) : (
+                "All components"
+              )}{" "}
+              —{" "}
               {isStackwise ? (
                 <>
-                  <strong className="font-medium text-foreground">Stackwise Dashboard System (SWDS)</strong> — charts and
-                  blocks we own and ship to clients. Use <strong className="font-medium text-foreground">Copy React</strong>{" "}
-                  for source under <code className="text-foreground/85">@/components/swds</code>.
+                  <strong className="font-medium text-foreground">SWDS</strong> owned source in{" "}
+                  <code className="text-foreground/85">@/components/swds</code>.
                 </>
               ) : (
                 <>
-                  <a href="https://ingotui.com/components" className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">
-                    Ingot UI
-                  </a>{" "}
-                  Loopo reference — vendored MIT components. Copy React pulls files from{" "}
+                  <strong className="font-medium text-foreground">Loopo</strong> reference in{" "}
                   <code className="text-foreground/85">@/components/ingot</code>.
                 </>
               )}
             </p>
           </header>
 
-          {isStackwise ? (
+          {showSpecialHub ? (
+            <ComponentLibraryHubEmpty hub={hub} isStackwise={isStackwise} />
+          ) : isStackwise ? (
             <ComponentGrid
-              entries={filteredSwds}
+              entries={filteredSwds.map((e) => ({ ...e, hubLabel: hubLabel(e.hub) }))}
               sources={swdsSources}
               pathPrefix="components/swds"
               renderPreview={(slug) => <SwdsComponentPreview slug={slug} />}
@@ -191,7 +157,10 @@ export function BrandComponentsLibrary({
             />
           ) : (
             <ComponentGrid
-              entries={filteredIngot}
+              entries={filteredIngot.map((e) => ({
+                ...e,
+                hubLabel: hubLabel(ingotEntryHub(e.slug)),
+              }))}
               sources={ingotSources}
               pathPrefix="components/ingot"
               renderPreview={(slug) => <IngotComponentPreview slug={slug} />}
@@ -207,6 +176,12 @@ export function BrandComponentsLibrary({
               )}
             />
           )}
+
+          {!showSpecialHub && filtered.length === 0 ? (
+            <div className="mt-4">
+              <ComponentLibraryHubEmpty hub={hub} isStackwise={isStackwise} />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -217,7 +192,7 @@ type GridEntry = {
   slug: string;
   title: string;
   description: string;
-  category: string;
+  hubLabel: string;
   system: string;
   tier?: string;
 };
@@ -245,9 +220,7 @@ function ComponentGrid({
   getSystem?: (e: GridEntry) => string;
   missingHint?: (slug: string) => ReactNode;
 }) {
-  if (entries.length === 0) {
-    return <p className="text-sm text-muted">No component matches that filter.</p>;
-  }
+  if (entries.length === 0) return null;
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
@@ -281,8 +254,8 @@ function ComponentGrid({
                     <h2 className="text-sm font-semibold text-foreground">{entry.title}</h2>
                     <p className="mt-0.5 text-[11px] text-muted">{meta}</p>
                   </div>
-                  <span className="shrink-0 rounded border border-[var(--admin-border)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
-                    {entry.category}
+                  <span className="shrink-0 max-w-[8rem] truncate rounded border border-[var(--admin-border)] px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                    {entry.hubLabel}
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">{entry.description}</p>
