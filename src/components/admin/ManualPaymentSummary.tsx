@@ -22,7 +22,7 @@ export function ManualPaymentSummary({ link }: { link: PaymentLink }) {
             {formatPaymentMethodLabel(link.paymentMethod)}
           </dd>
         </div>
-        <div>
+        <div className="sm:text-right">
           <dt className="text-muted">Time of collection</dt>
           <dd className="mt-0.5 font-medium tabular-nums">
             {collectedAt ? formatDateTime(collectedAt) : "—"}
@@ -39,7 +39,7 @@ export function ManualPaymentSummary({ link }: { link: PaymentLink }) {
             )}
           </dd>
         </div>
-        <div>
+        <div className="sm:text-right">
           <dt className="text-muted">Payment reference</dt>
           <dd className="mt-0.5 font-mono text-xs font-medium sm:text-sm">
             {reference ?? "—"}
