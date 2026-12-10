@@ -4,43 +4,31 @@ import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
 import {
   buildMarcTrace,
   buildMarcTraceForText,
+  marcToolCount,
   processingPreview,
+  splitMarcReply,
   type MarcTrace,
+  type MarcToolStep,
 } from "@/lib/ops/marc-trace";
 import {
   classifyMarcIntent,
   type MarcIntent,
   type PendingQuestion,
 } from "@/lib/ops/slack-intent";
+import {
+  loadMarcThreads,
+  mergeMarcThreadCatalog,
+  saveMarcThreads,
+  MARC_CHAT_STARTS,
+  type MarcThread as Thread,
+  type MarcTurn as Turn,
+} from "@/lib/admin/marc-home-threads";
+import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type Turn = {
-  role: "you" | "marc";
-  text: string;
-  good?: boolean;
-  trace?: MarcTrace;
-  streaming?: boolean;
-};
-type Thread = {
-  id: string;
-  title: string;
-  turns: Turn[];
-  asked: PendingQuestion;
-  favorite?: boolean;
-};
-
-const THREADS_KEY = "marc-home-threads";
-
-const STARTS = [
-  "Find companies whose enquiry form drops people",
-  "Draft outreach for the newest leads",
-  "Who hasn't replied yet?",
-  "What can you do?",
-  "What's waiting?",
-  "Check integrations",
-  "What should I work on today?",
-];
+const STARTS = MARC_CHAT_STARTS;
 
 const SKILLS = [
   { label: "Find leads", detail: "Search for companies to write to", prompt: "Find new leads" },
@@ -150,17 +138,6 @@ function MarcText({ text }: { text: string }) {
   );
 }
 
-function loadThreads(): Thread[] {
-  try {
-    const raw = sessionStorage.getItem(THREADS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as Thread[];
-    return Array.isArray(parsed) ? parsed.filter((row) => row && row.id && row.title).slice(0, 12) : [];
-  } catch {
-    return [];
-  }
-}
-
 function followUps(title: string): string[] {
   const short = title.length > 72 ? `${title.slice(0, 72).trim()}…` : title;
   return [`Give me the short version of “${short}”`, "What should I do next?"];
@@ -216,33 +193,263 @@ function transcriptBlocks(turns: Turn[]): TranscriptBlock[] {
   return blocks;
 }
 
-function MarcBusyTimeline({ intent }: { intent: MarcIntent }) {
-  const trace = buildMarcTrace(intent);
+function MarcStepIcon({ icon }: { icon: MarcToolStep["icon"] }) {
+  const common = "size-4 shrink-0 text-[#737373]";
+  if (icon === "mail") {
+    return (
+      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    );
+  }
+  if (icon === "doc") {
+    return (
+      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+        <path d="M14 3v5h5" />
+      </svg>
+    );
+  }
   return (
-    <div className="space-y-3 border-l border-white/10 pl-4">
-      {trace.toolLabel ? (
-        <div className="flex items-center gap-2 text-sm text-[#fafafa]">
-          <MiniSpark />
-          <span>1 tool used</span>
-        </div>
-      ) : null}
-      <div>
-        <p className="text-sm font-medium text-[#fafafa]">Working</p>
-        <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
-          {trace.working}
-        </div>
+    <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="11" cy="11" r="6" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+function MarcPickCard({
+  options,
+  busy,
+  onPick,
+}: {
+  options: string[];
+  busy: boolean;
+  onPick: (prompt: string) => void;
+}) {
+  return (
+    <div className="rounded-lg border border-white/10 bg-[#0c0c0c] p-4">
+      <p className="text-[13px] font-medium text-[#fafafa]">What would you like me to do next?</p>
+      <p className="mt-0.5 text-xs text-[#737373]">Pick one to continue</p>
+      <div className="mt-3 space-y-0.5">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            disabled={busy}
+            className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-[13px] text-[#fafafa] hover:bg-[#171717] disabled:opacity-50"
+            onClick={() => onPick(option)}
+          >
+            <span className="size-4 shrink-0 rounded-full border border-[#525252]" aria-hidden />
+            {option}
+          </button>
+        ))}
       </div>
-      {trace.toolLabel ? (
-        <div className="flex items-center gap-2 text-sm text-[#8a8a8a]">
-          <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <circle cx="11" cy="11" r="6" />
-            <path d="m20 20-3.5-3.5" />
+    </div>
+  );
+}
+
+function MarcFeedbackRow({
+  copied,
+  good,
+  busy,
+  onCopy,
+  onGood,
+  onRegenerate,
+}: {
+  copied: boolean;
+  good: boolean;
+  busy: boolean;
+  onCopy: () => void;
+  onGood: () => void;
+  onRegenerate: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-0.5 pt-1">
+      <button
+        type="button"
+        className="grid size-7 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+        aria-label={copied ? "Copied" : "Copy"}
+        onClick={() => void onCopy()}
+      >
+        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={`grid size-7 place-items-center rounded-md hover:bg-white/5 ${good ? "text-[#fafafa]" : "text-[#737373]"}`}
+        aria-label={good ? "Marked good" : "Good response"}
+        aria-pressed={good}
+        onClick={onGood}
+      >
+        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M7 10v12" />
+          <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="grid size-7 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa] disabled:opacity-40"
+        aria-label="Regenerate"
+        disabled={busy}
+        onClick={() => void onRegenerate()}
+      >
+        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+          <path d="M8 16H3v5" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function MarcReasoningTimeline({
+  trace,
+  isStreaming,
+  answerText,
+  toolsOpen,
+  onToggleTools,
+  workingOpen,
+  onToggleWorking,
+  processingOpen,
+  onToggleProcessing,
+}: {
+  trace: MarcTrace;
+  isStreaming: boolean;
+  answerText: string;
+  toolsOpen: boolean;
+  onToggleTools: () => void;
+  workingOpen: boolean;
+  onToggleWorking: () => void;
+  processingOpen: boolean;
+  onToggleProcessing: () => void;
+}) {
+  const steps = trace.steps ?? [];
+  const count = marcToolCount(trace);
+  const showWorking = workingOpen || isStreaming;
+  const showProcessing = processingOpen || (isStreaming && Boolean(answerText));
+
+  if (count === 0 && !trace.working) return null;
+
+  return (
+    <div className="space-y-2">
+      {count > 0 ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 text-[13px] text-[#fafafa]"
+          aria-expanded={toolsOpen}
+          onClick={onToggleTools}
+        >
+          <MiniSpark />
+          <span>
+            {count} tool{count === 1 ? "" : "s"} used
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className={`size-3.5 text-[#737373] transition-transform ${toolsOpen ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <path d="m6 9 6 6 6-6" />
           </svg>
-          {trace.toolLabel}
+        </button>
+      ) : null}
+
+      {toolsOpen || count === 0 ? (
+        <div className="relative ml-1.5 border-l border-[#2a2a2a] pl-4">
+          <div className="relative pb-3">
+            <span className="absolute top-1 -left-[21px] size-2 rounded-full bg-[#525252]" aria-hidden />
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 text-left text-[13px] font-medium text-[#fafafa]"
+              aria-expanded={showWorking}
+              onClick={onToggleWorking}
+            >
+              Working
+              <svg
+                viewBox="0 0 24 24"
+                className={`ml-auto size-3.5 text-[#737373] transition-transform ${showWorking ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {showWorking ? (
+              <div className="mt-2 rounded-lg border border-white/5 bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#a3a3a3]">
+                {trace.working}
+              </div>
+            ) : null}
+          </div>
+
+          {steps.map((step) => (
+            <div
+              key={step.label}
+              className="relative flex items-center gap-2 pb-3 text-[13px] text-[#8a8a8a]"
+            >
+              <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-[#3a3a3a]" aria-hidden />
+              <MarcStepIcon icon={step.icon} />
+              {step.label}
+            </div>
+          ))}
+
+          {answerText || isStreaming ? (
+            <div className="relative pb-1">
+              <span className="absolute top-1 -left-[21px] size-2 rounded-full bg-[#525252]" aria-hidden />
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 text-left text-[13px] font-medium text-[#fafafa]"
+                aria-expanded={showProcessing}
+                onClick={onToggleProcessing}
+              >
+                Processing
+                <svg
+                  viewBox="0 0 24 24"
+                  className={`ml-auto size-3.5 text-[#737373] transition-transform ${showProcessing ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              {showProcessing && answerText ? (
+                <div className="mt-2 rounded-lg border border-white/5 bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#a3a3a3]">
+                  {processingPreview(answerText)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
-      <p className="text-sm text-[#8a8a8a]">Processing</p>
     </div>
+  );
+}
+
+function MarcBusyTimeline({ intent, userText }: { intent: MarcIntent; userText: string }) {
+  const trace = buildMarcTrace(intent, userText);
+  return (
+    <MarcReasoningTimeline
+      trace={trace}
+      isStreaming
+      answerText=""
+      toolsOpen
+      onToggleTools={() => {}}
+      workingOpen
+      onToggleWorking={() => {}}
+      processingOpen={false}
+      onToggleProcessing={() => {}}
+    />
   );
 }
 
@@ -257,6 +464,7 @@ function MarcAgentBlock({
   onCopy,
   onGood,
   onRegenerate,
+  onOpenComposer,
   busy,
 }: {
   userText: string;
@@ -269,6 +477,7 @@ function MarcAgentBlock({
   onCopy: (index: number, text: string) => void;
   onGood: (index: number) => void;
   onRegenerate: () => void;
+  onOpenComposer: (text: string) => void;
   busy: boolean;
 }) {
   const primary = turns[0]?.turn;
@@ -279,172 +488,80 @@ function MarcAgentBlock({
   const [toolsOpen, setToolsOpen] = useState(true);
   const [workingOpen, setWorkingOpen] = useState(false);
   const [processingOpen, setProcessingOpen] = useState(false);
-  const showWorking = workingOpen || isStreaming;
 
   if (!primary) return null;
 
+  const fullText = primary.text;
+  const { intro, body, draftTitle } = splitMarcReply(fullText);
+
   return (
-    <div className="max-w-[95%] space-y-3 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5">
-      {trace?.toolLabel ? (
-        <button
-          type="button"
-          className="flex items-center gap-2 text-sm text-[#fafafa]"
-          aria-expanded={toolsOpen}
-          onClick={() => setToolsOpen((open) => !open)}
-        >
-          <MiniSpark />
-          <span>1 tool used</span>
-          <svg
-            viewBox="0 0 24 24"
-            className={`size-4 text-[#8a8a8a] transition-transform ${toolsOpen ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
+    <div className="w-full space-y-3">
+      <MarcReasoningTimeline
+        trace={trace}
+        isStreaming={isStreaming}
+        answerText={fullText}
+        toolsOpen={toolsOpen}
+        onToggleTools={() => setToolsOpen((open) => !open)}
+        workingOpen={workingOpen}
+        onToggleWorking={() => setWorkingOpen((open) => !open)}
+        processingOpen={processingOpen}
+        onToggleProcessing={() => setProcessingOpen((open) => !open)}
+      />
+
+      {intro ? (
+        <p className="text-[13px] leading-relaxed text-[#d4d4d4]">
+          <MarcText text={intro} />
+          {isStreaming && !body ? (
+            <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-[#fafafa] align-middle" aria-hidden />
+          ) : null}
+        </p>
+      ) : isStreaming ? (
+        <span className="inline-block h-3.5 w-0.5 animate-pulse bg-[#fafafa]" aria-hidden />
       ) : null}
 
-      {trace && (!trace.toolLabel || toolsOpen) ? (
-        <div className="border-l border-white/10 pl-4">
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#fafafa]"
-            aria-expanded={showWorking}
-            onClick={() => setWorkingOpen((open) => !open)}
-          >
-            <span className="size-1.5 shrink-0 rounded-full bg-[#fafafa]" aria-hidden />
-            Working
-            <svg
-              viewBox="0 0 24 24"
-              className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${showWorking ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden
+      {body && draftTitle ? (
+        <div className="rounded-lg border border-white/10 bg-[#0c0c0c] p-3">
+          <p className="text-[13px] font-medium text-[#fafafa]">{draftTitle}</p>
+          <p className="mt-2 max-h-32 overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap text-[#a3a3a3]">
+            <MarcText text={body} />
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3">
+            <button
+              type="button"
+              className="inline-flex h-8 items-center gap-2 rounded-md border border-white/10 bg-[#171717] px-3 text-[13px] text-[#fafafa] hover:bg-[#222]"
+              onClick={() => onOpenComposer(fullText)}
             >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          {showWorking ? (
-            <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
-              {trace.working}
-            </div>
-          ) : null}
-
-          {trace.toolLabel ? (
-            <div className="mt-4 flex items-center gap-2 text-sm text-[#8a8a8a]">
-              <span className="size-1.5 shrink-0 rounded-full bg-[#525252]" aria-hidden />
-              <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                <circle cx="11" cy="11" r="6" />
-                <path d="m20 20-3.5-3.5" />
+              <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
               </svg>
-              {trace.toolLabel}
-            </div>
-          ) : null}
-
-          {trace.toolLabel && primary.text ? (
-            <div className="mt-4">
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#fafafa]"
-                aria-expanded={processingOpen}
-                onClick={() => setProcessingOpen((open) => !open)}
-              >
-                <span className="size-1.5 shrink-0 rounded-full bg-[#525252]" aria-hidden />
-                Processing
-                <svg
-                  viewBox="0 0 24 24"
-                  className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${processingOpen ? "rotate-180" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              {processingOpen ? (
-                <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
-                  {processingPreview(primary.text)}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+              Open in composer
+            </button>
+            <span className="text-xs text-[#737373]">Nothing is sent until you press Send</span>
+          </div>
         </div>
       ) : null}
 
-      <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
-        <MarcText text={primary.text || (isStreaming ? " " : "")} />
-        {isStreaming ? <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#fafafa] align-middle" aria-hidden /> : null}
-      </p>
       {extra.map((turn, extraIndex) => (
-        <p key={`extra-${extraIndex}`} className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
+        <p key={`extra-${extraIndex}`} className="text-[13px] leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
           <MarcText text={turn.text} />
         </p>
       ))}
 
       {showPicker && pickerOptions.length > 0 ? (
-        <div className="rounded-lg border border-white/10 bg-transparent p-4">
-          <p className="text-sm font-medium text-[#fafafa]">What would you like me to do next?</p>
-          <p className="mt-1 text-xs text-[#8a8a8a]">Pick one to continue</p>
-          <div className="mt-3 space-y-1">
-            {pickerOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                disabled={busy}
-                className="flex w-full items-center gap-3 rounded-lg border border-transparent px-2 py-2.5 text-left text-sm text-[#fafafa] hover:border-white/10 hover:bg-[#171717] disabled:opacity-50"
-                onClick={() => onPick(option)}
-              >
-                <span className="grid size-4 shrink-0 place-items-center rounded-full border border-white/25" aria-hidden />
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
+        <MarcPickCard options={pickerOptions} busy={busy} onPick={onPick} />
       ) : null}
 
-      <div className="flex items-center justify-end gap-1">
-        <button
-          type="button"
-          className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
-          aria-label={copiedIndex === primaryIndex ? "Copied" : "Copy"}
-          onClick={() => void onCopy(primaryIndex, primary.text)}
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${primary.good ? "text-[#fafafa]" : "text-[#8a8a8a]"}`}
-          aria-label={primary.good ? "Marked good" : "Good response"}
-          aria-pressed={Boolean(primary.good)}
-          onClick={() => onGood(primaryIndex)}
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="M7 10v12M15 10V6a2 2 0 0 0-2-2h-1l-2.5 5" />
-            <path d="M15 10h2.5a1.5 1.5 0 0 1 1.45 1.9l-1.7 6A2 2 0 0 1 15.35 20H9a2 2 0 0 1-2-1.72L5 11.5" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white disabled:opacity-40"
-          aria-label="Regenerate"
-          disabled={busy}
-          onClick={() => void onRegenerate()}
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
-          </svg>
-        </button>
-      </div>
+      {!isStreaming && fullText ? (
+        <MarcFeedbackRow
+          copied={copiedIndex === primaryIndex}
+          good={Boolean(primary.good)}
+          busy={busy}
+          onCopy={() => void onCopy(primaryIndex, fullText)}
+          onGood={() => onGood(primaryIndex)}
+          onRegenerate={onRegenerate}
+        />
+      ) : null}
     </div>
   );
 }
@@ -479,6 +596,18 @@ function Spark({ className = "size-11" }: { className?: string }) {
 function MiniSpark() {
   return <Spark className="size-4 shrink-0" />;
 }
+
+const DRAWER_CHATBOX_STYLE = {
+  borderRadius: 12,
+  minHeight: 92,
+  border: "1px solid transparent",
+  backgroundImage:
+    "linear-gradient(#171717, #171717), linear-gradient(100deg, #5b2a4a, #5a3a2a, #45306a, #2a3a6a, #5a2a5a, #5b2a4a)",
+  backgroundOrigin: "padding-box, border-box",
+  backgroundClip: "padding-box, border-box",
+  backgroundSize: "100% 100%, 200% 100%",
+  boxShadow: "0 1px 2px rgba(0,0,0,0.4)",
+} as const;
 
 const CHATBOX_STYLE = {
   borderRadius: 18,
@@ -580,6 +709,10 @@ function AppMark({ mark }: { mark: AppCard["mark"] }) {
 }
 
 export function AdminHome({ email }: { email: string }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toast = useToast();
+  const deepLinkHandled = useRef(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -587,7 +720,6 @@ export function AdminHome({ email }: { email: string }) {
   const [previous, setPrevious] = useState<Thread[]>([]);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [chatsOpen, setChatsOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [skillQuery, setSkillQuery] = useState("");
@@ -601,14 +733,47 @@ export function AdminHome({ email }: { email: string }) {
   const speechRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
-    setPrevious(loadThreads());
+    setPrevious(loadMarcThreads());
     setThreadsReady(true);
   }, []);
 
   useEffect(() => {
     if (!threadsReady) return;
-    sessionStorage.setItem(THREADS_KEY, JSON.stringify(previous));
+    saveMarcThreads(previous);
   }, [previous, threadsReady]);
+
+  useEffect(() => {
+    if (!threadsReady || deepLinkHandled.current) return;
+    const threadId = searchParams.get("thread");
+    const draftParam = searchParams.get("draft");
+    const isNew = searchParams.get("new") === "1";
+    if (!threadId && !isNew && !draftParam) return;
+    deepLinkHandled.current = true;
+
+    if (isNew) {
+      setThread(null);
+      setPanelOpen(false);
+      setDraft("");
+      setError(null);
+    } else if (threadId) {
+      const id = decodeURIComponent(threadId);
+      const found = mergeMarcThreadCatalog(loadMarcThreads()).find((row) => row.id === id);
+      if (found && found.turns.length > 0) {
+        setThread(found);
+        setPanelOpen(true);
+        setError(null);
+      } else {
+        const draftText = draftParam ? decodeURIComponent(draftParam) : found?.title ?? "";
+        setDraft(draftText);
+        window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
+      }
+    } else if (draftParam) {
+      setDraft(decodeURIComponent(draftParam));
+      window.requestAnimationFrame(() => document.getElementById("marc-prompt")?.focus());
+    }
+
+    router.replace("/admin");
+  }, [threadsReady, searchParams, router]);
 
   const apps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -633,7 +798,7 @@ export function AdminHome({ email }: { email: string }) {
       (a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)),
     );
   }, [previous]);
-  const visibleChats = chatsOpen ? allChatCards : allChatCards.slice(0, 4);
+  const visibleChats = allChatCards.slice(0, 4);
   const visibleSkills = SKILLS.filter((skill) => {
     const q = skillQuery.trim().toLowerCase();
     return !q || skill.label.toLowerCase().includes(q) || skill.detail.toLowerCase().includes(q);
@@ -779,7 +944,7 @@ export function AdminHome({ email }: { email: string }) {
     setError(null);
     setPanelOpen(true);
     const intent = classifyMarcIntent(clean, withYou.asked);
-    const trace = buildMarcTrace(intent);
+    const trace = buildMarcTrace(intent, clean);
     const shell: Thread = {
       ...withYou,
       turns: [...withYou.turns, { role: "marc", text: "", trace, streaming: true }],
@@ -808,6 +973,7 @@ export function AdminHome({ email }: { email: string }) {
       let asked: PendingQuestion = withYou.asked;
       let working = trace.working;
       let toolLabel = trace.toolLabel;
+      let steps = trace.steps;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -818,7 +984,7 @@ export function AdminHome({ email }: { email: string }) {
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line) as
-            | { type: "trace"; working: string; toolLabel?: string }
+            | { type: "trace"; working: string; toolLabel?: string; steps?: MarcTrace["steps"] }
             | { type: "delta"; text: string }
             | { type: "phase"; label: string }
             | { type: "done"; asked: PendingQuestion }
@@ -827,6 +993,7 @@ export function AdminHome({ email }: { email: string }) {
           if (event.type === "trace") {
             working = event.working;
             toolLabel = event.toolLabel;
+            if (event.steps) steps = event.steps;
           }
           if (event.type === "delta") body += event.text;
           if (event.type === "phase" && event.label) toolLabel = event.label;
@@ -839,7 +1006,7 @@ export function AdminHome({ email }: { email: string }) {
             event.type === "phase"
           ) {
             const snapshotBody = body;
-            const snapshotTrace = { working, toolLabel };
+            const snapshotTrace = { working, toolLabel, steps };
             setThread((current) =>
               current
                 ? patchStreamingTurn(current, snapshotBody, {
@@ -853,7 +1020,7 @@ export function AdminHome({ email }: { email: string }) {
       }
 
       const finalBody = body;
-      const finalTrace = { working, toolLabel };
+      const finalTrace = { working, toolLabel, steps };
       let nextThread: Thread | null = null;
       setThread((current) => {
         if (!current) return current;
@@ -917,6 +1084,7 @@ export function AdminHome({ email }: { email: string }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(index);
+      toast.success("Copied to clipboard");
     } catch {
       setError("Could not copy that.");
     }
@@ -958,6 +1126,11 @@ export function AdminHome({ email }: { email: string }) {
   function handlePick(prompt: string) {
     if (pickIsFillOnly(prompt, thread?.asked ?? null)) fillDraft(prompt);
     else void send(prompt);
+  }
+
+  function openInComposer(text: string) {
+    fillDraft(text);
+    document.getElementById("marc-panel-prompt")?.focus();
   }
 
   function closeChat() {
@@ -1214,10 +1387,7 @@ export function AdminHome({ email }: { email: string }) {
             <button
               type="button"
               className="inline-flex items-center gap-1.5 hover:text-white"
-              onClick={() => {
-                setPrevious(loadThreads());
-                setChatsOpen(false);
-              }}
+              onClick={() => setPrevious(loadMarcThreads())}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M20 12a8 8 0 1 1-2.2-5.5" />
@@ -1225,17 +1395,15 @@ export function AdminHome({ email }: { email: string }) {
               </svg>
               Refresh
             </button>
-            <button
-              type="button"
+            <Link
+              href="/admin/conversations"
               className="inline-flex items-center gap-1.5 hover:text-white"
-              aria-expanded={chatsOpen}
-              onClick={() => setChatsOpen((open) => !open)}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
               </svg>
-              {chatsOpen ? "Collapse" : "Expand"}
-            </button>
+              Expand
+            </Link>
           </div>
         </div>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1324,46 +1492,54 @@ export function AdminHome({ email }: { email: string }) {
 
       {drawerOpen && thread ? (
         <aside
-          className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,480px)] flex-col border-l border-white/10 bg-[#0c0c0c] text-[#fafafa] shadow-2xl"
+          className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0a0a0a] text-[#fafafa] shadow-2xl"
           aria-label="Chat with Marc"
         >
-          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-2.5">
-            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
-              Agent <span className="text-[#525252]">/</span> Marc{" "}
-              <span className="text-[#525252]">/</span>{" "}
-              <span className="text-[#fafafa]">{thread.title}</span>
+          <header className="flex h-11 shrink-0 items-center gap-1 border-b border-white/10 px-3">
+            <p className="min-w-0 flex-1 truncate text-[11px] leading-none text-[#737373]">
+              Agent <span className="text-[#404040]">/</span> Marc{" "}
+              <span className="text-[#404040]">/</span>{" "}
+              <span className="text-[#e5e5e5]">{thread.title}</span>
             </p>
             <button
               type="button"
-              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
+              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#737373]"}`}
               aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
               aria-pressed={Boolean(thread.favorite)}
               onClick={toggleFavorite}
             >
-              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
-                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
+              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
               </svg>
             </button>
-            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
-              New
-            </button>
+            <Link
+              href="/admin/conversations"
+              className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+              aria-label="All conversations"
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M15 3v18" />
+              </svg>
+            </Link>
             <button
               type="button"
-              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+              className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
               aria-label="Close chat"
               onClick={closeChat}
             >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 6l12 12M18 6 6 18" />
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
               </svg>
             </button>
           </header>
-          <ol ref={transcriptRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          <ol ref={transcriptRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
             {blocks.map((block, blockIndex) => {
               if (block.kind === "you") {
                 return (
                   <li key={`you-${block.index}`} className="flex justify-end">
-                    <p className="max-w-[85%] rounded-lg border border-white/10 bg-[#171717] px-3 py-2 text-sm leading-relaxed text-[#fafafa]">
+                    <p className="max-w-[92%] rounded-lg bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#f5f5f5]">
                       {block.text}
                     </p>
                   </li>
@@ -1372,7 +1548,7 @@ export function AdminHome({ email }: { email: string }) {
               const isLastMarc = lastMarcBlock === block;
               const streaming = Boolean(block.turns[0]?.turn.streaming);
               return (
-                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`} className="flex justify-start">
+                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`} className="w-full">
                   <MarcAgentBlock
                     userText={block.userText}
                     turns={block.turns}
@@ -1384,6 +1560,7 @@ export function AdminHome({ email }: { email: string }) {
                     onCopy={copyTurn}
                     onGood={markGood}
                     onRegenerate={regenerate}
+                    onOpenComposer={openInComposer}
                     busy={busy}
                   />
                 </li>
@@ -1391,48 +1568,185 @@ export function AdminHome({ email }: { email: string }) {
             })}
             {busy &&
             thread.turns[thread.turns.length - 1]?.role === "marc" &&
-            !thread.turns[thread.turns.length - 1]?.text ? (
+            !thread.turns[thread.turns.length - 1]?.text &&
+            busyUserText ? (
               <li>
-                <MarcBusyTimeline intent={busyIntent} />
+                <MarcBusyTimeline intent={busyIntent} userText={busyUserText} />
               </li>
             ) : null}
           </ol>
           <form
-            className="shrink-0 border-t border-white/10 p-3"
+            className="relative shrink-0 border-t border-white/10 bg-[#0a0a0a] p-3"
             onSubmit={(event) => {
               event.preventDefault();
               void send(draft);
-              document.getElementById("marc-prompt")?.focus();
             }}
           >
-            <label htmlFor="marc-panel-prompt" className="sr-only">
-              Continue with Marc
-            </label>
-            <div className="flex items-end gap-2 rounded-lg border border-white/10 bg-[#171717] px-2 py-2">
-              <textarea
-                id="marc-panel-prompt"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void send(draft);
-                  }
-                }}
-                rows={2}
-                placeholder="Continue with Marc"
-                className="marc-prompt min-h-10 w-full resize-none bg-transparent text-sm leading-[22px] text-[#fafafa] outline-none placeholder:text-[#6f6f6f]"
-              />
-              <button
-                type="submit"
-                aria-label={busy ? "Working" : "Send"}
-                disabled={busy || !draft.trim()}
-                className="grid size-8 shrink-0 place-items-center rounded-md bg-[#fafafa] text-[#0a0a0a] disabled:opacity-40"
-              >
-                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
-                </svg>
-              </button>
+            {addsOpen ? (
+              <ul className="absolute bottom-[7.5rem] left-3 z-50 w-56 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                {ADDS.map((item) => (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                      onClick={() => {
+                        fillDraft(item.prompt);
+                        document.getElementById("marc-panel-prompt")?.focus();
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {mentionsOpen ? (
+              <ul className="absolute bottom-[7.5rem] left-12 z-50 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                {APPS.map((app) => (
+                  <li key={app.name}>
+                    <button
+                      type="button"
+                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                      onClick={() => mention(app.name)}
+                    >
+                      {app.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {skillsOpen ? (
+              <div className="absolute bottom-[7.5rem] left-3 z-50 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 shadow-lg">
+                <input
+                  value={skillQuery}
+                  onChange={(event) => setSkillQuery(event.target.value)}
+                  placeholder="Search skills"
+                  aria-label="Search skills"
+                  className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
+                />
+                <ul>
+                  {visibleSkills.map((skill) => (
+                    <li key={skill.label}>
+                      <button
+                        type="button"
+                        className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                        onClick={() => {
+                          fillDraft(skill.prompt);
+                          document.getElementById("marc-panel-prompt")?.focus();
+                        }}
+                      >
+                        <span className="block text-sm text-white">{skill.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="relative flex flex-col justify-between gap-2 p-2" style={DRAWER_CHATBOX_STYLE}>
+              <label htmlFor="marc-panel-prompt" className="sr-only">
+                Continue with Marc
+              </label>
+              <div className="relative flex min-h-9 items-start px-0.5 pt-0.5">
+                {draft.length === 0 ? (
+                  <span className="pointer-events-none absolute top-0.5 right-0.5 left-0.5 overflow-hidden text-[13px] leading-[20px] text-[#737373]">
+                    Example: {example}
+                  </span>
+                ) : null}
+                <textarea
+                  id="marc-panel-prompt"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Tab" && !draft.trim()) {
+                      event.preventDefault();
+                      setDraft(example);
+                      return;
+                    }
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void send(draft);
+                    }
+                  }}
+                  rows={2}
+                  className="marc-prompt min-h-9 w-full resize-none bg-transparent text-[13px] leading-[20px] text-[#fafafa] outline-none"
+                />
+              </div>
+              <div className="flex w-full items-center">
+                <button
+                  type="button"
+                  className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
+                  aria-label="Add to the message"
+                  aria-expanded={addsOpen}
+                  onClick={() => {
+                    setAddsOpen((open) => !open);
+                    setSkillsOpen(false);
+                    setMentionsOpen(false);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`${iconBtn} ml-1 ${mentionsOpen ? iconBtnOn : ""}`}
+                  aria-label="Mention an application"
+                  aria-expanded={mentionsOpen}
+                  onClick={() => {
+                    setMentionsOpen((open) => !open);
+                    setSkillsOpen(false);
+                    setAddsOpen(false);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+                  </svg>
+                </button>
+                <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
+                <button
+                  type="button"
+                  className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
+                  aria-expanded={skillsOpen}
+                  onClick={() => {
+                    setSkillsOpen((open) => !open);
+                    setMentionsOpen(false);
+                    setAddsOpen(false);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" className="size-3.5 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="m10 9-3 3 3 3" />
+                    <path d="m14 15 3-3-3-3" />
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                  </svg>
+                  Skills
+                </button>
+                <div className="ml-auto flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
+                    aria-label={listening ? "Listening" : "Speak"}
+                    aria-pressed={listening}
+                    onClick={listen}
+                  >
+                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="M12 19v3" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <rect x="9" y="2" width="6" height="13" rx="3" />
+                    </svg>
+                  </button>
+                  <button
+                    type="submit"
+                    aria-label={busy ? "Working" : "Send"}
+                    disabled={busy || !draft.trim()}
+                    className="grid size-8 place-items-center rounded-md bg-[#fafafa] text-[#0a0a0a] disabled:opacity-40"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
+                      <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </aside>

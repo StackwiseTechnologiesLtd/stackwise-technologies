@@ -3,12 +3,12 @@ import {
   openRouterChatStream,
   type OpenRouterMessage,
 } from "@/lib/growth/openrouter";
-import { buildMarcTraceForText } from "@/lib/ops/marc-trace";
+import { buildMarcTraceForText, type MarcTrace } from "@/lib/ops/marc-trace";
 import { handleMarcTurn, type MarcReply } from "@/lib/ops/slack-ops";
 import { classifyMarcIntent, type PendingQuestion } from "@/lib/ops/slack-intent";
 
 export type MarcStreamEvent =
-  | { type: "trace"; working: string; toolLabel?: string }
+  | { type: "trace"; working: string; toolLabel?: string; steps?: MarcTrace["steps"] }
   | { type: "delta"; text: string }
   | { type: "phase"; label: string }
   | { type: "done"; asked: PendingQuestion }
@@ -86,7 +86,12 @@ export async function* streamMarcTurn(input: {
 }): AsyncGenerator<MarcStreamEvent> {
   const intent = classifyMarcIntent(input.text, input.pendingQuestion);
   const trace = buildMarcTraceForText(input.text, input.pendingQuestion);
-  yield { type: "trace", working: trace.working, toolLabel: trace.toolLabel };
+  yield {
+    type: "trace",
+    working: trace.working,
+    toolLabel: trace.toolLabel,
+    steps: trace.steps,
+  };
 
   if (intent.type === "chat" && isOpenRouterConfigured()) {
     const { listPendingApprovals } = await import("@/lib/ops/approvals");

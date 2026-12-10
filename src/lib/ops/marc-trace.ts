@@ -1,8 +1,15 @@
 import { classifyMarcIntent, type MarcIntent, type PendingQuestion } from "@/lib/ops/slack-intent";
 
-export type MarcTrace = { working: string; toolLabel?: string };
+export type MarcToolStep = { icon: "mail" | "search" | "doc"; label: string };
 
-export function workingMessage(intent: MarcIntent): string {
+export type MarcTrace = { working: string; toolLabel?: string; steps?: MarcToolStep[] };
+
+export function workingMessage(intent: MarcIntent, userText?: string): string {
+  if (intent.type === "chat" && userText?.trim()) {
+    const short =
+      userText.length > 56 ? `${userText.slice(0, 53).trim()}…` : userText.trim();
+    return `I'm reading "${short}" as a question about your live workspace, so I'll check what's here first.`;
+  }
   switch (intent.type) {
     case "discover":
       return "I'll search for companies with one visible friction and a contact email.";
@@ -11,7 +18,7 @@ export function workingMessage(intent: MarcIntent): string {
     case "integration_status":
       return "I'll check which integrations are wired and what Marc can use.";
     case "list_followups":
-      return "I'll list who is due a follow-up bump.";
+      return "I'll list who is due a follow-up bump and read recent outreach.";
     case "run_outreach":
       return "I'll draft outreach from the newest leads and queue it for your yes.";
     case "list_tools":
@@ -52,19 +59,77 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
   }
 }
 
-export function buildMarcTrace(intent: MarcIntent): MarcTrace {
+export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
+  switch (intent.type) {
+    case "status":
+      return [
+        { icon: "search", label: "Checked workspace records" },
+        { icon: "doc", label: "Checking what's still open" },
+      ];
+    case "list_followups":
+      return [
+        { icon: "mail", label: "Read recent conversations" },
+        { icon: "search", label: "Listed follow-ups" },
+      ];
+    case "chat":
+      return [{ icon: "search", label: "Checked workspace records" }];
+    case "discover":
+      return [{ icon: "search", label: "Searched the web for leads" }];
+    case "integration_status":
+      return [{ icon: "search", label: "Checked integrations" }];
+    case "run_outreach":
+      return [
+        { icon: "search", label: "Drafted outreach" },
+        { icon: "mail", label: "Queued letters for approval" },
+      ];
+    case "list_tools":
+      return [{ icon: "doc", label: "Listed Marc's tools" }];
+    default: {
+      const label = toolLabelForIntent(intent);
+      return label ? [{ icon: "search", label }] : [];
+    }
+  }
+}
+
+export function buildMarcTrace(intent: MarcIntent, userText?: string): MarcTrace {
+  const steps = toolStepsForIntent(intent);
   return {
-    working: workingMessage(intent),
-    toolLabel: toolLabelForIntent(intent),
+    working: workingMessage(intent, userText),
+    toolLabel: steps[0]?.label ?? toolLabelForIntent(intent),
+    steps,
   };
 }
 
 export function buildMarcTraceForText(text: string, pending: PendingQuestion): MarcTrace {
-  return buildMarcTrace(classifyMarcIntent(text, pending));
+  return buildMarcTrace(classifyMarcIntent(text, pending), text);
+}
+
+export function marcToolCount(trace: MarcTrace): number {
+  if (trace.steps && trace.steps.length > 0) return trace.steps.length;
+  return trace.toolLabel ? 1 : 0;
 }
 
 export function processingPreview(text: string): string {
   const line = text.split(/\n/).find((row) => row.trim())?.trim() ?? text.trim();
   const cut = line.length > 160 ? `${line.slice(0, 157).trim()}…` : line;
   return `Putting it together: ${cut}`;
+}
+
+export function splitMarcReply(text: string): { intro: string; body: string | null; draftTitle: string | null } {
+  const trimmed = text.trim();
+  if (!trimmed) return { intro: "", body: null, draftTitle: null };
+  if (trimmed.length < 90 || !trimmed.includes("\n")) {
+    return { intro: trimmed, body: null, draftTitle: null };
+  }
+  const parts = trimmed.split(/\n\n/);
+  const intro = parts[0]?.trim() ?? trimmed;
+  const body = parts.slice(1).join("\n\n").trim();
+  if (body.length < 30) return { intro: trimmed, body: null, draftTitle: null };
+  const nameMatch = intro.match(/draft to ([^.]+)/i);
+  const draftTitle = nameMatch?.[1]?.trim()
+    ? `Draft to ${nameMatch[1].trim()}`
+    : intro.length < 48
+      ? intro
+      : "Draft";
+  return { intro, body, draftTitle };
 }
