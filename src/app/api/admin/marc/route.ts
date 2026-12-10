@@ -1,4 +1,5 @@
 import { getAdminSession } from "@/lib/auth/session";
+import { encodeMarcStreamEvent, streamMarcTurn } from "@/lib/ops/marc-stream";
 import { handleMarcTurn } from "@/lib/ops/slack-ops";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import { NextResponse } from "next/server";
@@ -8,6 +9,12 @@ export const dynamic = "force-dynamic";
 function pendingQuestion(value: unknown): PendingQuestion {
   if (value === "approval" || value === "followups") return value;
   return null;
+}
+
+function wantsStream(request: Request): boolean {
+  const accept = request.headers.get("accept") ?? "";
+  if (accept.includes("application/x-ndjson")) return true;
+  return new URL(request.url).searchParams.get("stream") === "1";
 }
 
 export async function POST(request: Request) {
@@ -36,6 +43,34 @@ export async function POST(request: Request) {
     body && typeof body === "object" && "context" in body && typeof body.context === "string"
       ? body.context.trim().slice(0, 1500)
       : "";
+
+  if (wantsStream(request)) {
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const event of streamMarcTurn({
+            text,
+            pendingQuestion: pending,
+            context: context || undefined,
+          })) {
+            controller.enqueue(encodeMarcStreamEvent(event));
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "Marc could not do that";
+          controller.enqueue(
+            encodeMarcStreamEvent({ type: "error", message }),
+          );
+        }
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 
   try {
     const reply = await handleMarcTurn({

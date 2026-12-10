@@ -248,3 +248,96 @@ export async function openRouterChat(
     error: `${first.error}; fallback (${fallback}): ${second.error}`,
   };
 }
+
+export type OpenRouterStreamChunk =
+  | { type: "delta"; text: string }
+  | { type: "error"; error: string };
+
+/** Streams assistant text deltas from OpenRouter (SSE). */
+export async function* openRouterChatStream(
+  messages: OpenRouterMessage[],
+  options?: { maxTokens?: number; temperature?: number },
+): AsyncGenerator<OpenRouterStreamChunk> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey) {
+    yield { type: "error", error: "OPENROUTER_API_KEY is not set" };
+    return;
+  }
+
+  const model = openRouterModel();
+  const maxTokens = options?.maxTokens ?? defaultMaxTokens();
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    process.env.VERCEL_URL?.trim() ||
+    "https://stackwise.tech";
+
+  const body: Record<string, unknown> = {
+    model,
+    messages,
+    max_tokens: maxTokens,
+    temperature: options?.temperature ?? 0.65,
+    stream: true,
+  };
+  if (reasoningDisabled()) {
+    body.reasoning = { effort: "none" };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": siteUrl.startsWith("http") ? siteUrl : `https://${siteUrl}`,
+        "X-Title": "Stackwise Growth",
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    yield {
+      type: "error",
+      error: error instanceof Error ? error.message : "OpenRouter request failed",
+    };
+    return;
+  }
+
+  if (!res.ok || !res.body) {
+    let detail = `OpenRouter HTTP ${res.status}`;
+    try {
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (json.error?.message) detail = json.error.message;
+    } catch {
+      /* ignore */
+    }
+    yield { type: "error", error: detail };
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      const data = trimmed.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      try {
+        const json = JSON.parse(data) as {
+          choices?: { delta?: { content?: unknown } }[];
+        };
+        const piece = flattenContent(json.choices?.[0]?.delta?.content);
+        if (piece) yield { type: "delta", text: piece };
+      } catch {
+        /* skip malformed SSE */
+      }
+    }
+  }
+}

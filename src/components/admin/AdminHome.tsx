@@ -2,6 +2,12 @@
 
 import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
 import {
+  buildMarcTrace,
+  buildMarcTraceForText,
+  processingPreview,
+  type MarcTrace,
+} from "@/lib/ops/marc-trace";
+import {
   classifyMarcIntent,
   type MarcIntent,
   type PendingQuestion,
@@ -9,8 +15,13 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type MarcTrace = { working: string; toolLabel?: string };
-type Turn = { role: "you" | "marc"; text: string; good?: boolean; trace?: MarcTrace };
+type Turn = {
+  role: "you" | "marc";
+  text: string;
+  good?: boolean;
+  trace?: MarcTrace;
+  streaming?: boolean;
+};
 type Thread = {
   id: string;
   title: string;
@@ -26,6 +37,9 @@ const STARTS = [
   "Draft outreach for the newest leads",
   "Who hasn't replied yet?",
   "What can you do?",
+  "What's waiting?",
+  "Check integrations",
+  "What should I work on today?",
 ];
 
 const SKILLS = [
@@ -152,69 +166,6 @@ function followUps(title: string): string[] {
   return [`Give me the short version of “${short}”`, "What should I do next?"];
 }
 
-function workingMessage(intent: MarcIntent): string {
-  switch (intent.type) {
-    case "discover":
-      return "I'll search for companies with one visible friction and a contact email.";
-    case "status":
-      return "I'm pulling what's waiting on you and what moved lately.";
-    case "integration_status":
-      return "I'll check which integrations are wired and what Marc can use.";
-    case "list_followups":
-      return "I'll list who is due a follow-up bump.";
-    case "run_outreach":
-      return "I'll draft outreach from the newest leads and queue it for your yes.";
-    case "list_tools":
-      return "I'll lay out what Marc can use and what still needs a human yes.";
-    case "standup":
-      return "I'll build today's standup from live numbers.";
-    case "approve":
-    case "deny":
-      return "I'll update that approval from your instruction.";
-    case "send_followups":
-      return "I'll queue follow-up bumps for your yes.";
-    default:
-      return "I'm reading that in the context of your live workspace and will answer from what's here.";
-  }
-}
-
-function toolLabelForIntent(intent: MarcIntent): string | undefined {
-  switch (intent.type) {
-    case "discover":
-      return "Searched the web for leads";
-    case "status":
-      return "Checked workspace records";
-    case "integration_status":
-      return "Checked integrations";
-    case "list_followups":
-      return "Listed follow-ups";
-    case "run_outreach":
-      return "Drafted outreach";
-    case "send_followups":
-      return "Queued follow-ups";
-    case "approve":
-    case "deny":
-      return "Updated approval";
-    case "standup":
-      return "Built daily standup";
-    default:
-      return undefined;
-  }
-}
-
-function buildMarcTrace(intent: MarcIntent): MarcTrace {
-  return {
-    working: workingMessage(intent),
-    toolLabel: toolLabelForIntent(intent),
-  };
-}
-
-function processingPreview(text: string): string {
-  const line = text.split(/\n/).find((row) => row.trim())?.trim() ?? text.trim();
-  const cut = line.length > 160 ? `${line.slice(0, 157).trim()}…` : line;
-  return `Putting it together: ${cut}`;
-}
-
 function nextPickOptions(asked: PendingQuestion, title: string): string[] {
   if (asked === "approval") {
     return [
@@ -322,17 +273,18 @@ function MarcAgentBlock({
 }) {
   const primary = turns[0]?.turn;
   const extra = turns.slice(1).map((row) => row.turn);
-  const trace =
-    primary?.trace ?? buildMarcTrace(classifyMarcIntent(userText, pending));
+  const trace = primary?.trace ?? buildMarcTraceForText(userText, pending);
   const primaryIndex = turns[0]?.index ?? 0;
+  const isStreaming = Boolean(primary?.streaming);
   const [toolsOpen, setToolsOpen] = useState(true);
   const [workingOpen, setWorkingOpen] = useState(false);
   const [processingOpen, setProcessingOpen] = useState(false);
+  const showWorking = workingOpen || isStreaming;
 
   if (!primary) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-[95%] space-y-3 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5">
       {trace?.toolLabel ? (
         <button
           type="button"
@@ -360,14 +312,14 @@ function MarcAgentBlock({
           <button
             type="button"
             className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#fafafa]"
-            aria-expanded={workingOpen}
+            aria-expanded={showWorking}
             onClick={() => setWorkingOpen((open) => !open)}
           >
             <span className="size-1.5 shrink-0 rounded-full bg-[#fafafa]" aria-hidden />
             Working
             <svg
               viewBox="0 0 24 24"
-              className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${workingOpen ? "rotate-180" : ""}`}
+              className={`ml-auto size-4 text-[#8a8a8a] transition-transform ${showWorking ? "rotate-180" : ""}`}
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -376,7 +328,7 @@ function MarcAgentBlock({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-          {workingOpen ? (
+          {showWorking ? (
             <div className="mt-2 rounded-lg border border-white/10 bg-[#171717] px-3 py-2.5 text-sm leading-relaxed text-[#a3a3a3]">
               {trace.working}
             </div>
@@ -425,7 +377,8 @@ function MarcAgentBlock({
       ) : null}
 
       <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
-        <MarcText text={primary.text} />
+        <MarcText text={primary.text || (isStreaming ? " " : "")} />
+        {isStreaming ? <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#fafafa] align-middle" aria-hidden /> : null}
       </p>
       {extra.map((turn, extraIndex) => (
         <p key={`extra-${extraIndex}`} className="text-sm leading-relaxed whitespace-pre-wrap text-[#d4d4d4]">
@@ -645,6 +598,7 @@ export function AdminHome({ email }: { email: string }) {
   const [threadsReady, setThreadsReady] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
+  const speechRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
     setPrevious(loadThreads());
@@ -667,17 +621,19 @@ export function AdminHome({ email }: { email: string }) {
     return q ? matched : matched.slice(0, 4);
   }, [query]);
 
-  const chatCards =
-    previous.length > 0
-      ? [...previous].sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
-      : STARTS.map((title) => ({
-          id: title,
-          title,
-          turns: [] as Turn[],
-          asked: null as PendingQuestion,
-          favorite: false,
-        }));
-  const visibleChats = chatsOpen ? chatCards : chatCards.slice(0, 4);
+  const allChatCards = useMemo(() => {
+    const byTitle = new Map<string, Thread>();
+    for (const item of previous) byTitle.set(item.title, item);
+    for (const title of STARTS) {
+      if (!byTitle.has(title)) {
+        byTitle.set(title, { id: title, title, turns: [], asked: null, favorite: false });
+      }
+    }
+    return [...byTitle.values()].sort(
+      (a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)),
+    );
+  }, [previous]);
+  const visibleChats = chatsOpen ? allChatCards : allChatCards.slice(0, 4);
   const visibleSkills = SKILLS.filter((skill) => {
     const q = skillQuery.trim().toLowerCase();
     return !q || skill.label.toLowerCase().includes(q) || skill.detail.toLowerCase().includes(q);
@@ -742,63 +698,184 @@ export function AdminHome({ email }: { email: string }) {
   }
 
   function listen() {
+    if (listening && speechRef.current) {
+      speechRef.current.stop();
+      speechRef.current = null;
+      setListening(false);
+      return;
+    }
+    type SpeechCtor = new () => {
+      lang: string;
+      continuous: boolean;
+      interimResults: boolean;
+      start: () => void;
+      stop: () => void;
+      onresult: ((event: {
+        results: ArrayLike<ArrayLike<{ transcript: string }>>;
+        resultIndex: number;
+      }) => void) | null;
+      onerror: ((event: { error: string }) => void) | null;
+      onend: (() => void) | null;
+    };
     const host = window as Window & {
-      SpeechRecognition?: new () => {
-        lang: string;
-        start: () => void;
-        onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onend: (() => void) | null;
-      };
-      webkitSpeechRecognition?: new () => {
-        lang: string;
-        start: () => void;
-        onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onend: (() => void) | null;
-      };
+      SpeechRecognition?: SpeechCtor;
+      webkitSpeechRecognition?: SpeechCtor;
     };
     const Ctor = host.SpeechRecognition ?? host.webkitSpeechRecognition;
     if (!Ctor) {
       setError("This browser has no speech input.");
       return;
     }
+    if (!window.isSecureContext) {
+      setError("Speech input needs HTTPS or localhost.");
+      return;
+    }
     const rec = new Ctor();
-    rec.lang = "en-US";
+    rec.lang = navigator.language?.trim() || "en-US";
+    rec.continuous = false;
+    rec.interimResults = true;
+    speechRef.current = rec;
     rec.onresult = (event) => {
-      const said = event.results[0]?.[0]?.transcript ?? "";
-      if (said) setDraft((current) => `${current} ${said}`.trim());
+      let chunk = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        chunk += event.results[i]?.[0]?.transcript ?? "";
+      }
+      if (chunk) setDraft((current) => `${current} ${chunk}`.trim());
     };
-    rec.onend = () => setListening(false);
+    rec.onerror = (event) => {
+      setListening(false);
+      speechRef.current = null;
+      if (event.error === "not-allowed") {
+        setError("Allow microphone access to speak to Marc.");
+      } else if (event.error !== "aborted") {
+        setError("Could not hear that. Try again.");
+      }
+    };
+    rec.onend = () => {
+      setListening(false);
+      speechRef.current = null;
+    };
     setListening(true);
     setError(null);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      speechRef.current = null;
+      setError("Speech input is not available.");
+    }
+  }
+
+  function patchStreamingTurn(base: Thread, text: string, patch: Partial<Turn>): Thread {
+    const turns = [...base.turns];
+    const lastIndex = turns.length - 1;
+    if (lastIndex < 0 || turns[lastIndex]?.role !== "marc") return base;
+    turns[lastIndex] = { ...turns[lastIndex], text, ...patch };
+    return { ...base, turns };
   }
 
   async function ask(clean: string, withYou: Thread) {
     setBusy(true);
     setError(null);
     setPanelOpen(true);
+    const intent = classifyMarcIntent(clean, withYou.asked);
+    const trace = buildMarcTrace(intent);
+    const shell: Thread = {
+      ...withYou,
+      turns: [...withYou.turns, { role: "marc", text: "", trace, streaming: true }],
+    };
+    setThread(shell);
+
     try {
-      const res = await fetch("/api/admin/marc", {
+      const res = await fetch("/api/admin/marc?stream=1", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/x-ndjson",
+        },
         body: JSON.stringify({ text: clean, pending: withYou.asked }),
       });
-      const json = (await res.json()) as {
-        error?: string;
-        text?: string;
-        follow?: string | null;
-        asked?: PendingQuestion;
-      };
-      if (!res.ok || !json.text) throw new Error(json.error ?? "Marc could not do that");
-      const intent = classifyMarcIntent(clean, withYou.asked);
-      const trace = buildMarcTrace(intent);
-      const turns = [...withYou.turns, { role: "marc" as const, text: json.text, trace }];
-      if (json.follow) turns.push({ role: "marc", text: json.follow });
-      const next = { ...withYou, turns, asked: json.asked ?? null };
-      setThread(next);
-      remember(next);
+      if (!res.ok || !res.body) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(json.error ?? "Marc could not do that");
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let body = "";
+      let asked: PendingQuestion = withYou.asked;
+      let working = trace.working;
+      let toolLabel = trace.toolLabel;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as
+            | { type: "trace"; working: string; toolLabel?: string }
+            | { type: "delta"; text: string }
+            | { type: "phase"; label: string }
+            | { type: "done"; asked: PendingQuestion }
+            | { type: "error"; message: string };
+
+          if (event.type === "trace") {
+            working = event.working;
+            toolLabel = event.toolLabel;
+          }
+          if (event.type === "delta") body += event.text;
+          if (event.type === "phase" && event.label) toolLabel = event.label;
+          if (event.type === "done") asked = event.asked;
+          if (event.type === "error") throw new Error(event.message);
+
+          if (
+            event.type === "trace" ||
+            event.type === "delta" ||
+            event.type === "phase"
+          ) {
+            const snapshotBody = body;
+            const snapshotTrace = { working, toolLabel };
+            setThread((current) =>
+              current
+                ? patchStreamingTurn(current, snapshotBody, {
+                    trace: snapshotTrace,
+                    streaming: true,
+                  })
+                : current,
+            );
+          }
+        }
+      }
+
+      const finalBody = body;
+      const finalTrace = { working, toolLabel };
+      let nextThread: Thread | null = null;
+      setThread((current) => {
+        if (!current) return current;
+        const turns = current.turns.map((turn, index) =>
+          index === current.turns.length - 1 && turn.role === "marc"
+            ? { ...turn, text: finalBody, streaming: false, trace: finalTrace }
+            : turn,
+        );
+        nextThread = { ...current, turns, asked };
+        return nextThread;
+      });
+      if (nextThread) remember(nextThread);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Marc could not do that");
+      setThread((current) => {
+        if (!current) return current;
+        const turns = current.turns.filter((turn, index) => {
+          if (index !== current.turns.length - 1) return true;
+          return turn.role !== "marc" || turn.text.trim().length > 0;
+        });
+        return turns.length === current.turns.length ? current : { ...current, turns };
+      });
     } finally {
       setBusy(false);
     }
@@ -864,9 +941,11 @@ export function AdminHome({ email }: { email: string }) {
 
   const iconBtn =
     "grid size-8 place-items-center rounded-md text-[#a3a3a3] hover:bg-white/5 hover:text-white";
-  const inChat = Boolean(panelOpen && thread);
+  const iconBtnOn =
+    "bg-white/10 text-[#fafafa] ring-1 ring-white/15";
+  const drawerOpen = Boolean(panelOpen && thread);
   const example =
-    inChat && thread
+    drawerOpen && thread
       ? followUps(thread.title)[0]
       : "Who knows Quantum Innovations best? I need a warm intro";
   const blocks = thread ? transcriptBlocks(thread.turns) : [];
@@ -890,102 +969,26 @@ export function AdminHome({ email }: { email: string }) {
     const node = transcriptRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
-  }, [thread, busy, inChat]);
+  }, [thread, busy, drawerOpen]);
 
   if (appsOpen) {
     return <AdminAppLibrary onBack={() => setAppsOpen(false)} />;
   }
 
   return (
-    <div
-      className={
-        inChat
-          ? "-mx-3 -my-5 flex h-[calc(100dvh-3rem)] min-h-0 w-[calc(100%+1.5rem)] flex-col text-[#fafafa] sm:-mx-6 sm:-my-8 sm:w-[calc(100%+3rem)] lg:-mx-10 lg:w-[calc(100%+5rem)]"
-          : "mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]"
-      }
-    >
-      {inChat && thread ? (
-        <>
-          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-2.5">
-            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
-              Agent <span className="text-[#525252]">/</span> Marc{" "}
-              <span className="text-[#525252]">/</span>{" "}
-              <span className="text-[#fafafa]">{thread.title}</span>
-            </p>
-            <button
-              type="button"
-              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
-              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
-              aria-pressed={Boolean(thread.favorite)}
-              onClick={toggleFavorite}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
-                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
-              </svg>
-            </button>
-            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
-              New
-            </button>
-            <button
-              type="button"
-              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
-              aria-label="Close chat"
-              onClick={closeChat}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </header>
-          <ol ref={transcriptRef} className="mx-auto min-h-0 w-full max-w-[820px] flex-1 space-y-8 overflow-y-auto px-5 py-6">
-            {blocks.map((block, blockIndex) => {
-              if (block.kind === "you") {
-                return (
-                  <li key={`you-${block.index}`} className="flex justify-end">
-                    <p className="max-w-[min(100%,28rem)] text-sm leading-relaxed text-[#fafafa]">{block.text}</p>
-                  </li>
-                );
-              }
-              const isLastMarc = lastMarcBlock === block;
-              return (
-                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`}>
-                  <MarcAgentBlock
-                    userText={block.userText}
-                    turns={block.turns}
-                    showPicker={isLastMarc && !busy}
-                    pickerOptions={nextPickOptions(thread.asked, thread.title)}
-                    pending={thread.asked}
-                    onPick={handlePick}
-                    copiedIndex={copied}
-                    onCopy={copyTurn}
-                    onGood={markGood}
-                    onRegenerate={regenerate}
-                    busy={busy}
-                  />
-                </li>
-              );
-            })}
-            {busy ? (
-              <li>
-                <MarcBusyTimeline intent={busyIntent} />
-              </li>
-            ) : null}
-          </ol>
-        </>
-      ) : (
-        <header className="flex flex-col items-center gap-3 pt-8 text-center">
-          <Spark className="size-11" />
-          <h1
-            className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
-            style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
-          >
-            Good {dayPart()}, {greetingName(email)}
-          </h1>
-          <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
-        </header>
-      )}
+    <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]">
+      <header className="flex flex-col items-center gap-3 pt-8 text-center">
+        <Spark className="size-11" />
+        <h1
+          className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
+          style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
+        >
+          Good {dayPart()}, {greetingName(email)}
+        </h1>
+        <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
+      </header>
 
-      <div className={inChat ? "mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-3 px-4 pb-4" : "mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6"}>
+      <div className="mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6">
       <form
         className="relative flex w-full flex-col justify-between gap-3 p-2.5"
         style={CHATBOX_STYLE}
@@ -1029,7 +1032,7 @@ export function AdminHome({ email }: { email: string }) {
           <div className="relative">
           <button
             type="button"
-            className={iconBtn}
+            className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
             aria-label="Add to the message"
             aria-expanded={addsOpen}
             onClick={() => {
@@ -1073,7 +1076,7 @@ export function AdminHome({ email }: { email: string }) {
           <div className="relative">
             <button
               type="button"
-              className={iconBtn}
+              className={`${iconBtn} ${mentionsOpen ? iconBtnOn : ""}`}
               aria-label="Mention an application"
               aria-expanded={mentionsOpen}
               onClick={() => {
@@ -1088,7 +1091,7 @@ export function AdminHome({ email }: { email: string }) {
               </svg>
             </button>
             {mentionsOpen ? (
-              <ul className="absolute left-0 top-10 z-10 w-44 rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-1 text-left shadow-lg">
+              <ul className="absolute bottom-10 left-0 z-20 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
                 {APPS.map((app) => (
                   <li key={app.name}>
                     <button
@@ -1107,7 +1110,7 @@ export function AdminHome({ email }: { email: string }) {
           <div className="relative">
             <button
               type="button"
-              className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-2 text-sm text-[#fafafa] hover:bg-white/5"
+              className={`inline-flex h-[30px] items-center gap-1.5 rounded-md px-2 text-sm text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
               aria-expanded={skillsOpen}
               onClick={() => {
                 setSkillsOpen((open) => !open);
@@ -1155,8 +1158,9 @@ export function AdminHome({ email }: { email: string }) {
           <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
-            className={iconBtn}
+            className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
             aria-label={listening ? "Listening" : "Speak"}
+            aria-pressed={listening}
             onClick={listen}
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -1181,7 +1185,7 @@ export function AdminHome({ email }: { email: string }) {
         </div>
       </form>
 
-      {!inChat ? <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {ACTIONS.map((action) => (
           <button
             key={action.label}
@@ -1194,7 +1198,7 @@ export function AdminHome({ email }: { email: string }) {
             {action.label}
           </button>
         ))}
-      </div> : null}
+      </div>
       </div>
 
       {error ? (
@@ -1203,12 +1207,18 @@ export function AdminHome({ email }: { email: string }) {
         </p>
       ) : null}
 
-      {!inChat ? <>
       <section className="mt-10">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-medium text-white">Previous chats</h2>
           <div className="flex items-center gap-4 text-sm text-[#8d8d8d]">
-            <button type="button" className="inline-flex items-center gap-1.5 hover:text-white" onClick={() => setChatsOpen(false)}>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 hover:text-white"
+              onClick={() => {
+                setPrevious(loadThreads());
+                setChatsOpen(false);
+              }}
+            >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M20 12a8 8 0 1 1-2.2-5.5" />
                 <path d="M20 4v5h-5" />
@@ -1311,7 +1321,122 @@ export function AdminHome({ email }: { email: string }) {
           </ul>
         )}
       </section>
-      </> : null}
+
+      {drawerOpen && thread ? (
+        <aside
+          className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,480px)] flex-col border-l border-white/10 bg-[#0c0c0c] text-[#fafafa] shadow-2xl"
+          aria-label="Chat with Marc"
+        >
+          <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-2.5">
+            <p className="min-w-0 flex-1 truncate text-xs text-[#8a8a8a]">
+              Agent <span className="text-[#525252]">/</span> Marc{" "}
+              <span className="text-[#525252]">/</span>{" "}
+              <span className="text-[#fafafa]">{thread.title}</span>
+            </p>
+            <button
+              type="button"
+              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#8a8a8a]"}`}
+              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
+              aria-pressed={Boolean(thread.favorite)}
+              onClick={toggleFavorite}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1L3.2 9.4l6.1-.9L12 3z" />
+              </svg>
+            </button>
+            <button type="button" className="rounded-md px-2 py-1 text-xs text-[#8a8a8a] hover:bg-white/5 hover:text-white" onClick={startNew}>
+              New
+            </button>
+            <button
+              type="button"
+              className="grid size-8 place-items-center rounded-md text-[#8a8a8a] hover:bg-white/5 hover:text-white"
+              aria-label="Close chat"
+              onClick={closeChat}
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </header>
+          <ol ref={transcriptRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+            {blocks.map((block, blockIndex) => {
+              if (block.kind === "you") {
+                return (
+                  <li key={`you-${block.index}`} className="flex justify-end">
+                    <p className="max-w-[85%] rounded-lg border border-white/10 bg-[#171717] px-3 py-2 text-sm leading-relaxed text-[#fafafa]">
+                      {block.text}
+                    </p>
+                  </li>
+                );
+              }
+              const isLastMarc = lastMarcBlock === block;
+              const streaming = Boolean(block.turns[0]?.turn.streaming);
+              return (
+                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`} className="flex justify-start">
+                  <MarcAgentBlock
+                    userText={block.userText}
+                    turns={block.turns}
+                    showPicker={isLastMarc && !busy && !streaming}
+                    pickerOptions={nextPickOptions(thread.asked, thread.title)}
+                    pending={thread.asked}
+                    onPick={handlePick}
+                    copiedIndex={copied}
+                    onCopy={copyTurn}
+                    onGood={markGood}
+                    onRegenerate={regenerate}
+                    busy={busy}
+                  />
+                </li>
+              );
+            })}
+            {busy &&
+            thread.turns[thread.turns.length - 1]?.role === "marc" &&
+            !thread.turns[thread.turns.length - 1]?.text ? (
+              <li>
+                <MarcBusyTimeline intent={busyIntent} />
+              </li>
+            ) : null}
+          </ol>
+          <form
+            className="shrink-0 border-t border-white/10 p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send(draft);
+              document.getElementById("marc-prompt")?.focus();
+            }}
+          >
+            <label htmlFor="marc-panel-prompt" className="sr-only">
+              Continue with Marc
+            </label>
+            <div className="flex items-end gap-2 rounded-lg border border-white/10 bg-[#171717] px-2 py-2">
+              <textarea
+                id="marc-panel-prompt"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void send(draft);
+                  }
+                }}
+                rows={2}
+                placeholder="Continue with Marc"
+                className="marc-prompt min-h-10 w-full resize-none bg-transparent text-sm leading-[22px] text-[#fafafa] outline-none placeholder:text-[#6f6f6f]"
+              />
+              <button
+                type="submit"
+                aria-label={busy ? "Working" : "Send"}
+                disabled={busy || !draft.trim()}
+                className="grid size-8 shrink-0 place-items-center rounded-md bg-[#fafafa] text-[#0a0a0a] disabled:opacity-40"
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </aside>
+      ) : null}
     </div>
   );
 }
