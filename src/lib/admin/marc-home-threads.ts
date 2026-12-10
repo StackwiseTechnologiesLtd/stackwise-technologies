@@ -46,6 +46,10 @@ export function saveMarcThreads(threads: MarcThread[]): void {
   sessionStorage.setItem(MARC_THREADS_KEY, JSON.stringify(threads.slice(0, 48)));
 }
 
+export function upsertMarcThread(threads: MarcThread[], thread: MarcThread): MarcThread[] {
+  return [thread, ...threads.filter((row) => row.id !== thread.id)].slice(0, 48);
+}
+
 export function mergeMarcThreadCatalog(saved: MarcThread[]): MarcThread[] {
   const byTitle = new Map<string, MarcThread>();
   for (const item of saved) byTitle.set(item.title, item);

@@ -19,6 +19,7 @@ import {
   loadMarcThreads,
   mergeMarcThreadCatalog,
   saveMarcThreads,
+  upsertMarcThread,
   MARC_CHAT_STARTS,
   type MarcThread as Thread,
   type MarcTurn as Turn,
@@ -269,14 +270,20 @@ function MarcFeedbackRow({
     <div className="flex items-center justify-end gap-0.5 pt-1">
       <button
         type="button"
-        className="grid size-7 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+        className={`grid size-7 place-items-center rounded-md hover:bg-white/5 ${copied ? "text-[#fafafa]" : "text-[#737373] hover:text-[#fafafa]"}`}
         aria-label={copied ? "Copied" : "Copy"}
         onClick={() => void onCopy()}
       >
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-        </svg>
+        {copied ? (
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+        )}
       </button>
       <button
         type="button"
@@ -765,7 +772,11 @@ export function AdminHome({ email }: { email: string }) {
   });
 
   function remember(next: Thread) {
-    setPrevious((rows) => [next, ...rows.filter((row) => row.id !== next.id)].slice(0, 12));
+    setPrevious((rows) => upsertMarcThread(rows, next).slice(0, 12));
+  }
+
+  function persistOpenThread() {
+    if (thread && thread.turns.length > 0) remember(thread);
   }
 
   function fillDraft(text: string) {
@@ -786,7 +797,7 @@ export function AdminHome({ email }: { email: string }) {
 
   function archiveCurrent() {
     if (!thread || thread.turns.length === 0) return;
-    setPrevious((rows) => [thread, ...rows.filter((row) => row.id !== thread.id)].slice(0, 8));
+    setPrevious((rows) => upsertMarcThread(rows, thread).slice(0, 12));
   }
 
   function openThread(next: Thread) {
@@ -800,7 +811,7 @@ export function AdminHome({ email }: { email: string }) {
         thread && thread.turns.length > 0 && thread.id !== next.id ? [thread] : [];
       return [...archived, ...rows.filter((row) => row.id !== next.id && row.id !== thread?.id)].slice(
         0,
-        8,
+        12,
       );
     });
     setThread(next);
@@ -831,9 +842,7 @@ export function AdminHome({ email }: { email: string }) {
         const id = decodeURIComponent(threadId);
         const found = mergeMarcThreadCatalog(loadMarcThreads()).find((row) => row.id === id);
         if (found && found.turns.length > 0) {
-          setThread(found);
-          setPanelOpen(true);
-          setError(null);
+          openThread(found);
         } else {
           const draftText = draftParam ? decodeURIComponent(draftParam) : found?.title ?? "";
           setDraft(draftText);
@@ -1131,6 +1140,12 @@ export function AdminHome({ email }: { email: string }) {
   }
 
   useEffect(() => {
+    if (copied === null) return;
+    const timer = window.setTimeout(() => setCopied(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  useEffect(() => {
     const node = transcriptRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
@@ -1390,6 +1405,7 @@ export function AdminHome({ email }: { email: string }) {
             <Link
               href="/admin/conversations"
               className="inline-flex items-center gap-1.5 hover:text-white"
+              onClick={persistOpenThread}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
@@ -1483,6 +1499,13 @@ export function AdminHome({ email }: { email: string }) {
       </section>
 
       {drawerOpen && thread ? (
+        <>
+        <button
+          type="button"
+          className="fixed inset-0 top-14 z-20 bg-black/50 sm:bg-black/40"
+          aria-label="Close chat"
+          onClick={closeChat}
+        />
         <aside
           className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0a0a0a] text-[#fafafa] shadow-2xl"
           aria-label="Chat with Marc"
@@ -1508,6 +1531,7 @@ export function AdminHome({ email }: { email: string }) {
               href="/admin/conversations"
               className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
               aria-label="All conversations"
+              onClick={persistOpenThread}
             >
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect width="18" height="18" x="3" y="3" rx="2" />
@@ -1742,6 +1766,7 @@ export function AdminHome({ email }: { email: string }) {
             </div>
           </form>
         </aside>
+        </>
       ) : null}
     </div>
   );
