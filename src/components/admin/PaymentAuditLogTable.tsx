@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AuditLogDetailDialog } from "@/components/admin/AuditLogDetailDialog";
 import type { PaymentAuditLog, PaymentAuditLogWithLink } from "@/lib/db/payment-audit";
-import { ADMIN_TABLE_HEAD, ADMIN_TABLE_SCROLL } from "@/lib/ui/admin";
-import { formatIpGeoSummary } from "@/lib/ip-geo";
+import { formatIpGeoSummary, ipGeoSearchText } from "@/lib/ip-geo";
 import {
   formatAuditTimestamp,
   formatPaymentInitAuditDetail,
@@ -45,96 +45,105 @@ export function PaymentAuditLogTable({
   logs,
   showInvoice = false,
   emptyMessage = "No access logs match your filters.",
+  toolbar,
 }: {
   logs: AuditRow[];
   showInvoice?: boolean;
   emptyMessage?: string;
+  toolbar?: ReactNode;
 }) {
   const [selectedLog, setSelectedLog] = useState<AuditRow | null>(null);
-  const columnCount = showInvoice ? 5 : 4;
+  const columns = [
+    {
+      id: "when",
+      label: "When",
+      sortValue: (log: AuditRow) => log.createdAt,
+      className: "whitespace-nowrap text-muted",
+      render: (log: AuditRow) => formatAuditTimestamp(log.createdAt),
+    },
+    ...(showInvoice
+      ? [
+          {
+            id: "invoice",
+            label: "Invoice",
+            sortValue: (log: AuditRow) => (hasLinkContext(log) ? log.invoiceNumber : ""),
+            className: "whitespace-nowrap",
+            render: (log: AuditRow) =>
+              hasLinkContext(log) ? (
+                <>
+                  <Link href={`/admin/payment-links/${log.paymentLinkId}`} className="font-mono text-accent hover:underline">
+                    {log.invoiceNumber}
+                  </Link>
+                  <p className="text-muted">{log.customerName}</p>
+                </>
+              ) : (
+                "—"
+              ),
+          },
+        ]
+      : []),
+    {
+      id: "event",
+      label: "Event",
+      sortValue: (log: AuditRow) => PAYMENT_AUDIT_EVENT_LABELS[log.event] ?? log.event,
+      className: "whitespace-nowrap",
+      render: (log: AuditRow) => (
+        <>
+          <p>{PAYMENT_AUDIT_EVENT_LABELS[log.event] ?? log.event}</p>
+          {log.event === "PAYMENT_INIT" && formatPaymentInitAuditDetail(log.metadata) ? (
+            <p className="mt-0.5 text-[11px] text-muted">{formatPaymentInitAuditDetail(log.metadata)}</p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: "ip",
+      label: "IP",
+      sortValue: (log: AuditRow) => log.ipAddress ?? "",
+      className: "font-mono text-xs sm:text-sm",
+      render: (log: AuditRow) => {
+        const geoSummary = formatIpGeoSummary(log.ipGeo);
+        return (
+          <>
+            <span>{log.ipAddress ?? "—"}</span>
+            {geoSummary ? <p className="mt-0.5 font-sans text-[11px] font-normal text-muted">{geoSummary}</p> : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "agent",
+      label: "User agent",
+      sortValue: (log: AuditRow) => log.userAgent ?? "",
+      render: (log: AuditRow) => (
+        <UserAgentPreview userAgent={log.userAgent} onOpen={() => setSelectedLog(log)} />
+      ),
+    },
+  ];
 
   return (
     <>
-      <div className={ADMIN_TABLE_SCROLL}>
-        <table className="w-full min-w-[720px] text-left text-xs sm:text-sm">
-          <thead className={ADMIN_TABLE_HEAD}>
-            <tr>
-              <th className="px-4 py-2.5">When</th>
-              {showInvoice && <th className="px-4 py-2.5">Invoice</th>}
-              <th className="px-4 py-2.5">Event</th>
-              <th className="px-4 py-2.5">IP</th>
-              <th className="w-[11rem] px-4 py-2.5 sm:w-[14rem]">User agent</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={columnCount}
-                  className="px-4 py-8 text-center text-sm text-muted"
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            ) : (
-              logs.map((log) => {
-                const geoSummary = formatIpGeoSummary(log.ipGeo);
-                return (
-                <tr
-                  key={log.id}
-                  className="border-t border-[var(--admin-border)] align-top hover:bg-[var(--admin-nav-hover)]"
-                >
-                  <td className="px-4 py-3 whitespace-nowrap text-muted">
-                    {formatAuditTimestamp(log.createdAt)}
-                  </td>
-                  {showInvoice && (
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {hasLinkContext(log) ? (
-                        <>
-                          <Link
-                            href={`/admin/payment-links/${log.paymentLinkId}`}
-                            className="font-mono text-accent hover:underline"
-                          >
-                            {log.invoiceNumber}
-                          </Link>
-                          <p className="text-muted">{log.customerName}</p>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  )}
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <p>{PAYMENT_AUDIT_EVENT_LABELS[log.event] ?? log.event}</p>
-                    {log.event === "PAYMENT_INIT" &&
-                      formatPaymentInitAuditDetail(log.metadata) && (
-                        <p className="mt-0.5 text-[11px] text-muted">
-                          {formatPaymentInitAuditDetail(log.metadata)}
-                        </p>
-                      )}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs sm:text-sm">
-                    <span>{log.ipAddress ?? "—"}</span>
-                    {geoSummary ? (
-                      <p className="mt-0.5 font-sans text-[11px] font-normal text-muted">
-                        {geoSummary}
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-3">
-                    <UserAgentPreview
-                      userAgent={log.userAgent}
-                      onOpen={() => setSelectedLog(log)}
-                    />
-                  </td>
-                </tr>
-              );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
+      <AdminDataTable
+        rows={logs}
+        columns={columns}
+        rowKey={(log) => log.id}
+        searchPlaceholder="Search access logs"
+        defaultOrderBy="when"
+        defaultOrder="desc"
+        minWidth="720px"
+        empty={emptyMessage}
+        toolbar={toolbar}
+        searchText={(log) =>
+          [
+            formatAuditTimestamp(log.createdAt),
+            hasLinkContext(log) ? `${log.invoiceNumber} ${log.customerName}` : "",
+            PAYMENT_AUDIT_EVENT_LABELS[log.event] ?? log.event,
+            log.ipAddress ?? "",
+            ipGeoSearchText(log.ipGeo),
+            log.userAgent ?? "",
+          ].join(" ")
+        }
+      />
       <AuditLogDetailDialog log={selectedLog} onClose={() => setSelectedLog(null)} />
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
+import { AdminDataTable, type AdminTableColumn } from "@/components/admin/AdminDataTable";
 import type { InstagramAccount, InstagramCampaignInsight } from "@/lib/instagram/types";
 import Link from "next/link";
 
@@ -46,118 +47,146 @@ export function InstagramCampaignInsightsTable({
   onToggleActive?: (id: string, active: boolean) => void;
   onDelete?: (id: string, name: string) => void;
 }) {
-  if (insights.length === 0) {
-    return <p className="px-5 py-10 text-center text-sm text-muted">{emptyMessage}</p>;
+  const columns: AdminTableColumn<InstagramCampaignInsight>[] = [
+    {
+      id: "name",
+      label: "Campaign",
+      sortValue: (row) => row.name,
+      render: (row) => (
+        <>
+          <Link
+            href={`/admin/instagram/activity?campaignId=${encodeURIComponent(row.campaignId)}`}
+            className="font-medium text-foreground hover:text-accent"
+          >
+            {row.name}
+          </Link>
+          <p className="mt-0.5 text-xs text-muted">
+            <span className={`mr-1.5 inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-medium ${triggerChip(row.triggerType)}`}>
+              {row.triggerType}
+            </span>
+            <code className="text-foreground/85">{row.keyword}</code>
+          </p>
+        </>
+      ),
+    },
+  ];
+  if (!compact) {
+    columns.push({
+      id: "account",
+      label: "Account",
+      sortValue: (row) => accountLabel(accounts, row.accountId),
+      className: "text-xs text-muted",
+      render: (row) => accountLabel(accounts, row.accountId),
+    });
+  }
+  columns.push(
+    {
+      id: "sent7",
+      label: "7d sent",
+      align: "right",
+      sortValue: (row) => row.sentLast7Days,
+      className: "tabular-nums text-emerald-300/90",
+      render: (row) => row.sentLast7Days,
+    },
+    {
+      id: "sent",
+      label: "Total sent",
+      align: "right",
+      sortValue: (row) => row.sentTotal,
+      className: "tabular-nums",
+      render: (row) => row.sentTotal,
+    },
+    {
+      id: "people",
+      label: "People",
+      align: "right",
+      sortValue: (row) => row.uniqueRecipients,
+      className: "tabular-nums",
+      render: (row) => row.uniqueRecipients,
+    },
+    {
+      id: "clicks",
+      label: "Clicks",
+      align: "right",
+      sortValue: (row) => row.linkClicks,
+      className: "tabular-nums",
+      render: (row) => row.linkClicks,
+    },
+    {
+      id: "ctr",
+      label: "CTR",
+      align: "right",
+      sortValue: (row) => (row.sentTotal > 0 ? row.linkClicks / row.sentTotal : 0),
+      className: "tabular-nums text-muted",
+      render: (row) => ctrPercent(row.linkClicks, row.sentTotal),
+    },
+  );
+  if (!compact) {
+    columns.push({
+      id: "triggers",
+      label: "7d triggers",
+      align: "right",
+      sortValue: (row) => row.triggersLast7Days,
+      className: "tabular-nums",
+      render: (row) => row.triggersLast7Days,
+    });
+  }
+  columns.push({
+    id: "last",
+    label: "Last",
+    sortValue: (row) => row.lastActivityAt ?? "",
+    className: "text-xs text-muted",
+    render: (row) => (
+      <>
+        {formatRelative(row.lastActivityAt)}
+        {row.failedTotal > 0 ? <span className="mt-0.5 block text-red-400/80">{row.failedTotal} failed</span> : null}
+      </>
+    ),
+  });
+  columns.push({
+    id: "status",
+    label: "Status",
+    sortValue: (row) => (row.active ? "Live" : "Paused"),
+    render: (row) => (
+      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${row.active ? "text-emerald-300" : "text-muted"}`}>
+        <span className={`size-1.5 rounded-full ${row.active ? "bg-emerald-400" : "bg-white/30"}`} />
+        {row.active ? "Live" : "Paused"}
+      </span>
+    ),
+  });
+  if (!compact && (onToggleActive || onDelete)) {
+    columns.push({
+      id: "actions",
+      label: "Actions",
+      align: "right",
+      render: (row) => (
+        <span className="inline-flex flex-wrap justify-end gap-2">
+          {onToggleActive ? (
+            <AdminActionButton onClick={() => onToggleActive(row.campaignId, !row.active)}>
+              {row.active ? "Pause" : "Resume"}
+            </AdminActionButton>
+          ) : null}
+          {onDelete ? (
+            <AdminActionButton className="text-red-400 hover:text-red-300" onClick={() => onDelete(row.campaignId, row.name)}>
+              Delete
+            </AdminActionButton>
+          ) : null}
+        </span>
+      ),
+    });
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[42rem] text-left text-sm">
-        <thead>
-          <tr className="border-b border-[var(--admin-border)] text-[11px] uppercase tracking-wide text-muted">
-            <th className="px-5 py-3 font-medium">Campaign</th>
-            {!compact ? (
-              <th className="hidden px-3 py-3 font-medium lg:table-cell">Account</th>
-            ) : null}
-            <th className="px-3 py-3 text-right font-medium">7d sent</th>
-            <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">Total sent</th>
-            <th className="hidden px-3 py-3 text-right font-medium md:table-cell">People</th>
-            <th className="px-3 py-3 text-right font-medium">Clicks</th>
-            <th className="hidden px-3 py-3 text-right font-medium md:table-cell">CTR</th>
-            {!compact ? (
-              <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">7d triggers</th>
-            ) : null}
-            <th className="hidden px-3 py-3 font-medium xl:table-cell">Last</th>
-            <th className="px-5 py-3 font-medium">Status</th>
-            {!compact && (onToggleActive || onDelete) ? (
-              <th className="px-3 py-3 text-right font-medium">Actions</th>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line/60">
-          {insights.map((row) => (
-            <tr key={row.campaignId} className="hover:bg-[var(--admin-surface-hover)]">
-              <td className="px-5 py-3.5">
-                <Link
-                  href={`/admin/instagram/activity?campaignId=${encodeURIComponent(row.campaignId)}`}
-                  className="font-medium text-foreground hover:text-accent"
-                >
-                  {row.name}
-                </Link>
-                <p className="mt-0.5 text-xs text-muted">
-                  <span
-                    className={`mr-1.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium ${triggerChip(row.triggerType)}`}
-                  >
-                    {row.triggerType}
-                  </span>
-                  <code className="text-foreground/85">{row.keyword}</code>
-                </p>
-              </td>
-              {!compact ? (
-                <td className="hidden px-3 py-3.5 text-xs text-muted lg:table-cell">
-                  {accountLabel(accounts, row.accountId)}
-                </td>
-              ) : null}
-              <td className="px-3 py-3.5 text-right tabular-nums text-emerald-300/90">
-                {row.sentLast7Days}
-              </td>
-              <td className="hidden px-3 py-3.5 text-right tabular-nums sm:table-cell">
-                {row.sentTotal}
-              </td>
-              <td className="hidden px-3 py-3.5 text-right tabular-nums md:table-cell">
-                {row.uniqueRecipients}
-              </td>
-              <td className="px-3 py-3.5 text-right tabular-nums">{row.linkClicks}</td>
-              <td className="hidden px-3 py-3.5 text-right tabular-nums text-muted md:table-cell">
-                {ctrPercent(row.linkClicks, row.sentTotal)}
-              </td>
-              {!compact ? (
-                <td className="hidden px-3 py-3.5 text-right tabular-nums lg:table-cell">
-                  {row.triggersLast7Days}
-                </td>
-              ) : null}
-              <td className="hidden px-3 py-3.5 text-xs text-muted xl:table-cell">
-                {formatRelative(row.lastActivityAt)}
-                {row.failedTotal > 0 ? (
-                  <span className="mt-0.5 block text-red-400/80">{row.failedTotal} failed</span>
-                ) : null}
-              </td>
-              <td className="px-5 py-3.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                    row.active ? "text-emerald-300" : "text-muted"
-                  }`}
-                >
-                  <span
-                    className={`size-1.5 rounded-full ${row.active ? "bg-emerald-400" : "bg-white/30"}`}
-                  />
-                  {row.active ? "Live" : "Paused"}
-                </span>
-              </td>
-              {!compact && (onToggleActive || onDelete) ? (
-                <td className="px-3 py-3.5 text-right">
-                  <span className="inline-flex flex-wrap justify-end gap-2">
-                    {onToggleActive ? (
-                      <AdminActionButton onClick={() => onToggleActive(row.campaignId, !row.active)}>
-                        {row.active ? "Pause" : "Resume"}
-                      </AdminActionButton>
-                    ) : null}
-                    {onDelete ? (
-                      <AdminActionButton
-                        className="text-red-400 hover:text-red-300"
-                        onClick={() => onDelete(row.campaignId, row.name)}
-                      >
-                        Delete
-                      </AdminActionButton>
-                    ) : null}
-                  </span>
-                </td>
-              ) : null}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <AdminDataTable
+      rows={insights}
+      columns={columns}
+      rowKey={(row) => row.campaignId}
+      searchPlaceholder="Search campaigns"
+      defaultOrderBy="name"
+      minWidth="42rem"
+      empty={emptyMessage}
+      searchText={(row) => `${row.name} ${row.keyword} ${row.triggerType} ${accountLabel(accounts, row.accountId)}`}
+    />
   );
 }
 

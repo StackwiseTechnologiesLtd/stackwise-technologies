@@ -3,20 +3,17 @@
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminMembersAccessMatrix } from "@/components/admin/members/AdminMembersAccessMatrix";
 import {
   MemberAccessModal,
   type MemberAccessFormState,
 } from "@/components/admin/members/MemberAccessModal";
-import { TablePagination } from "@/components/admin/TablePagination";
 import { useToast } from "@/components/ToastProvider";
-import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { scopeChipLabels, type PortalMemberRow } from "@/lib/admin/members-directory";
 import type { PortalScopeGroup } from "@/lib/admin/portal-scopes";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useMemo, useState } from "react";
-
-const PAGE_SIZE = 10;
 
 const MEMBER_ROW_ICON_BTN =
   "inline-flex size-8 items-center justify-center rounded-md border border-[var(--admin-border)] text-muted transition-colors hover:bg-[var(--admin-nav-hover)] hover:text-foreground";
@@ -45,9 +42,7 @@ export function AdminMembersPanel() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("members");
   const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
   const [directory, setDirectory] = useState<DirectoryPayload | null>(null);
-  const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"invite" | "edit">("invite");
   const [form, setForm] = useState<MemberAccessFormState>(EMPTY_FORM);
@@ -67,7 +62,6 @@ export function AdminMembersPanel() {
 
   const rows = useMemo(() => {
     if (!directory) return [];
-    const q = search.trim().toLowerCase();
     const owners = directory.owners.map((o) => ({
       kind: "owner" as const,
       email: o.email,
@@ -84,21 +78,8 @@ export function AdminMembersPanel() {
     let list = [...owners, ...portal];
     if (filter === "owners") list = list.filter((r) => r.kind === "owner");
     if (filter === "portal") list = list.filter((r) => r.kind === "portal");
-    if (q) {
-      list = list.filter(
-        (r) =>
-          r.email.toLowerCase().includes(q) ||
-          (r.label?.toLowerCase().includes(q) ?? false),
-      );
-    }
     return list;
-  }, [directory, filter, search]);
-
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const paged = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return rows.slice(start, start + PAGE_SIZE);
-  }, [page, rows]);
+  }, [directory, filter]);
 
   function openInvite() {
     setModalMode("invite");
@@ -232,18 +213,15 @@ export function AdminMembersPanel() {
             onConfirm={() => void confirmRevoke()}
           />
 
-          <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)] p-5 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <input
-                type="search"
-                placeholder="Search by name or email"
-                className={`${ADMIN_INPUT} max-w-md`}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
+          <AdminDataTable
+            rows={rows}
+            rowKey={(row) => row.email}
+            searchPlaceholder="Search by name or email"
+            defaultOrderBy="member"
+            minWidth="640px"
+            empty="No matching people"
+            searchText={(row) => `${row.email} ${row.label ?? ""}`}
+            toolbar={
               <div className="flex flex-wrap gap-1">
                 {(
                   [
@@ -255,11 +233,8 @@ export function AdminMembersPanel() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => {
-                      setFilter(id);
-                      setPage(1);
-                    }}
-                    className={`rounded-md px-3 py-1 text-xs font-medium ${
+                    onClick={() => setFilter(id)}
+                    className={`rounded-lg px-3 py-1 text-xs font-medium ${
                       filter === id
                         ? "bg-[var(--admin-nav-active)] text-foreground"
                         : "text-muted hover:bg-[var(--admin-nav-hover)]"
@@ -269,99 +244,75 @@ export function AdminMembersPanel() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="text-xs text-muted">
-                  <tr>
-                    <th className="pb-2 pr-3">Member</th>
-                    <th className="pb-2 pr-3">Role</th>
-                    <th className="pb-2 pr-3">Access</th>
-                    <th className="pb-2 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paged.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-6 text-muted">
-                        No matching people
-                      </td>
-                    </tr>
+            }
+            columns={[
+              {
+                id: "member",
+                label: "Member",
+                sortValue: (row) => row.email,
+                render: (row) => (
+                  <>
+                    <p className="font-medium text-foreground">{row.email}</p>
+                    {row.label ? <p className="text-xs text-muted">{row.label}</p> : null}
+                  </>
+                ),
+              },
+              {
+                id: "role",
+                label: "Role",
+                sortValue: (row) => row.kind,
+                className: "text-muted",
+                render: (row) => (row.kind === "owner" ? "Owner" : "Portal member"),
+              },
+              {
+                id: "access",
+                label: "Access",
+                render: (row) => (
+                  <div className="flex flex-wrap gap-1">
+                    {row.kind === "owner" ? (
+                      <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">Full admin</span>
+                    ) : (
+                      scopeChipLabels(row.scopes).map((label) => (
+                        <span key={label} className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
+                          {label}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                ),
+              },
+              {
+                id: "actions",
+                label: "Actions",
+                align: "right",
+                render: (row) =>
+                  row.kind === "portal" ? (
+                    <span className="inline-flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] hover:text-accent`}
+                        aria-label={`Edit access for ${row.email}`}
+                        title="Edit access"
+                        onClick={() => openEdit(row.member)}
+                      >
+                        <AdminNavIcon name="edit" className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--admin-danger)_40%,transparent)] hover:text-[var(--admin-danger)]`}
+                        aria-label={`Remove access for ${row.email}`}
+                        title="Remove access"
+                        onClick={() => setRevokeEmail(row.email)}
+                      >
+                        <AdminNavIcon name="trash" className="size-4" />
+                      </button>
+                    </span>
                   ) : (
-                    paged.map((row) => (
-                      <tr key={row.email} className="border-t border-[var(--admin-border)]">
-                        <td className="py-2.5 pr-3">
-                          <p className="font-medium text-foreground">{row.email}</p>
-                          {row.label ? (
-                            <p className="text-xs text-muted">{row.label}</p>
-                          ) : null}
-                        </td>
-                        <td className="py-2.5 pr-3 text-muted">
-                          {row.kind === "owner" ? "Owner" : "Portal member"}
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <div className="flex flex-wrap gap-1">
-                            {row.kind === "owner" ? (
-                              <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
-                                Full admin
-                              </span>
-                            ) : (
-                              scopeChipLabels(row.scopes).map((label) => (
-                                <span
-                                  key={label}
-                                  className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs"
-                                >
-                                  {label}
-                                </span>
-                              ))
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-2.5 text-right">
-                          {row.kind === "portal" ? (
-                            <span className="inline-flex justify-end gap-1.5">
-                              <button
-                                type="button"
-                                className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] hover:text-accent`}
-                                aria-label={`Edit access for ${row.email}`}
-                                title="Edit access"
-                                onClick={() => openEdit(row.member)}
-                              >
-                                <AdminNavIcon name="edit" className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className={`${MEMBER_ROW_ICON_BTN} hover:border-[color-mix(in_srgb,var(--admin-danger)_40%,transparent)] hover:text-[var(--admin-danger)]`}
-                                aria-label={`Remove access for ${row.email}`}
-                                title="Remove access"
-                                onClick={() => setRevokeEmail(row.email)}
-                              >
-                                <AdminNavIcon name="trash" className="size-4" />
-                              </button>
-                            </span>
-                          ) : (
-                            <span className="text-xs text-muted">Env</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {rows.length > PAGE_SIZE ? (
-              <div className="mt-4">
-                <TablePagination
-                  currentPage={page}
-                  totalPages={totalPages}
-                  totalItems={rows.length}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={setPage}
-                />
-              </div>
-            ) : null}
-          </section>
+                    <span className="text-xs text-muted">Env</span>
+                  ),
+              },
+            ]}
+          />
         </>
       ) : null}
     </div>

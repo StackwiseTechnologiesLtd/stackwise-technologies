@@ -4,7 +4,7 @@ import { useToast } from "@/components/ToastProvider";
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { InstagramCampaignInsightsTable } from "@/components/admin/instagram/InstagramCampaignInsightsTable";
-import { TablePagination } from "@/components/admin/TablePagination";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import type {
   InstagramAccount,
   InstagramCampaign,
@@ -875,60 +875,96 @@ export function GrowthInstagramPanel({
             />
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="text-muted">
-              <tr>
-                <th className="pb-2 pr-3">Time</th>
-                <th className="pb-2 pr-3">Status</th>
-                <th className="pb-2 pr-3">Trigger</th>
-                <th className="pb-2 pr-3">Campaign</th>
-                <th className="pb-2 pr-3">Clicks</th>
-                <th className="pb-2 pr-3">User</th>
-                <th className="pb-2 pr-3">Comment</th>
-                <th className="pb-2">Reason / error</th>
-              </tr>
-            </thead>
-            <tbody>
-              {deliveries.map((d) => (
-                <tr key={d.id} className="border-t border-[var(--admin-border)] align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatWhen(d.createdAt)}</td>
-                  <td className="py-2 pr-3">{formatDeliveryStatus(d)}</td>
-                  <td className="py-2 pr-3">{d.triggerType}</td>
-                  <td className="py-2 pr-3">{d.campaignName ?? "—"}</td>
-                  <td className="py-2 pr-3">{d.clickCount ?? 0}</td>
-                  <td className="py-2 pr-3">
-                    {d.recipientIgsid ? (
-                      <Link
-                        href={`/admin/instagram/inbox?accountId=${encodeURIComponent(d.accountId)}&participantIgsid=${encodeURIComponent(d.recipientIgsid)}`}
-                        className="text-accent underline"
-                      >
-                        {d.recipientUsername ?? d.recipientIgsid}
-                      </Link>
-                    ) : (
-                      (d.recipientUsername ?? "—")
-                    )}
-                  </td>
-                  <td className="py-2 pr-3 max-w-[160px] truncate">{d.triggerText ?? "—"}</td>
-                  <td className="py-2 text-muted">{formatDeliveryReason(d)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!deliveriesLoading && deliveries.length === 0 && (
-            <p className="mt-2 text-sm text-muted">No deliveries yet.</p>
-          )}
-          {deliveriesLoading ? (
-            <p className="mt-2 text-sm text-muted">Loading deliveries…</p>
-          ) : null}
-        </div>
-        <div className="mt-4">
-          <TablePagination
-            currentPage={deliveryPage}
-            totalPages={deliveryTotalPages}
-            totalItems={deliveryTotal}
-            pageSize={DELIVERY_PAGE_SIZE}
-            onPageChange={setDeliveryPage}
+        <div className="mt-3">
+          {deliveriesLoading ? <p className="mb-2 text-sm text-muted">Loading deliveries…</p> : null}
+          <AdminDataTable
+            rows={deliveries}
+            rowKey={(delivery) => delivery.id}
+            searchPlaceholder="Search this page"
+            defaultOrderBy="time"
+            defaultOrder="desc"
+            minWidth="640px"
+            empty={deliveriesLoading ? "Loading deliveries…" : "No deliveries yet."}
+            serverPage={{
+              page: deliveryPage,
+              pageSize: DELIVERY_PAGE_SIZE,
+              totalItems: deliveryTotal,
+              onPageChange: setDeliveryPage,
+            }}
+            searchText={(delivery) =>
+              [
+                formatWhen(delivery.createdAt),
+                formatDeliveryStatus(delivery),
+                delivery.triggerType,
+                delivery.campaignName ?? "",
+                delivery.recipientUsername ?? "",
+                delivery.triggerText ?? "",
+                formatDeliveryReason(delivery),
+              ].join(" ")
+            }
+            columns={[
+              {
+                id: "time",
+                label: "Time",
+                sortValue: (delivery) => delivery.createdAt,
+                className: "whitespace-nowrap",
+                render: (delivery) => formatWhen(delivery.createdAt),
+              },
+              {
+                id: "status",
+                label: "Status",
+                sortValue: (delivery) => formatDeliveryStatus(delivery),
+                render: (delivery) => formatDeliveryStatus(delivery),
+              },
+              {
+                id: "trigger",
+                label: "Trigger",
+                sortValue: (delivery) => delivery.triggerType,
+                render: (delivery) => delivery.triggerType,
+              },
+              {
+                id: "campaign",
+                label: "Campaign",
+                sortValue: (delivery) => delivery.campaignName ?? "",
+                render: (delivery) => delivery.campaignName ?? "—",
+              },
+              {
+                id: "clicks",
+                label: "Clicks",
+                sortValue: (delivery) => delivery.clickCount ?? 0,
+                render: (delivery) => delivery.clickCount ?? 0,
+              },
+              {
+                id: "user",
+                label: "User",
+                sortValue: (delivery) => delivery.recipientUsername ?? delivery.recipientIgsid ?? "",
+                render: (delivery) =>
+                  delivery.recipientIgsid ? (
+                    <Link
+                      href={`/admin/instagram/inbox?accountId=${encodeURIComponent(delivery.accountId)}&participantIgsid=${encodeURIComponent(delivery.recipientIgsid)}`}
+                      className="text-accent underline"
+                    >
+                      {delivery.recipientUsername ?? delivery.recipientIgsid}
+                    </Link>
+                  ) : (
+                    (delivery.recipientUsername ?? "—")
+                  ),
+              },
+              {
+                id: "comment",
+                label: "Comment",
+                sortValue: (delivery) => delivery.triggerText ?? "",
+                className: "max-w-[160px] truncate",
+                render: (delivery) => delivery.triggerText ?? "—",
+              },
+              {
+                id: "reason",
+                label: "Reason / error",
+                sortValue: (delivery) => formatDeliveryReason(delivery),
+                className: "text-muted",
+                render: (delivery) => formatDeliveryReason(delivery),
+              },
+            ]}
           />
         </div>
       </section>

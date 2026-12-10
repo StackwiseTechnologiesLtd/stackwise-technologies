@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import {
   agencyProjectStatusLabels,
   type AgencyProject,
@@ -52,38 +53,46 @@ export function AgencyProjectsList() {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--admin-border)]">
-      <table className="w-full min-w-[32rem] text-left text-sm">
-        <thead className="bg-[var(--admin-canvas)] text-[10px] font-semibold uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-4 py-3">Project</th>
-            <th className="px-4 py-3">Client</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Updated</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--admin-border)] bg-[var(--admin-surface)]">
-          {projects.map((p) => (
-            <tr key={p.id} className="hover:bg-[var(--admin-nav-hover)]">
-              <td className="px-4 py-3">
-                <Link
-                  href={`/admin/projects/${p.id}`}
-                  className="font-medium text-accent hover:underline"
-                >
-                  {p.title}
-                </Link>
-              </td>
-              <td className="px-4 py-3 text-muted">{p.clientName}</td>
-              <td className="px-4 py-3 text-muted">
-                {agencyProjectStatusLabels[p.status]}
-              </td>
-              <td className="px-4 py-3 tabular-nums text-muted">
-                {formatShortRelativeTime(p.updatedAt)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <AdminDataTable
+      rows={projects}
+      rowKey={(project) => project.id}
+      searchPlaceholder="Search projects"
+      defaultOrderBy="updated"
+      defaultOrder="desc"
+      minWidth="32rem"
+      searchText={(project) => `${project.title} ${project.clientName} ${agencyProjectStatusLabels[project.status]}`}
+      columns={[
+        {
+          id: "title",
+          label: "Project",
+          sortValue: (project) => project.title,
+          render: (project) => (
+            <Link href={`/admin/projects/${project.id}`} className="font-medium text-accent hover:underline">
+              {project.title}
+            </Link>
+          ),
+        },
+        {
+          id: "client",
+          label: "Client",
+          sortValue: (project) => project.clientName,
+          render: (project) => <span className="text-muted">{project.clientName}</span>,
+        },
+        {
+          id: "status",
+          label: "Status",
+          sortValue: (project) => agencyProjectStatusLabels[project.status],
+          render: (project) => <span className="text-muted">{agencyProjectStatusLabels[project.status]}</span>,
+        },
+        {
+          id: "updated",
+          label: "Updated",
+          sortValue: (project) => project.updatedAt,
+          render: (project) => (
+            <span className="tabular-nums text-muted">{formatShortRelativeTime(project.updatedAt)}</span>
+          ),
+        },
+      ]}
+    />
   );
 }

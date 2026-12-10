@@ -5,11 +5,7 @@ import type {
   JobApplicationStats,
 } from "@/lib/jobs/applications";
 import { jobApplicationResponseStatuses } from "@/lib/jobs/applications";
-import {
-  AdminPanelPagination,
-  ADMIN_PANEL_PAGE_SIZE,
-  paginatePanel,
-} from "@/components/admin/AdminPanelPagination";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { StackwiseSelect } from "@/components/stackwise";
@@ -54,7 +50,6 @@ export function JobApplicationsPanel({
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [stats, setStats] = useState<JobApplicationStats | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setError(null);
@@ -86,13 +81,6 @@ export function JobApplicationsPanel({
     });
     if (res.ok) void load();
   }
-
-  const {
-    items: pageItems,
-    currentPage,
-    totalPages,
-    totalItems,
-  } = paginatePanel(applications, page, ADMIN_PANEL_PAGE_SIZE);
 
   return (
     <div className="space-y-4">
@@ -138,123 +126,104 @@ export function JobApplicationsPanel({
         </p>
       )}
 
-      <div
-        className={`overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] ${
-          compact ? "max-h-[22rem]" : ""
-        }`}
-      >
-        <table className="w-full min-w-[36rem] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-[var(--admin-canvas)] text-[11px] font-medium uppercase tracking-wide text-muted">
-            <tr>
-              <th className="px-4 py-2.5 sm:px-5">When</th>
-              <th className="px-4 py-2.5 sm:px-5">Employer / role</th>
-              <th className="px-4 py-2.5 sm:px-5">Channel</th>
-              <th className="px-4 py-2.5 sm:px-5">Links</th>
-              <th className="px-4 py-2.5 sm:px-5">Outcome</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--admin-border)]">
-            {pageItems.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-4 py-8 text-center text-sm text-muted sm:px-5"
-                >
-                  No applications recorded yet. Run{" "}
-                  <code className="text-xs">npm run growth:x-hiring:apply</code>.
-                </td>
-              </tr>
-            ) : (
-              pageItems.map((row) => (
-                <tr key={row.id} className="hover:bg-[var(--admin-nav-hover)]">
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-muted sm:px-5">
-                    {formatWhen(row.appliedAt)}
-                  </td>
-                  <td className="px-4 py-3 sm:px-5">
-                    <p className="font-medium text-foreground line-clamp-1">
-                      {row.employerLabel ?? "—"}
-                    </p>
-                    {row.roleTitle && (
-                      <p className="text-xs text-muted line-clamp-1">
-                        {row.roleTitle}
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-xs sm:px-5">
-                    <span>{channelLabel(row.channel)}</span>
-                    <span className={` block ${statusClass(row.status)}`}>
-                      {row.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs sm:px-5">
-                    {row.sourcePostUrl ? (
-                      <a
-                        href={row.sourcePostUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-accent hover:underline"
-                      >
-                        Post
-                      </a>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                    {row.applyUrl && (
-                      <>
-                        {" · "}
-                        <a
-                          href={row.applyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-accent hover:underline"
-                        >
-                          Apply
-                        </a>
-                      </>
-                    )}
-                    {row.opportunityId && (
-                      <>
-                        {" · "}
-                        <Link
-                          href={`/admin/crm?o=${row.opportunityId}`}
-                          className="text-accent hover:underline"
-                        >
-                          CRM
-                        </Link>
-                      </>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 sm:px-5">
-                    {!compact ? (
-                      <StackwiseSelect
-                        aria-label="Application response status"
-                        className="min-w-[7.5rem]"
-                        value={row.responseStatus}
-                        onChange={(v) => void updateResponse(row.id, v)}
-                        options={RESPONSE_STATUS_OPTIONS}
-                      />
-                    ) : (
-                      <span className="text-xs text-muted">
-                        {row.responseStatus}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {!compact && totalItems > ADMIN_PANEL_PAGE_SIZE && (
-        <AdminPanelPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={totalItems}
-          pageSize={ADMIN_PANEL_PAGE_SIZE}
-          onPageChange={setPage}
-        />
-      )}
+      <AdminDataTable
+        rows={applications}
+        rowKey={(row) => row.id}
+        searchPlaceholder="Search applications"
+        defaultOrderBy="when"
+        defaultOrder="desc"
+        pageSize={compact ? 8 : 10}
+        minWidth="36rem"
+        empty={
+          <>
+            No applications recorded yet. Run <code className="text-xs">npm run growth:x-hiring:apply</code>.
+          </>
+        }
+        searchText={(row) =>
+          `${row.employerLabel ?? ""} ${row.roleTitle ?? ""} ${channelLabel(row.channel)} ${row.status} ${row.responseStatus}`
+        }
+        columns={[
+          {
+            id: "when",
+            label: "When",
+            sortValue: (row) => row.appliedAt,
+            className: "whitespace-nowrap text-xs text-muted",
+            render: (row) => formatWhen(row.appliedAt),
+          },
+          {
+            id: "employer",
+            label: "Employer / role",
+            sortValue: (row) => row.employerLabel ?? "",
+            render: (row) => (
+              <>
+                <p className="line-clamp-1 font-medium text-foreground">{row.employerLabel ?? "—"}</p>
+                {row.roleTitle ? <p className="line-clamp-1 text-xs text-muted">{row.roleTitle}</p> : null}
+              </>
+            ),
+          },
+          {
+            id: "channel",
+            label: "Channel",
+            sortValue: (row) => row.channel,
+            className: "text-xs",
+            render: (row) => (
+              <>
+                <span>{channelLabel(row.channel)}</span>
+                <span className={`block ${statusClass(row.status)}`}>{row.status}</span>
+              </>
+            ),
+          },
+          {
+            id: "links",
+            label: "Links",
+            className: "text-xs",
+            render: (row) => (
+              <>
+                {row.sourcePostUrl ? (
+                  <a href={row.sourcePostUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                    Post
+                  </a>
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
+                {row.applyUrl ? (
+                  <>
+                    {" · "}
+                    <a href={row.applyUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                      Apply
+                    </a>
+                  </>
+                ) : null}
+                {row.opportunityId ? (
+                  <>
+                    {" · "}
+                    <Link href={`/admin/crm?o=${row.opportunityId}`} className="text-accent hover:underline">
+                      CRM
+                    </Link>
+                  </>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            id: "outcome",
+            label: "Outcome",
+            sortValue: (row) => row.responseStatus,
+            render: (row) =>
+              compact ? (
+                <span className="text-xs text-muted">{row.responseStatus}</span>
+              ) : (
+                <StackwiseSelect
+                  aria-label="Application response status"
+                  className="min-w-[7.5rem]"
+                  value={row.responseStatus}
+                  onChange={(value) => void updateResponse(row.id, value)}
+                  options={RESPONSE_STATUS_OPTIONS}
+                />
+              ),
+          },
+        ]}
+      />
     </div>
   );
 }

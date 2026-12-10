@@ -11,12 +11,7 @@ import type {
   AgencyRecentPaymentLink,
 } from "@/lib/admin/agency-overview";
 import type { AgencyDueMilestone } from "@/lib/agency/types";
-import {
-  AdminPanelPagination,
-  ADMIN_PANEL_PAGE_SIZE,
-  ADMIN_PANEL_SCROLL_MAX_H,
-  paginatePanel,
-} from "@/components/admin/AdminPanelPagination";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminScrollPaginatedPanel } from "@/components/admin/AdminScrollPaginatedPanel";
 import { crmStageLabels } from "@/lib/crm/types";
 import type { CrmOpportunity } from "@/lib/crm/types";
@@ -160,86 +155,56 @@ function OpportunityRow({ opp }: { opp: CrmOpportunity }) {
 function PipelineStagePanel({
   rows,
   max,
+  onRefresh,
 }: {
   rows: AgencyOverviewPayload["crm"]["byStage"];
   max: number;
-}) {
-  const [page, setPage] = useState(1);
-  const paged = paginatePanel(rows, page, ADMIN_PANEL_PAGE_SIZE);
-
-  return (
-    <>
-      <div
-        className={`overflow-y-auto overscroll-y-contain ${ADMIN_PANEL_SCROLL_MAX_H}`}
-      >
-        <PipelineTable rows={paged.items} max={max} />
-      </div>
-      <footer className="border-t border-[var(--admin-border)] px-4 py-3 sm:px-5">
-        {paged.totalPages > 1 ? (
-          <AdminPanelPagination
-            currentPage={paged.currentPage}
-            totalPages={paged.totalPages}
-            totalItems={paged.totalItems}
-            pageSize={paged.pageSize}
-            onPageChange={setPage}
-          />
-        ) : (
-          <p className="text-xs tabular-nums text-muted">
-            1-{paged.totalItems} of {paged.totalItems}
-          </p>
-        )}
-      </footer>
-    </>
-  );
-}
-
-function PipelineTable({
-  rows,
-  max,
-}: {
-  rows: AgencyOverviewPayload["crm"]["byStage"];
-  max: number;
+  onRefresh: () => void | Promise<void>;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[28rem] text-left text-sm">
-        <thead className="bg-[var(--admin-canvas)] text-[11px] font-medium uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-4 py-2.5 font-medium sm:px-5">Stage</th>
-            <th className="px-4 py-2.5 font-medium sm:px-5">Count</th>
-            <th className="px-4 py-2.5 font-medium sm:px-5">Share</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--admin-border)]">
-          {rows.map((row) => {
+    <AdminDataTable
+      rows={rows}
+      rowKey={(row) => row.stage}
+      searchable={false}
+      onRefresh={onRefresh}
+      defaultOrderBy="count"
+      defaultOrder="desc"
+      minWidth="28rem"
+      columns={[
+        {
+          id: "stage",
+          label: "Stage",
+          sortValue: (row) => row.label,
+          render: (row) => <span className="font-medium text-foreground">{row.label}</span>,
+        },
+        {
+          id: "count",
+          label: "Count",
+          sortValue: (row) => row.count,
+          className: "tabular-nums text-muted",
+          render: (row) => row.count,
+        },
+        {
+          id: "share",
+          label: "Share",
+          sortValue: (row) => (max > 0 ? row.count / max : 0),
+          render: (row) => {
             const pct = max > 0 ? Math.round((row.count / max) * 100) : 0;
             return (
-              <tr key={row.stage} className="hover:bg-[var(--admin-nav-hover)]">
-                <td className="px-4 py-3 font-medium text-foreground sm:px-5">
-                  {row.label}
-                </td>
-                <td className="px-4 py-3 tabular-nums text-muted sm:px-5">
-                  {row.count}
-                </td>
-                <td className="px-4 py-3 sm:px-5">
-                  <div className="flex items-center gap-3">
-                    <div className="h-1.5 min-w-[6rem] flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--admin-border)_60%,transparent)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--accent)]"
-                        style={{ width: `${Math.max(pct, row.count > 0 ? 8 : 0)}%` }}
-                      />
-                    </div>
-                    <span className="w-8 shrink-0 text-right text-xs text-muted">
-                      {pct}%
-                    </span>
-                  </div>
-                </td>
-              </tr>
+              <div className="flex items-center gap-3">
+                <div className="h-1.5 min-w-[6rem] flex-1 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--admin-border)_60%,transparent)]">
+                  <div
+                    className="h-full rounded-md bg-[var(--accent)]"
+                    style={{ width: `${Math.max(pct, row.count > 0 ? 8 : 0)}%` }}
+                  />
+                </div>
+                <span className="w-8 shrink-0 text-right text-xs text-muted">{pct}%</span>
+              </div>
             );
-          })}
-        </tbody>
-      </table>
-    </div>
+          },
+        },
+      ]}
+    />
   );
 }
 
@@ -471,7 +436,7 @@ export function AgencyOverviewDashboard() {
               </Link>
             }
           >
-            <PipelineStagePanel rows={data.crm.byStage} max={maxStage} />
+            <PipelineStagePanel rows={data.crm.byStage} max={maxStage} onRefresh={load} />
           </Panel>
 
           <Panel title="Agreements in review">

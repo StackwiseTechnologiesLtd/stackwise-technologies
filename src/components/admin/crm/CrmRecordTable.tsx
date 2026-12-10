@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { leadSourceBadgeLabel } from "@/components/admin/growth/GrowthLeadSourceFilter";
 import { scoreBadgeClass } from "@/components/admin/growth/GrowthScoreFilter";
 import { crmStageLabels, type CrmOpportunity } from "@/lib/crm/types";
@@ -57,53 +58,66 @@ export function CrmRecordTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-panel/50">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead>
-          <tr className="border-b border-line text-[10px] font-semibold uppercase tracking-wide text-muted">
-            <th className="px-4 py-3">Name</th>
-            <th className="px-4 py-3">Stage</th>
-            <th className="px-4 py-3">Fit</th>
-            <th className="px-4 py-3">Source</th>
-            <th className="px-4 py-3">Updated</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((opp) => (
-            <tr
-              key={opp.id}
-              className="border-b border-line/60 last:border-0 hover:bg-black/20"
+    <AdminDataTable
+      rows={items}
+      rowKey={(opp) => opp.id}
+      searchPlaceholder="Search opportunities"
+      defaultOrderBy="updated"
+      defaultOrder="desc"
+      minWidth="640px"
+      searchText={(opp) => `${opp.name} ${crmStageLabels[opp.stage]} ${opp.leadSource ?? ""}`}
+      columns={[
+        {
+          id: "name",
+          label: "Name",
+          sortValue: (opp) => opp.name,
+          className: "max-w-[16rem]",
+          render: (opp) => (
+            <button
+              type="button"
+              onClick={() => onSelectOpportunity?.(opp.id)}
+              className="line-clamp-2 break-words text-left font-medium text-accent hover:underline"
+              title={opp.name}
             >
-              <td className="max-w-[16rem] px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => onSelectOpportunity?.(opp.id)}
-                  className="line-clamp-2 break-words text-left font-medium text-accent hover:underline"
-                  title={opp.name}
-                >
-                  {opp.name}
-                </button>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-muted">
-                {crmStageLabels[opp.stage]}
-              </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ring-1 ${scoreBadgeClass(opp.fitScore)}`}
-                >
-                  {opp.fitScore}%
-                </span>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-muted">
-                {opp.leadSource ? leadSourceBadgeLabel(opp.leadSource) : "—"}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted">
-                {formatShortRelativeTime(opp.updatedAt)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              {opp.name}
+            </button>
+          ),
+        },
+        {
+          id: "stage",
+          label: "Stage",
+          sortValue: (opp) => crmStageLabels[opp.stage],
+          render: (opp) => <span className="whitespace-nowrap text-muted">{crmStageLabels[opp.stage]}</span>,
+        },
+        {
+          id: "fit",
+          label: "Fit",
+          sortValue: (opp) => opp.fitScore,
+          render: (opp) => (
+            <span className={`inline-flex rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ring-1 ${scoreBadgeClass(opp.fitScore)}`}>
+              {opp.fitScore}%
+            </span>
+          ),
+        },
+        {
+          id: "source",
+          label: "Source",
+          sortValue: (opp) => opp.leadSource ?? "",
+          render: (opp) => (
+            <span className="whitespace-nowrap text-muted">
+              {opp.leadSource ? leadSourceBadgeLabel(opp.leadSource) : "—"}
+            </span>
+          ),
+        },
+        {
+          id: "updated",
+          label: "Updated",
+          sortValue: (opp) => opp.updatedAt,
+          render: (opp) => (
+            <span className="whitespace-nowrap tabular-nums text-muted">{formatShortRelativeTime(opp.updatedAt)}</span>
+          ),
+        },
+      ]}
+    />
   );
 }

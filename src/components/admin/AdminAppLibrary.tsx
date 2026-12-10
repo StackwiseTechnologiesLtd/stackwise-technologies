@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -190,6 +191,13 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
   }, []);
 
   const connectedCount = APPS.filter((app) => isConnected(app, services)).length;
+  const listed = useMemo(() => {
+    return APPS.filter((app) => {
+      if (scope === "connected" && !isConnected(app, services)) return false;
+      if (category !== "All" && app.category !== category) return false;
+      return true;
+    });
+  }, [category, scope, services]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return APPS.filter((app) => {
@@ -227,13 +235,15 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
           <h1 className="text-sm text-white">App library</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search apps"
-            aria-label="Search apps"
-            className="h-8 w-52 rounded-lg border border-white/10 bg-transparent px-3 text-sm outline-none placeholder:text-[#6f6f6f]"
-          />
+          {view === "cards" ? (
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search apps"
+              aria-label="Search apps"
+              className="h-8 w-52 rounded-lg border border-white/10 bg-transparent px-3 text-sm outline-none placeholder:text-[#6f6f6f]"
+            />
+          ) : null}
           <div className="flex rounded-md border border-white/10 p-0.5 text-xs">
             <button
               type="button"
@@ -292,40 +302,54 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
 
       {statusError ? <p className="mt-3 text-sm text-[#f0a0a0]">{statusError}</p> : null}
 
-      {filtered.length === 0 ? (
+      {view === "table" ? (
+        <div className="mt-6">
+          <AdminDataTable
+            rows={listed}
+            rowKey={(app) => app.name}
+            searchPlaceholder="Search apps"
+            defaultOrderBy="name"
+            searchText={(app) => `${app.name} ${app.category} ${app.action} ${app.detail}`}
+            columns={[
+              {
+                id: "name",
+                label: "Application",
+                sortValue: (app) => app.name,
+                render: (app) => (
+                  <button type="button" className="text-left hover:underline" onClick={() => setSelected(app.name)}>
+                    {app.name}
+                  </button>
+                ),
+              },
+              {
+                id: "category",
+                label: "Category",
+                sortValue: (app) => app.category,
+                className: "text-[#a3a3a3]",
+                render: (app) => app.category,
+              },
+              {
+                id: "status",
+                label: "Status",
+                sortValue: (app) => (isConnected(app, services) ? "Connected" : "Not connected"),
+                className: "text-[#a3a3a3]",
+                render: (app) => (isConnected(app, services) ? "Connected" : "Not connected"),
+              },
+              {
+                id: "open",
+                label: " ",
+                align: "right",
+                render: (app) => (
+                  <Link href={app.href} className="text-white hover:underline">
+                    {isConnected(app, services) ? "Open" : "Connect"}
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        </div>
+      ) : filtered.length === 0 ? (
         <p className="mt-8 text-sm text-[#8a8a8a]">No application matches that.</p>
-      ) : view === "table" ? (
-        <table className="mt-6 w-full text-left text-sm">
-          <thead className="text-xs text-[#8a8a8a]">
-            <tr>
-              <th className="py-2 font-medium">Application</th>
-              <th className="py-2 font-medium">Category</th>
-              <th className="py-2 font-medium">Status</th>
-              <th className="py-2 font-medium"> </th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((app) => {
-              const connected = isConnected(app, services);
-              return (
-                <tr key={app.name} className="border-t border-white/10">
-                  <td className="py-3">
-                    <button type="button" className="text-left hover:underline" onClick={() => setSelected(app.name)}>
-                      {app.name}
-                    </button>
-                  </td>
-                  <td className="py-3 text-[#a3a3a3]">{app.category}</td>
-                  <td className="py-3 text-[#a3a3a3]">{connected ? "Connected" : "Not connected"}</td>
-                  <td className="py-3 text-right">
-                    <Link href={app.href} className="text-white hover:underline">
-                      {connected ? "Open" : "Connect"}
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
       ) : (
         <div className="mt-6 space-y-8">
           {groups.map((group) =>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { ContractStatusBadge } from "@/components/admin/ContractStatusBadge";
 import {
   contractBucket,
@@ -23,7 +24,6 @@ const FILTERS: Array<{ id: Filter; label: string; dot: string }> = [
 ];
 
 export function ContractsList({ engagements }: { engagements: ContractEngagement[] }) {
-  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(() => {
@@ -33,31 +33,15 @@ export function ContractsList({ engagements }: { engagements: ContractEngagement
   }, [engagements]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return engagements.filter((engagement) => {
       if (filter !== "all" && contractBucket(engagement.status) !== filter) return false;
-      if (!q) return true;
-      return (
-        engagement.reference.toLowerCase().includes(q) ||
-        engagement.title.toLowerCase().includes(q) ||
-        engagement.customerName.toLowerCase().includes(q) ||
-        engagement.customerEmail.toLowerCase().includes(q) ||
-        (engagement.companyName ?? "").toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [engagements, filter, query]);
+  }, [engagements, filter]);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search agreements"
-          aria-label="Search agreements"
-          className="h-8 w-full max-w-xs rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-sm outline-none placeholder:text-muted"
-        />
+      <div className="flex flex-wrap items-center justify-end">
         <Link href="/admin/contracts/new" className={ADMIN_BTN_PRIMARY}>
           New agreement
         </Link>
@@ -90,46 +74,71 @@ export function ContractsList({ engagements }: { engagements: ContractEngagement
         <Summary label="Ended" value={counts.ended} detail="Completed" />
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--admin-border)]">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="text-xs text-muted">
-            <tr className="border-b border-[var(--admin-border)]">
-              <th className="px-3 py-2 font-medium">Agreement</th>
-              <th className="px-3 py-2 font-medium">Customer</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Type</th>
-              <th className="px-3 py-2 font-medium">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((engagement) => (
-              <tr key={engagement.id} className="border-b border-[var(--admin-border)] last:border-0 hover:bg-[var(--admin-surface-hover)]">
-                <td className="px-3 py-3">
+      <div className="mt-4">
+        <AdminDataTable
+          rows={filtered}
+          rowKey={(engagement) => engagement.id}
+          searchPlaceholder="Search agreements"
+          defaultOrderBy="updated"
+          defaultOrder="desc"
+          minWidth="720px"
+          empty={engagements.length === 0 ? "No agreements yet." : "No agreement matches that."}
+          searchText={(engagement) =>
+            [
+              engagement.reference,
+              engagement.title,
+              engagement.customerName,
+              engagement.customerEmail,
+              engagement.companyName ?? "",
+            ].join(" ")
+          }
+          columns={[
+            {
+              id: "title",
+              label: "Agreement",
+              sortValue: (engagement) => engagement.title || engagement.reference,
+              render: (engagement) => (
+                <>
                   <Link href={`/admin/contracts/${engagement.id}`} className="font-medium hover:underline">
                     {engagement.title || "Untitled agreement"}
                   </Link>
                   <p className="mt-0.5 font-mono text-xs text-muted">{engagement.reference}</p>
-                </td>
-                <td className="px-3 py-3">
+                </>
+              ),
+            },
+            {
+              id: "customer",
+              label: "Customer",
+              sortValue: (engagement) => engagement.companyName || engagement.customerName,
+              render: (engagement) => (
+                <>
                   <p>{engagement.companyName || engagement.customerName}</p>
                   <p className="text-xs text-muted">{engagement.customerEmail}</p>
-                </td>
-                <td className="px-3 py-3">
-                  <ContractStatusBadge status={engagement.status} />
-                </td>
-                <td className="px-3 py-3 text-muted">
-                  {contractDocumentKindHeaderLabel(engagement.documentKind)}
-                </td>
-                <td className="px-3 py-3 text-muted">{formatDate(engagement.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">
-            {engagements.length === 0 ? "No agreements yet." : "No agreement matches that."}
-          </p>
-        ) : null}
+                </>
+              ),
+            },
+            {
+              id: "status",
+              label: "Status",
+              sortValue: (engagement) => engagement.status,
+              render: (engagement) => <ContractStatusBadge status={engagement.status} />,
+            },
+            {
+              id: "type",
+              label: "Type",
+              sortValue: (engagement) => engagement.documentKind,
+              render: (engagement) => (
+                <span className="text-muted">{contractDocumentKindHeaderLabel(engagement.documentKind)}</span>
+              ),
+            },
+            {
+              id: "updated",
+              label: "Updated",
+              sortValue: (engagement) => engagement.updatedAt,
+              render: (engagement) => <span className="text-muted">{formatDate(engagement.updatedAt)}</span>,
+            },
+          ]}
+        />
       </div>
     </div>
   );

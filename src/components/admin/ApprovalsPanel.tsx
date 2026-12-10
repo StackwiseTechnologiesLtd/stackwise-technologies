@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { useToast } from "@/components/ToastProvider";
 import type { GrowthOutreachItem } from "@/lib/growth/outreach-types";
 import type { OperatorApproval } from "@/lib/ops/approvals";
@@ -10,8 +11,6 @@ import {
   ADMIN_BTN_SECONDARY,
   ADMIN_INPUT,
   ADMIN_PANEL_PAD,
-  ADMIN_TABLE_HEAD,
-  ADMIN_TABLE_WRAP,
 } from "@/lib/ui/admin";
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -393,38 +392,48 @@ export function ApprovalsPanel() {
       )}
 
       {history.length > 0 ? (
-        <div className={ADMIN_TABLE_WRAP}>
-          <table className="w-full text-sm">
-            <thead className={ADMIN_TABLE_HEAD}>
-              <tr>
-                <th className="px-4 py-3 font-medium">When</th>
-                <th className="px-4 py-3 font-medium">Request</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Via</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((row) => (
-                <tr key={row.id} className="border-t border-[var(--admin-border)]">
-                  <td className="px-4 py-3 align-top text-muted">
-                    {new Date(row.createdAt).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 align-top">
-                    <div className="font-medium text-foreground">{row.title}</div>
-                    <div className="mt-1 text-xs text-muted">{kindLabel(row.kind)}</div>
-                    {row.resultNote ? (
-                      <div className="mt-1 text-xs text-muted">{row.resultNote}</div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-3 align-top text-foreground">{row.status}</td>
-                  <td className="px-4 py-3 align-top text-muted">
-                    {row.decidedVia || row.channels || "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminDataTable
+          rows={history}
+          rowKey={(row) => row.id}
+          searchPlaceholder="Search past approvals"
+          defaultOrderBy="when"
+          defaultOrder="desc"
+          searchText={(row) => `${row.title} ${kindLabel(row.kind)} ${row.status} ${row.resultNote ?? ""} ${row.decidedVia ?? ""}`}
+          columns={[
+            {
+              id: "when",
+              label: "When",
+              sortValue: (row) => row.createdAt,
+              className: "text-muted",
+              render: (row) => new Date(row.createdAt).toLocaleString(),
+            },
+            {
+              id: "request",
+              label: "Request",
+              sortValue: (row) => row.title,
+              render: (row) => (
+                <>
+                  <div className="font-medium text-foreground">{row.title}</div>
+                  <div className="mt-1 text-xs text-muted">{kindLabel(row.kind)}</div>
+                  {row.resultNote ? <div className="mt-1 text-xs text-muted">{row.resultNote}</div> : null}
+                </>
+              ),
+            },
+            {
+              id: "status",
+              label: "Status",
+              sortValue: (row) => row.status,
+              render: (row) => row.status,
+            },
+            {
+              id: "via",
+              label: "Via",
+              sortValue: (row) => row.decidedVia || row.channels || "",
+              className: "text-muted",
+              render: (row) => row.decidedVia || row.channels || "—",
+            },
+          ]}
+        />
       ) : null}
     </div>
   );

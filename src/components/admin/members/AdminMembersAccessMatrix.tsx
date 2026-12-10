@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { PORTAL_SCOPE_GROUPS } from "@/lib/admin/portal-scopes";
 
 export function AdminMembersAccessMatrix() {
@@ -20,33 +21,58 @@ export function AdminMembersAccessMatrix() {
         </Link>
         .
       </p>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="text-xs text-muted">
-            <tr>
-              <th className="pb-2 pr-4 font-medium">Area</th>
-              <th className="pb-2 pr-4 font-medium">Section</th>
-              <th className="pb-2 pr-4 text-center font-medium">Owner</th>
-              <th className="pb-2 text-center font-medium">Portal member</th>
-            </tr>
-          </thead>
-          <tbody>
-            {portalRows.map((row) => (
-              <tr key={row.id} className="border-t border-[var(--admin-border)]">
-                <td className="py-2.5 pr-4 text-foreground">{row.label}</td>
-                <td className="py-2.5 pr-4 text-muted">{row.group}</td>
-                <td className="py-2.5 pr-4 text-center text-accent">✓</td>
-                <td className="py-2.5 text-center text-xs text-muted">If granted</td>
-              </tr>
-            ))}
-            <tr className="border-t border-[var(--admin-border)]">
-              <td className="py-2.5 pr-4 text-foreground">Members & invites</td>
-              <td className="py-2.5 pr-4 text-muted">Agency</td>
-              <td className="py-2.5 pr-4 text-center text-accent">✓</td>
-              <td className="py-2.5 text-center text-muted">—</td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="mt-4">
+        <AdminDataTable
+          rows={[
+            ...portalRows.map((row) => ({
+              id: row.id,
+              label: row.label,
+              group: row.group,
+              owner: "Yes",
+              portal: "If granted",
+            })),
+            {
+              id: "members",
+              label: "Members & invites",
+              group: "Agency",
+              owner: "Yes",
+              portal: "—",
+            },
+          ]}
+          rowKey={(row) => row.id}
+          searchable={false}
+          defaultOrderBy="area"
+          minWidth="640px"
+          searchText={(row) => `${row.label} ${row.group}`}
+          columns={[
+            {
+              id: "area",
+              label: "Area",
+              sortValue: (row) => row.label,
+              render: (row) => row.label,
+            },
+            {
+              id: "section",
+              label: "Section",
+              sortValue: (row) => row.group,
+              className: "text-muted",
+              render: (row) => row.group,
+            },
+            {
+              id: "owner",
+              label: "Owner",
+              sortValue: (row) => row.owner,
+              render: (row) => <span className="text-accent">{row.owner === "Yes" ? "✓" : row.owner}</span>,
+            },
+            {
+              id: "portal",
+              label: "Portal member",
+              sortValue: (row) => row.portal,
+              className: "text-xs text-muted",
+              render: (row) => row.portal,
+            },
+          ]}
+        />
       </div>
     </section>
   );
