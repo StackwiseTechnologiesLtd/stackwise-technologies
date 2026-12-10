@@ -1,6 +1,7 @@
 "use client";
 
 import { ADMIN_PANEL_PAD } from "@/lib/ui/admin";
+import { useState } from "react";
 
 export type StatusDayState = "operational" | "degraded" | "maintenance";
 
@@ -59,11 +60,11 @@ function indicatorFor(series: SystemStatusSeries): StatusDayState {
   return last ?? "operational";
 }
 
-function barOpacity(index: number, total: number, state: StatusDayState): number {
-  if (state !== "operational") return 1;
-  if (total <= 1) return 1;
-  const t = index / (total - 1);
-  return 0.28 + t * 0.72;
+function dayHoverLabel(index: number, total: number, state: StatusDayState): string {
+  const daysAgo = total - 1 - index;
+  const when =
+    daysAgo === 0 ? "Today" : daysAgo === 1 ? "Yesterday" : `${daysAgo} days ago`;
+  return `${when} · ${STATUS_LABEL[state]}`;
 }
 
 export function SystemStatusCard({
@@ -81,7 +82,7 @@ export function SystemStatusCard({
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[overallStatus]}`}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[overallStatus]}`}
             >
               <span className={`size-1.5 rounded-full ${STATUS_DOT[overallStatus]}`} aria-hidden />
               {STATUS_LABEL[overallStatus]}
@@ -122,6 +123,9 @@ export function SystemStatusCard({
 function StatusRow({ series }: { series: SystemStatusSeries }) {
   const dot = indicatorFor(series);
   const n = series.history.length;
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const activeIndex = hovered ?? focusIndex;
 
   return (
     <div>
@@ -132,22 +136,54 @@ function StatusRow({ series }: { series: SystemStatusSeries }) {
         </span>
         <span className="shrink-0 tabular-nums text-muted">{formatUptime(series.uptimePercent)}</span>
       </div>
-      <div
-        className="flex h-9 items-end gap-px sm:gap-0.5"
-        role="img"
-        aria-label={`${series.name} daily status, ${n} days`}
-      >
-        {series.history.map((state, i) => (
-          <span
-            key={i}
-            className="min-w-0 flex-1 rounded-full"
-            style={{
-              height: "100%",
-              backgroundColor: STATUS_BAR[state],
-              opacity: barOpacity(i, n, state),
-            }}
-          />
-        ))}
+      <div className="relative">
+        {activeIndex !== null && series.history[activeIndex] ? (
+          <div
+            className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2"
+            style={{ left: `${((activeIndex + 0.5) / n) * 100}%` }}
+            aria-hidden
+          >
+            <span className="whitespace-nowrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm">
+              {dayHoverLabel(activeIndex, n, series.history[activeIndex]!)}
+            </span>
+          </div>
+        ) : null}
+        <div
+          className="flex h-9 items-end gap-px sm:gap-0.5"
+          role="group"
+          aria-label={`${series.name} daily status, ${n} days`}
+          onMouseLeave={() => setHovered(null)}
+        >
+        {series.history.map((state, i) => {
+          const active = activeIndex === i;
+          const dim = activeIndex !== null && !active;
+          return (
+            <button
+              key={i}
+              type="button"
+              className="min-h-[44px] min-w-0 flex-1 cursor-pointer rounded-full border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--admin-focus)]"
+              style={{ height: "2.25rem" }}
+              aria-label={dayHoverLabel(i, n, state)}
+              title={dayHoverLabel(i, n, state)}
+              onMouseEnter={() => setHovered(i)}
+              onFocus={() => setFocusIndex(i)}
+              onBlur={() => setFocusIndex(null)}
+            >
+              <span
+                className="block w-full rounded-full transition-[height,opacity,box-shadow] duration-150"
+                style={{
+                  height: active ? "100%" : "88%",
+                  backgroundColor: STATUS_BAR[state],
+                  opacity: dim ? 0.28 : 1,
+                  boxShadow: active
+                    ? `0 0 0 1px ${STATUS_BAR[state]}, 0 2px 6px color-mix(in srgb, ${STATUS_BAR[state]} 35%, transparent)`
+                    : undefined,
+                }}
+              />
+            </button>
+          );
+        })}
+        </div>
       </div>
     </div>
   );
