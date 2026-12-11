@@ -53,6 +53,7 @@ export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "transcript-diff-drawer": "drawers",
   "live-console-drawer": "drawers",
   "repo-scan-drawer": "drawers",
+  "live-eval-drawer": "drawers",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {

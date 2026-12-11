@@ -27,6 +27,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `TranscriptDiffDrawer` | Eval regression drawer — version transcript diff, prompt diff, diverging runs |
 | `LiveConsoleDrawer` | Security scan live console — steps, streaming log, findings, run controls |
 | `RepoScanDrawer` | Repo security drawer — history chart, branches, findings, scan settings |
+| `LiveEvalDrawer` | Live eval simulation — transcript, judges, tool calls, run progress |
 
 ## Import
 

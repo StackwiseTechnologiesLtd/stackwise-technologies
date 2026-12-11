@@ -77,3 +77,6 @@ export type { LiveConsoleDrawerProps } from "@/components/stackwise/LiveConsoleD
 
 export { RepoScanDrawer } from "@/components/stackwise/RepoScanDrawer";
 export type { RepoScanDrawerProps } from "@/components/stackwise/RepoScanDrawer";
+
+export { LiveEvalDrawer } from "@/components/stackwise/LiveEvalDrawer";
+export type { LiveEvalDrawerProps, LiveEvalTab } from "@/components/stackwise/LiveEvalDrawer";

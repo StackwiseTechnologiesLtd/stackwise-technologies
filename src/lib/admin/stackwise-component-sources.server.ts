@@ -23,6 +23,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "transcript-diff-drawer": "src/components/stackwise/TranscriptDiffDrawer.tsx",
   "live-console-drawer": "src/components/stackwise/LiveConsoleDrawer.tsx",
   "repo-scan-drawer": "src/components/stackwise/RepoScanDrawer.tsx",
+  "live-eval-drawer": "src/components/stackwise/LiveEvalDrawer.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

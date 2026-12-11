@@ -132,6 +132,13 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
       "Repository security hub — scan history chart, branches, open findings, scan toggles.",
     hub: "drawers",
   },
+  {
+    slug: "live-eval-drawer",
+    title: "Live eval drawer",
+    description:
+      "Simulation live view — run progress, transcript, judge scores, tool calls, stop controls.",
+    hub: "drawers",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {
