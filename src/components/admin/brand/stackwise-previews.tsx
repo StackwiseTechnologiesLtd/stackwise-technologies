@@ -323,14 +323,11 @@ function MiniTrashGlyph() {
 }
 
 function MiniSignInPageArt() {
-  const card = "rounded-md border border-[var(--admin-border)] bg-white shadow-sm";
-  const field = "h-3 w-full rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-surface)]";
+  const card =
+    "rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]";
+  const field = "h-3 w-full rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]";
   return (
-    <div className="w-full overflow-hidden rounded-lg bg-[#f3f3f4] p-2" aria-hidden>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="h-2 w-12 rounded-sm bg-foreground/75" />
-        <span className="h-4 w-14 rounded-[3px] border border-[var(--admin-border)] bg-white" />
-      </div>
+    <div className="w-full overflow-hidden rounded-lg bg-[var(--admin-canvas)] p-2" aria-hidden>
       <div className="grid grid-cols-2 gap-1.5">
         <div className={`${card} space-y-1 p-2`}>
           <span className="block h-1.5 w-16 rounded-sm bg-foreground/70" />
@@ -339,27 +336,30 @@ function MiniSignInPageArt() {
             <span className={`${field} flex-1`} />
             <span className={`${field} flex-1`} />
           </div>
-          <span className={`block ${field} border-[#ff6a2f]/70`} />
+          <span className={`block ${field} border-[var(--admin-focus)]/70`} />
           <span className={`block ${field}`} />
-          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[#ff6a2f]" />
+          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[var(--admin-focus)]" />
         </div>
         <div className={`${card} space-y-1 p-2`}>
-          <span className="block size-4 rounded-md bg-[#ff6a2f]/15" />
+          <span className="block size-4 rounded-[3px] bg-[color-mix(in_srgb,var(--admin-focus)_18%,var(--admin-surface))]" />
           <span className="block h-1.5 w-14 rounded-sm bg-foreground/70" />
           <div className="flex justify-between gap-px pt-1">
             {Array.from({ length: 6 }, (_, i) => (
               <span
                 key={i}
-                className={`h-4 flex-1 rounded-[2px] border ${i === 3 ? "border-[#ff6a2f]" : "border-[var(--admin-border)]"} bg-white`}
+                className={`h-4 flex-1 rounded-[2px] border ${i === 3 ? "border-[var(--admin-focus)]" : "border-[var(--admin-border)]"} bg-[var(--admin-canvas)]`}
               />
             ))}
           </div>
-          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[#ff6a2f]" />
+          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[var(--admin-focus)]" />
         </div>
       </div>
       <div className="mt-2 flex justify-center gap-1">
         {Array.from({ length: 3 }, (_, i) => (
-          <span key={i} className="h-3 w-14 rounded-full border border-emerald-500/25 bg-emerald-500/10" />
+          <span
+            key={i}
+            className="h-3 w-14 rounded-[3px] border border-[color-mix(in_srgb,var(--admin-warn)_35%,var(--admin-border))] bg-[color-mix(in_srgb,var(--admin-warn)_12%,var(--admin-surface))]"
+          />
         ))}
       </div>
     </div>

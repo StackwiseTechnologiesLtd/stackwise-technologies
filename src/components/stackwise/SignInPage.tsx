@@ -20,23 +20,14 @@ export function SignInPage({
   showTwoFactor = true,
   className = "",
 }: SignInPageProps) {
-  const year = new Date().getFullYear();
   const [email, setEmail] = useState(emailDefault);
-  const [password, setPassword] = useState("password123");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
 
   return (
-    <div className={`sw-signin-page flex min-h-[36rem] flex-col ${className}`.trim()}>
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--admin-border)] bg-[var(--sw-signin-card,#fff)] px-5 py-3 sm:px-8">
-        <VeriqLogo />
-        <button type="button" className="sw-signin-btn-social !min-h-9 !w-auto shrink-0 px-3.5">
-          <LifeRingIcon />
-          Need help?
-        </button>
-      </header>
-
-      <div className="flex flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-10">
+    <div className={`sw-signin-page flex min-h-[32rem] flex-col ${className}`.trim()}>
+      <div className="flex flex-1 flex-col items-center px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex w-full max-w-5xl flex-col items-stretch gap-4 lg:flex-row lg:items-start lg:justify-center">
           <SignInCard
             productName={productName}
@@ -54,7 +45,7 @@ export function SignInPage({
           {showTwoFactor ? (
             <>
               <div className="hidden items-center pt-24 lg:flex">
-                <span className="grid size-9 place-items-center rounded-md border border-[var(--admin-border)] bg-[var(--sw-signin-card,#fff)] text-muted shadow-sm">
+                <span className="grid size-9 place-items-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] text-muted shadow-[var(--admin-panel-inset)]">
                   <ArrowRightIcon />
                 </span>
               </div>
@@ -70,21 +61,6 @@ export function SignInPage({
           <TrustBadge label="2FA enforced" />
         </div>
       </div>
-
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[var(--admin-border)] px-5 py-4 text-xs text-muted sm:px-8">
-        <span>© {year} {productName}</span>
-        <nav className="flex flex-wrap gap-4">
-          <a href="#" className="hover:text-foreground">
-            Privacy
-          </a>
-          <a href="#" className="hover:text-foreground">
-            Terms
-          </a>
-          <a href="#" className="hover:text-foreground">
-            Help
-          </a>
-        </nav>
-      </footer>
     </div>
   );
 }
@@ -120,7 +96,13 @@ function SignInCard({
       <h1 className="text-xl font-semibold tracking-tight text-foreground">Sign in to {productName}</h1>
       <p className="mt-1 text-sm text-muted">{productBlurb}</p>
 
-      <div className="mt-5 flex gap-2">
+      <form
+        className="mt-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+        }}
+      >
+      <div className="flex gap-2">
         <button type="button" className="sw-signin-btn-social">
           <GoogleGlyph />
           Google
@@ -145,11 +127,13 @@ function SignInCard({
             </span>
             <input
               id={emailId}
+              name="email"
               type="email"
               className="sw-signin-field pl-9"
               value={email}
               onChange={(e) => onEmailChange(e.target.value)}
               autoComplete="username"
+              placeholder="you@company.com"
             />
           </div>
         </Field>
@@ -169,11 +153,13 @@ function SignInCard({
             </span>
             <input
               id={passwordId}
+              name="password"
               type={showPassword ? "text" : "password"}
               className="sw-signin-field pl-9 pr-10"
               value={password}
               onChange={(e) => onPasswordChange(e.target.value)}
               autoComplete="current-password"
+              placeholder="Enter password"
             />
             <button
               type="button"
@@ -189,17 +175,18 @@ function SignInCard({
         <label className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
           <input
             type="checkbox"
-            className="size-4 rounded border-[var(--admin-border)] accent-[#ff6a2f]"
+            className="size-4 rounded border-[var(--admin-border)] accent-[var(--admin-focus)]"
             checked={remember}
             onChange={(e) => onRememberChange(e.target.checked)}
           />
           Keep me signed in for 30 days
         </label>
 
-        <button type="button" className="sw-signin-btn-primary">
+        <button type="submit" className="sw-signin-btn-primary">
           Sign in
         </button>
       </div>
+      </form>
 
       <p className="mt-5 text-center text-sm text-muted">
         New to {productName}?{" "}
@@ -211,10 +198,15 @@ function SignInCard({
   );
 }
 
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 function TwoFactorCard({ email }: { email: string }) {
-  const [digits, setDigits] = useState(["2", "7", "5", "", "", ""]);
+  const [code, setCode] = useState("275");
   const [seconds, setSeconds] = useState(18);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const cells = digitsOnly(code).padEnd(6, "").slice(0, 6).split("");
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -222,25 +214,41 @@ function TwoFactorCard({ email }: { email: string }) {
     return () => window.clearTimeout(t);
   }, [seconds]);
 
+  function applyAt(index: number, incoming: string) {
+    const chars = digitsOnly(incoming);
+    if (!chars) return;
+    const next = cells.slice();
+    let cursor = index;
+    for (const char of chars) {
+      if (cursor >= 6) break;
+      next[cursor] = char;
+      cursor += 1;
+    }
+    setCode(next.join("").replace(/\s/g, ""));
+    refs.current[Math.min(cursor, 5)]?.focus();
+  }
+
   function setDigit(index: number, raw: string) {
-    const d = raw.replace(/\D/g, "").slice(-1);
-    setDigits((prev) => {
-      const next = [...prev];
-      next[index] = d;
-      return next;
-    });
+    const d = digitsOnly(raw).slice(-1);
+    const next = cells.slice();
+    next[index] = d;
+    setCode(next.join(""));
     if (d && index < 5) refs.current[index + 1]?.focus();
   }
 
   function onKeyDown(index: number, key: string) {
-    if (key === "Backspace" && !digits[index] && index > 0) refs.current[index - 1]?.focus();
+    if (key === "Backspace" && !cells[index] && index > 0) refs.current[index - 1]?.focus();
   }
 
-  const complete = digits.every((d) => d.length === 1);
+  function onPaste(index: number, text: string) {
+    applyAt(index, text);
+  }
+
+  const complete = digitsOnly(code).length === 6;
 
   return (
     <section className="sw-signin-card w-full max-w-md flex-1 p-6 sm:p-7">
-      <span className="grid size-10 place-items-center rounded-xl bg-[#ff6a2f]/12 text-[#ff6a2f]">
+      <span className="grid size-10 place-items-center rounded-md bg-[color-mix(in_srgb,var(--admin-focus)_14%,var(--admin-surface))] text-[var(--admin-focus)]">
         <ShieldRefreshIcon />
       </span>
       <h2 className="mt-4 text-xl font-semibold tracking-tight">Two-step verification</h2>
@@ -250,7 +258,7 @@ function TwoFactorCard({ email }: { email: string }) {
       </p>
 
       <div className="mt-5 flex justify-between gap-1.5 sm:gap-2">
-        {digits.map((d, i) => (
+        {cells.map((d, i) => (
           <input
             key={i}
             ref={(el) => {
@@ -258,12 +266,21 @@ function TwoFactorCard({ email }: { email: string }) {
             }}
             type="text"
             inputMode="numeric"
-            maxLength={1}
+            autoComplete={i === 0 ? "one-time-code" : "off"}
+            maxLength={6}
             className="sw-signin-otp"
             value={d}
             aria-label={`Digit ${i + 1}`}
-            onChange={(e) => setDigit(i, e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v.length > 1) applyAt(i, v);
+              else setDigit(i, v);
+            }}
             onKeyDown={(e) => onKeyDown(i, e.key)}
+            onPaste={(e) => {
+              e.preventDefault();
+              onPaste(i, e.clipboardData.getData("text"));
+            }}
           />
         ))}
       </div>
@@ -317,24 +334,6 @@ function TrustBadge({ label }: { label: string }) {
       <ShieldMiniIcon />
       {label}
     </span>
-  );
-}
-
-function VeriqLogo() {
-  return (
-    <div className="flex items-center gap-2 font-semibold tracking-tight text-foreground">
-      <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
-        <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" strokeWidth="1.75" />
-        <path
-          d="M9 14c0-4 2.5-7 5-7s5 3 5 7-2.5 7-5 7"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-        />
-      </svg>
-      VERIQ
-    </div>
   );
 }
 
@@ -393,16 +392,6 @@ function ArrowRightIcon() {
   return (
     <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
       <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function LifeRingIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden>
-      <circle cx="8" cy="8" r="5.75" />
-      <circle cx="8" cy="8" r="2.25" />
-      <path d="M8 2.25v2M8 11.75v2M2.25 8h2M11.75 8h2" />
     </svg>
   );
 }
