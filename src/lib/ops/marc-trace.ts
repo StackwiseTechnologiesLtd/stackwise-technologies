@@ -27,6 +27,16 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list Growth leads that still need triage.";
     case "instagram_status":
       return "I'll check Instagram connection and recent delivery health.";
+    case "agency_journey":
+      return "I'll summarize reach-out → agreement → delivery from live CRM, contracts, and projects.";
+    case "delivery_status":
+      return "I'll list active projects and milestones that are due soon.";
+    case "move_stage":
+      return `I'll move that CRM deal to ${intent.stage}.`;
+    case "project_status":
+      return `I'll set that delivery project to ${intent.status}.`;
+    case "complete_milestone":
+      return "I'll complete the next open milestone on that project.";
     case "promote_crm":
       return intent.draftOutreach
         ? intent.count > 1
@@ -71,6 +81,16 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read Growth triage";
     case "instagram_status":
       return "Checked Instagram";
+    case "agency_journey":
+      return "Read agency journey";
+    case "delivery_status":
+      return "Read delivery queue";
+    case "move_stage":
+      return "Updated CRM stage";
+    case "project_status":
+      return "Updated project status";
+    case "complete_milestone":
+      return "Completed milestone";
     case "promote_crm":
       return "Promoted to CRM";
     case "list_followups":
@@ -125,6 +145,18 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
                 intent.count > 1 ? `Promoted ${intent.count} leads to CRM` : "Promoted to CRM",
             },
           ];
+    case "move_stage":
+      return [{ icon: "doc", label: "Updated CRM deal stage" }];
+    case "project_status":
+    case "complete_milestone":
+      return [{ icon: "doc", label: "Updated delivery project" }];
+    case "agency_journey":
+      return [
+        { icon: "search", label: "Read CRM funnel" },
+        { icon: "doc", label: "Read agreements and projects" },
+      ];
+    case "delivery_status":
+      return [{ icon: "search", label: "Read active projects" }];
     case "list_tools":
       return [{ icon: "doc", label: "Listed Marc's tools" }];
     default: {

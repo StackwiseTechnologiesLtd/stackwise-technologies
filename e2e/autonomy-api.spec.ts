@@ -113,6 +113,16 @@ test.describe("Autonomy APIs", () => {
     expect(json.text?.length).toBeGreaterThan(10);
   });
 
+  test("marc agency_journey intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "how's the agency journey" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Agency journey|Reach|Delivery/i);
+  });
+
   test("marc promote_crm intent (batch)", async ({ request }) => {
     const res = await request.post("/api/admin/marc", {
       headers: headers(),

@@ -16,6 +16,13 @@ import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { formatMarcGrowthTriageSummary } from "@/lib/ops/growth-triage-summary";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
 import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
+import {
+  formatMarcAgencyJourney,
+  formatMarcDeliveryStatus,
+  marcCompleteNextMilestone,
+  marcMoveDealStage,
+  marcSetProjectStatus,
+} from "@/lib/ops/marc-agency-journey";
 import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
@@ -229,6 +236,35 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "instagram_status") {
     return { text: await formatMarcInstagramStatus(), asked: null };
+  }
+
+  if (intent.type === "agency_journey") {
+    return { text: await formatMarcAgencyJourney(), asked: null };
+  }
+
+  if (intent.type === "delivery_status") {
+    return { text: await formatMarcDeliveryStatus(), asked: null };
+  }
+
+  if (intent.type === "move_stage") {
+    return {
+      text: await marcMoveDealStage(intent.hint, intent.stage),
+      asked: null,
+    };
+  }
+
+  if (intent.type === "project_status") {
+    return {
+      text: await marcSetProjectStatus(intent.hint, intent.status),
+      asked: null,
+    };
+  }
+
+  if (intent.type === "complete_milestone") {
+    return {
+      text: await marcCompleteNextMilestone(intent.hint),
+      asked: null,
+    };
   }
 
   if (intent.type === "promote_crm") {

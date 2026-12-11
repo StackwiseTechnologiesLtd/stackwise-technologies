@@ -48,3 +48,6 @@ Do not promote Instagram or CRM from **reads** to **asks** until Phase A trust c
 | M.5 | Approve a follow-up from Slack `send_followups` or Approvals UI | Send uses company mail; audit row |
 | M.6 | Admin home: “Promote top 3 to CRM” (or skill **Promote to CRM**) | CRM cards created; no email sent without Approvals |
 | M.7 | “Promote the top fit to CRM and draft outreach” | First reply promotes; `follow` drafts for approval only |
+| M.8 | “How’s the agency journey?” | Reach, agreements, won, active projects, due milestones |
+| M.9 | “Move \<deal\> to booked” then “Mark \<deal\> as won” | CRM stage + activity; project auto-created on won |
+| M.10 | “Complete next milestone for \<client\>” | Milestone `completed_at` set; visible on `/admin/projects` |

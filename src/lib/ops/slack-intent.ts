@@ -1,4 +1,11 @@
+import {
+  parseCompleteMilestoneHint,
+  parseMoveStageRequest,
+  parseProjectStatusRequest,
+} from "@/lib/ops/marc-crm-resolve";
 import { parsePromoteRequest } from "@/lib/ops/marc-promote-crm";
+import type { AgencyProjectStatus } from "@/lib/agency/types";
+import type { PipelineStatus } from "@/lib/growth/types";
 
 export type ApprovalTarget = "latest" | "contract_send" | "outreach_send";
 
@@ -18,6 +25,11 @@ export type MarcIntent =
   | { type: "inbox_triage" }
   | { type: "instagram_status" }
   | { type: "promote_crm"; hint: string | null; count: number; draftOutreach: boolean }
+  | { type: "agency_journey" }
+  | { type: "delivery_status" }
+  | { type: "move_stage"; hint: string | null; stage: PipelineStatus }
+  | { type: "project_status"; hint: string | null; status: AgencyProjectStatus }
+  | { type: "complete_milestone"; hint: string | null }
   | { type: "status" }
   | { type: "chat" };
 
@@ -76,6 +88,43 @@ export function classifyMarcIntent(
     const promote = parsePromoteRequest(text);
     return { type: "promote_crm", ...promote };
   }
+
+  const milestoneHint = parseCompleteMilestoneHint(text);
+  if (
+    milestoneHint &&
+    /\b(milestone)\b/.test(normalized) &&
+    /\b(complete|finish|mark done)\b/.test(normalized)
+  ) {
+    return { type: "complete_milestone", hint: milestoneHint };
+  }
+
+  const projectStatus = parseProjectStatusRequest(text);
+  if (projectStatus.hint && projectStatus.status) {
+    return { type: "project_status", hint: projectStatus.hint, status: projectStatus.status };
+  }
+
+  const moveStage = parseMoveStageRequest(text);
+  if (moveStage.hint && moveStage.stage) {
+    return { type: "move_stage", hint: moveStage.hint, stage: moveStage.stage };
+  }
+
+  if (
+    /\b(agency journey|deal flow|client lifecycle|outreach to delivery|from outreach to delivery)\b/.test(
+      normalized,
+    )
+  ) {
+    return { type: "agency_journey" };
+  }
+
+  if (
+    /\b(delivery status|active projects|project deliveries|milestones due|delivery queue)\b/.test(
+      normalized,
+    ) &&
+    !/\binstagram\b/.test(normalized)
+  ) {
+    return { type: "delivery_status" };
+  }
+
   if (
     /\b(pipeline|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized) ||
     (/\bcrm\b/.test(normalized) && !/\bpromote\b/.test(normalized))

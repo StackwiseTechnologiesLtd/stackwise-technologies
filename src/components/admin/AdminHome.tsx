@@ -51,6 +51,11 @@ const SKILLS = [
     detail: "Top fits from Growth into pipeline",
     prompt: "Promote the top fit to CRM",
   },
+  {
+    label: "Agency journey",
+    detail: "Reach-out through delivery",
+    prompt: "How's the agency journey?",
+  },
 ];
 
 const ADDS = [

@@ -29,7 +29,8 @@ Each integration is a tool with one gate. He either does it, asks first, or only
 
 - **Does:** web search, and Slack notes to an admin.
 - **Asks first:** email and agreements. The draft sits on Approvals until an admin sends it.
-- **Reads:** Huginn, freehire, LinkedIn, Instagram, and the CRM. He can say whether they are connected and when they last succeeded. He does not reply, apply, or change those systems until that action is added as its own tool.
+- **Does (internal ops):** CRM deal stages (e.g. move to booked, mark won — won spins up a delivery project), delivery project status, and completing milestones. Same intents on admin chat and Slack.
+- **Reads:** Huginn, freehire, LinkedIn, Instagram, agreement status in the agency journey brief. He does not reply on those channels or send agreements without Approvals.
 
 A new integration is another tool. If it sends, spends, or changes something a client sees, the gate is ask-first.
 

@@ -66,7 +66,19 @@ export const MARC_TOOLS: MarcTool[] = [
   {
     id: "crm",
     name: "CRM",
-    does: "Read pipeline counts; promote top fits (e.g. promote top 3 to CRM, or Acme to CRM).",
+    does: "Read pipeline counts; promote top fits; move deal stages (e.g. move Acme to booked, mark Acme as won).",
+    gate: "does",
+  },
+  {
+    id: "projects",
+    name: "Delivery projects",
+    does: "Agency journey summary, active projects, complete milestones, set project status.",
+    gate: "does",
+  },
+  {
+    id: "contracts",
+    name: "Agreements",
+    does: "See agreements awaiting signature in the journey brief; sends still wait on Approvals.",
     gate: "reads",
   },
 ];

@@ -2,6 +2,14 @@ import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { listPendingApprovals } from "@/lib/ops/approvals";
 import { triageBriefLines } from "@/lib/ops/growth-triage-summary";
+import type { PipelineStatus } from "@/lib/growth/types";
+
+function funnelHasDeliveryWork(
+  byStage: { stage: PipelineStatus; count: number }[],
+): boolean {
+  const watch: PipelineStatus[] = ["booked", "won", "outreach", "replied"];
+  return byStage.some((row) => watch.includes(row.stage) && row.count > 0);
+}
 
 /**
  * Deterministic operator brief — same facts as admin home company pulse, with next steps.
@@ -65,6 +73,10 @@ export async function formatMarcCompanyBrief(): Promise<string> {
   if (crm && crm.byStage.find((r) => r.stage === "new" && r.count > 0)) {
     actions.push("Move qualified CRM cards out of New");
   }
+  if (crm && funnelHasDeliveryWork(crm.byStage)) {
+    actions.push("Say agency journey for reach-out → agreement → delivery");
+  }
+
   if (actions.length === 0) {
     actions.push("Run discover or run outreach if you want fresh pipeline");
     actions.push("Say standup for what moved since midnight");

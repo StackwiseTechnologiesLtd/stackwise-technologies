@@ -82,6 +82,17 @@ describe("Marc intent", () => {
       count: 1,
       draftOutreach: true,
     });
+    expect(classifyMarcIntent("how's the agency journey")).toEqual({ type: "agency_journey" });
+    expect(classifyMarcIntent("delivery status")).toEqual({ type: "delivery_status" });
+    expect(classifyMarcIntent("move Acme to booked")).toEqual({
+      type: "move_stage",
+      hint: "Acme",
+      stage: "booked",
+    });
+    expect(classifyMarcIntent("complete next milestone for Acme")).toEqual({
+      type: "complete_milestone",
+      hint: "Acme",
+    });
   });
 
   it("starts outreach only when asked to run it", () => {
