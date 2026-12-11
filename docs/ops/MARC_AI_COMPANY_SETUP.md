@@ -1,6 +1,6 @@
 # Marc and the AI company setup
 
-How the **agent layer** (Marc) lines up with integrations and agency ops. For posture and gates, see [AGENCY_OPERATING_MODEL.md](./AGENCY_OPERATING_MODEL.md).
+How the **agent layer** (Marc) lines up with integrations and agency ops. For posture and gates, see [AGENCY_OPERATING_MODEL.md](./AGENCY_OPERATING_MODEL.md). For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
 
 ## What is already in the repo
 
@@ -24,18 +24,21 @@ Do not promote Instagram or CRM from **reads** to **asks** until Phase A trust c
 
 ## Adding an integration Marc can use
 
+Full checklist and **one-at-a-time** policy: [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
+
+Short path:
+
 1. Ingest or read path lands data (existing fabric + CRM sync).
 2. Add a row to `MARC_TOOLS` with the right **gate**.
 3. Wire an intent in `slack-intent.ts` + handler in `slack-ops.ts` (and trace labels in `marc-trace.ts` if needed).
 4. If the action is client-visible or spends money, create an **approval** type and route through `/admin/approvals`.
 5. Optional: add an app card on `AdminHome` and map `APP_INTEGRATION_SERVICE_ID` for a status chip.
 
-## Suggested promotion order (after Phase A)
+Reference implementations for tool/connection UX (local only): `~/Documents/GitHub/cypruscodes/cmnd-ai-api`, `~/Documents/GitHub/cypruscodes/cmnd-ai-ui`.
 
-1. **CRM reads** — pipeline counts / “new this week” in chat (`how's the pipeline?`).
-2. **Operator brief** — `what should I work on today?` (company pulse + suggested order).
-3. **Huginn / freehire** — `what came from Huginn recently` / recent ingest log (**reads**).
-4. **Instagram reply** — manual reply behind **asks** (6.3 messaging window), after Phase A.
+## Already wired in-repo (examples)
+
+CRM pipeline, agency journey, delivery projects, promote/outreach (outreach **asks**), ingest summaries, Instagram status (**reads**). Next **asks** promotion: Instagram reply after Phase A—not the next random CMND connector.
 
 ## Manual smoke (Marc)
 
