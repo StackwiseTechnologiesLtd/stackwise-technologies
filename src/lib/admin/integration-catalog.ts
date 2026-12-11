@@ -45,14 +45,31 @@ export type IntegrationCatalogApp = {
   statusIds?: IntegrationServiceStatus["id"][];
 };
 
-export const INTEGRATION_CATEGORIES: Array<"All" | IntegrationCategory> = [
-  "All",
+export const INTEGRATION_CATEGORIES: IntegrationCategory[] = [
   "Communication",
   "Finance",
   "Pipeline",
   "Search",
   "Platform",
 ];
+
+/** Default integrations tab; category tabs list non-recommended apps in that area. */
+export type IntegrationBrowseTab = "Recommended" | "All" | IntegrationCategory;
+
+export const INTEGRATION_BROWSE_TABS: IntegrationBrowseTab[] = [
+  "Recommended",
+  ...INTEGRATION_CATEGORIES,
+  "All",
+];
+
+export function integrationMatchesBrowseTab(
+  app: IntegrationCatalogApp,
+  tab: IntegrationBrowseTab,
+): boolean {
+  if (tab === "Recommended") return Boolean(app.recommended);
+  if (tab === "All") return true;
+  return app.category === tab && !app.recommended;
+}
 
 export const INTEGRATION_CATALOG: IntegrationCatalogApp[] = [
   {

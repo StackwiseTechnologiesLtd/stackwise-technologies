@@ -5,10 +5,12 @@ import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { IntegrationAppMark } from "@/components/admin/IntegrationAppMark";
 import { useToast } from "@/components/ToastProvider";
 import {
+  INTEGRATION_BROWSE_TABS,
   INTEGRATION_CATALOG,
-  INTEGRATION_CATEGORIES,
   integrationActionHref,
+  integrationMatchesBrowseTab,
   isIntegrationAppConnected,
+  type IntegrationBrowseTab,
   type IntegrationAppFlags,
   type IntegrationCatalogApp,
   type IntegrationStatusRow,
@@ -42,7 +44,7 @@ export function IntegrationsWorkspace() {
   const [data, setData] = useState<StatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [scope, setScope] = useState<"all" | "connected">("all");
-  const [category, setCategory] = useState<(typeof INTEGRATION_CATEGORIES)[number]>("All");
+  const [tab, setTab] = useState<IntegrationBrowseTab>("Recommended");
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"cards" | "table">("cards");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function IntegrationsWorkspace() {
     return INTEGRATION_CATALOG.filter((app) => {
       const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
       if (scope === "connected" && !connected) return false;
-      if (category !== "All" && app.category !== category) return false;
+      if (!integrationMatchesBrowseTab(app, tab)) return false;
       if (!q) return true;
       return (
         app.name.toLowerCase().includes(q) ||
@@ -89,25 +91,14 @@ export function IntegrationsWorkspace() {
         app.detail.toLowerCase().includes(q)
       );
     });
-  }, [category, flags, platformSessions, query, scope, services]);
+  }, [flags, platformSessions, query, scope, services, tab]);
 
-  const groups = useMemo(() => {
-    if (category !== "All" || query.trim()) {
-      return [{ title: category === "All" ? "Results" : category, apps: filtered }];
-    }
-    const recommended = filtered.filter((app) => app.recommended);
-    const recommendedIds = new Set(recommended.map((app) => app.id));
-    const byCategory = INTEGRATION_CATEGORIES.filter((item) => item !== "All")
-      .map((title) => ({
-        title,
-        apps: filtered.filter(
-          (app) => app.category === title && !recommendedIds.has(app.id),
-        ),
-      }))
-      .filter((group) => group.apps.length > 0);
-    if (recommended.length === 0) return byCategory;
-    return [{ title: "Recommended", apps: recommended }, ...byCategory];
-  }, [category, filtered, query]);
+  const listTitle = useMemo(() => {
+    if (query.trim()) return "Search results";
+    if (tab === "Recommended") return "Recommended for the agency";
+    if (tab === "All") return "All integrations";
+    return `More in ${tab}`;
+  }, [query, tab]);
 
   const openApp = INTEGRATION_CATALOG.find((app) => app.id === selectedId) ?? null;
   const openConnected = openApp
@@ -193,18 +184,23 @@ export function IntegrationsWorkspace() {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {INTEGRATION_CATEGORIES.map((item) => (
+      <div
+        className="mt-4 flex flex-wrap gap-1 border-b border-[var(--admin-border)]"
+        role="tablist"
+        aria-label="Integration categories"
+      >
+        {INTEGRATION_BROWSE_TABS.map((item) => (
           <button
             key={item}
             type="button"
-            className={`rounded-lg border px-3 py-1 text-xs transition-colors ${
-              category === item
-                ? "border-[var(--admin-focus)] bg-[var(--admin-nav-active)] text-foreground"
-                : "border-[var(--admin-border)] text-muted hover:text-foreground"
+            role="tab"
+            aria-selected={tab === item}
+            className={`-mb-px rounded-t-md border-b-2 px-3 py-2 text-sm transition-colors ${
+              tab === item
+                ? "border-[var(--admin-focus)] font-medium text-foreground"
+                : "border-transparent text-muted hover:text-foreground"
             }`}
-            aria-pressed={category === item}
-            onClick={() => setCategory(item)}
+            onClick={() => setTab(item)}
           >
             {item}
           </button>
@@ -287,69 +283,62 @@ export function IntegrationsWorkspace() {
       ) : filtered.length === 0 ? (
         <p className="mt-8 text-sm text-muted">No integration matches that filter.</p>
       ) : (
-        <div className="mt-6 space-y-8">
-          {groups.map((group) =>
-            group.apps.length === 0 ? null : (
-              <section key={group.title}>
-                <h2 className="text-sm font-medium text-muted">{group.title}</h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {group.apps.map((app) => {
-                    const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
-                    const href = integrationActionHref(app, connected);
-                    return (
-                      <li key={`${group.title}-${app.id}`}>
-                        <article className={`${ADMIN_PANEL_PAD} flex h-full flex-col`}>
-                          <div className="flex items-start gap-3">
-                            <button
-                              type="button"
-                              className="flex min-w-0 flex-1 items-start gap-3 text-left"
-                              onClick={() => setSelectedId(app.id)}
-                            >
-                              <IntegrationAppMark mark={app.mark} />
-                              <span className="min-w-0">
-                                <span className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-semibold">{app.name}</span>
-                                  {app.essential ? (
-                                    <span className="rounded-full border border-[var(--admin-border)] px-1.5 py-0.5 text-[10px] text-muted">
-                                      Essential
-                                    </span>
-                                  ) : null}
-                                  <span
-                                    className={`text-[10px] uppercase tracking-wide ${
-                                      connected ? "text-emerald-500" : "text-amber-500"
-                                    }`}
-                                  >
-                                    {connected ? "Connected" : "Not connected"}
-                                  </span>
-                                </span>
-                                <span className="mt-1 block text-sm text-foreground">
-                                  {app.action}
-                                </span>
+        <section className="mt-6">
+          <h2 className="sr-only">{listTitle}</h2>
+          <p className="text-sm text-muted">{listTitle}</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((app) => {
+              const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
+              const href = integrationActionHref(app, connected);
+              return (
+                <li key={app.id}>
+                  <article className={`${ADMIN_PANEL_PAD} flex h-full flex-col`}>
+                    <div className="flex items-start gap-3">
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                        onClick={() => setSelectedId(app.id)}
+                      >
+                        <IntegrationAppMark mark={app.mark} />
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold">{app.name}</span>
+                            {app.essential ? (
+                              <span className="rounded-full border border-[var(--admin-border)] px-1.5 py-0.5 text-[10px] text-muted">
+                                Essential
                               </span>
-                            </button>
-                          </div>
-                          <p className="mt-2 line-clamp-2 text-xs text-muted">{app.detail}</p>
-                          <div className="mt-4 pt-2">
-                            <Link
-                              href={href}
-                              className={
-                                connected
-                                  ? `${ADMIN_BTN_SECONDARY} text-xs`
-                                  : `${ADMIN_BTN_PRIMARY} text-xs`
-                              }
+                            ) : null}
+                            <span
+                              className={`text-[10px] uppercase tracking-wide ${
+                                connected ? "text-emerald-500" : "text-amber-500"
+                              }`}
                             >
-                              {statusLabel(app, connected)}
-                            </Link>
-                          </div>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ),
-          )}
-        </div>
+                              {connected ? "Connected" : "Not connected"}
+                            </span>
+                          </span>
+                          <span className="mt-1 block text-sm text-foreground">{app.action}</span>
+                        </span>
+                      </button>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs text-muted">{app.detail}</p>
+                    <div className="mt-4 pt-2">
+                      <Link
+                        href={href}
+                        className={
+                          connected
+                            ? `${ADMIN_BTN_SECONDARY} text-xs`
+                            : `${ADMIN_BTN_PRIMARY} text-xs`
+                        }
+                      >
+                        {statusLabel(app, connected)}
+                      </Link>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {openApp ? (
