@@ -21,6 +21,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `ConditionStatusRow` | Query filter row — field, operator, multi status values with dots |
 | `ExecutionStatusCard` | Execution summary — rate, mix bar, legend, recent run grid |
 | `AddCardModal` / `PaymentCardPreview` | Add payment method dialog with card preview |
+| `SignInPage` | Sign-in + two-step verification auth layout |
 
 ## Import
 

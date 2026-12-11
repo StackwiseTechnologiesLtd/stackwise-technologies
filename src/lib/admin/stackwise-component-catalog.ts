@@ -93,6 +93,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Payment method dialog — card fields, live preview, Stripe footnote, save/cancel.",
     hub: "auth-and-payments",
   },
+  {
+    slug: "sign-in-page",
+    title: "Sign in page",
+    description: "Auth layout — email sign-in, social buttons, and two-step OTP panel with trust badges.",
+    hub: "auth-and-payments",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

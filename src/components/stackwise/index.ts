@@ -48,3 +48,6 @@ export type {
 
 export { AddCardModal, PaymentCardPreview } from "@/components/stackwise/AddCardModal";
 export type { AddCardFormValues, AddCardModalProps } from "@/components/stackwise/AddCardModal";
+
+export { SignInPage } from "@/components/stackwise/SignInPage";
+export type { SignInPageProps } from "@/components/stackwise/SignInPage";

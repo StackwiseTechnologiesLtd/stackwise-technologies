@@ -15,6 +15,7 @@ import {
   SystemStatusCard,
 } from "@/components/stackwise";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
+import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
 import { ConditionStatusDemoStack } from "@/lib/admin/condition-status-demo";
 import { executionStatusDemoProps } from "@/lib/admin/execution-status-demo";
 import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
@@ -39,6 +40,7 @@ export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
     slug === "metric-kpi-cards" ||
     slug === "execution-status-card" ||
     slug === "add-card-modal" ||
+    slug === "sign-in-page" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -126,6 +128,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       return <MiniExecutionStatusArt />;
     case "add-card-modal":
       return <MiniAddCardModalArt />;
+    case "sign-in-page":
+      return <MiniSignInPageArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -315,6 +319,50 @@ function MiniTrashGlyph() {
       <path d="M3.25 4.25h9.5" strokeLinecap="round" />
       <path d="M4.75 4.25l.5 7.25a.75.75 0 0 0 .75.7h4a.75.75 0 0 0 .75-.7l.5-7.25" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function MiniSignInPageArt() {
+  const card = "rounded-md border border-[var(--admin-border)] bg-white shadow-sm";
+  const field = "h-3 w-full rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-surface)]";
+  return (
+    <div className="w-full overflow-hidden rounded-lg bg-[#f3f3f4] p-2" aria-hidden>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="h-2 w-12 rounded-sm bg-foreground/75" />
+        <span className="h-4 w-14 rounded-[3px] border border-[var(--admin-border)] bg-white" />
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <div className={`${card} space-y-1 p-2`}>
+          <span className="block h-1.5 w-16 rounded-sm bg-foreground/70" />
+          <span className="block h-1 w-20 rounded-sm bg-muted/45" />
+          <div className="flex gap-1 pt-1">
+            <span className={`${field} flex-1`} />
+            <span className={`${field} flex-1`} />
+          </div>
+          <span className={`block ${field} border-[#ff6a2f]/70`} />
+          <span className={`block ${field}`} />
+          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[#ff6a2f]" />
+        </div>
+        <div className={`${card} space-y-1 p-2`}>
+          <span className="block size-4 rounded-md bg-[#ff6a2f]/15" />
+          <span className="block h-1.5 w-14 rounded-sm bg-foreground/70" />
+          <div className="flex justify-between gap-px pt-1">
+            {Array.from({ length: 6 }, (_, i) => (
+              <span
+                key={i}
+                className={`h-4 flex-1 rounded-[2px] border ${i === 3 ? "border-[#ff6a2f]" : "border-[var(--admin-border)]"} bg-white`}
+              />
+            ))}
+          </div>
+          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[#ff6a2f]" />
+        </div>
+      </div>
+      <div className="mt-2 flex justify-center gap-1">
+        {Array.from({ length: 3 }, (_, i) => (
+          <span key={i} className="h-3 w-14 rounded-full border border-emerald-500/25 bg-emerald-500/10" />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -564,6 +612,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <ExecutionStatusDemo />;
     case "add-card-modal":
       return <AddCardModalDemo />;
+    case "sign-in-page":
+      return <SignInPageDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }
