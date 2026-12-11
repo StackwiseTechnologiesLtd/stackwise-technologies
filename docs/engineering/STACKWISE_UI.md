@@ -26,6 +26,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `UserProfileMenu` | Account popover — profile header, settings list, theme toggle, log out |
 | `TranscriptDiffDrawer` | Eval regression drawer — version transcript diff, prompt diff, diverging runs |
 | `LiveConsoleDrawer` | Security scan live console — steps, streaming log, findings, run controls |
+| `RepoScanDrawer` | Repo security drawer — history chart, branches, findings, scan settings |
 
 ## Import
 

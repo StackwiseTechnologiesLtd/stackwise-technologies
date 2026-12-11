@@ -19,10 +19,12 @@ import {
   UserProfileMenu,
   TranscriptDiffDrawer,
   LiveConsoleDrawer,
+  RepoScanDrawer,
 } from "@/components/stackwise";
 import { UserProfileMenuDemo } from "@/lib/admin/user-profile-menu-demo";
 import { TranscriptDiffDrawerDemo } from "@/lib/admin/transcript-diff-drawer-demo";
 import { LiveConsoleDrawerDemo } from "@/lib/admin/live-console-drawer-demo";
+import { RepoScanDrawerDemo } from "@/lib/admin/repo-scan-drawer-demo";
 import { runCreditsDemoProps } from "@/lib/admin/run-credits-card-demo-data";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
@@ -52,6 +54,7 @@ const LIVE_GALLERY_PREVIEW_SLUGS = new Set([
   "user-profile-menu",
   "transcript-diff-drawer",
   "live-console-drawer",
+  "repo-scan-drawer",
 ]);
 
 function ScaledGalleryPreview({
@@ -215,6 +218,12 @@ function thumbnailForSlug(slug: string): ReactNode {
       return (
         <ScaledGalleryPreview width={520} height={640}>
           <LiveConsoleDrawer className="w-[32.5rem] max-h-[40rem] shadow-none" />
+        </ScaledGalleryPreview>
+      );
+    case "repo-scan-drawer":
+      return (
+        <ScaledGalleryPreview width={480} height={680}>
+          <RepoScanDrawer className="w-[30rem] max-h-[42.5rem] shadow-none" />
         </ScaledGalleryPreview>
       );
     default:
@@ -792,6 +801,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <TranscriptDiffDrawerDemo />;
     case "live-console-drawer":
       return <LiveConsoleDrawerDemo />;
+    case "repo-scan-drawer":
+      return <RepoScanDrawerDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

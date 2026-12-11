@@ -125,6 +125,13 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
       "Active scan console — step progress, agent log stream, findings list, pause/stop controls.",
     hub: "drawers",
   },
+  {
+    slug: "repo-scan-drawer",
+    title: "Repo scan drawer",
+    description:
+      "Repository security hub — scan history chart, branches, open findings, scan toggles.",
+    hub: "drawers",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {
