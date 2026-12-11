@@ -2,18 +2,18 @@ import { NextResponse } from "next/server";
 import { requireGrowthConnectAdmin } from "@/lib/growth/connect-admin";
 import { isDevConnectRuntimeEnabled } from "@/lib/growth/dev-connect-flags";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireGrowthConnectAdmin();
   if (!auth.ok) return auth.response;
 
-  if (process.env.NODE_ENV !== "development" || !isDevConnectRuntimeEnabled()) {
+  if (!isDevConnectRuntimeEnabled(request)) {
     return NextResponse.json({ ok: false, error: "Not in dev mode" }, { status: 404 });
   }
 
   const { isDevConnectRuntimeReady } = await import(
     "@/lib/growth/dev-connect-runtime"
   );
-  const ready = await isDevConnectRuntimeReady();
+  const ready = await isDevConnectRuntimeReady(request);
   if (!ready) {
     return NextResponse.json(
       {

@@ -2,11 +2,11 @@ import { connectEmbedHtml } from "@/lib/growth/connect-embed-html";
 import { requireGrowthConnectAdmin } from "@/lib/growth/connect-admin";
 import { isDevConnectRuntimeEnabled } from "@/lib/growth/dev-connect-flags";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireGrowthConnectAdmin();
   if (!auth.ok) return auth.response;
 
-  if (process.env.NODE_ENV !== "development" || !isDevConnectRuntimeEnabled()) {
+  if (!isDevConnectRuntimeEnabled(request)) {
     return new Response("Not found", { status: 404 });
   }
 

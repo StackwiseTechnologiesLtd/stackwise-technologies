@@ -30,11 +30,21 @@ export function growthDetectAccountLabelInPage(
     return null;
   }
 
-  const me = document.querySelector(
-    'button.global-nav__primary-link-me-menu-trigger, img.global-nav__me-photo',
-  );
-  const aria = me?.getAttribute("aria-label")?.trim();
-  if (aria) return aria.replace(/^View\s+/i, "").replace(/['']s profile.*$/i, "").trim();
+  const meSelectors = [
+    'button.global-nav__primary-link-me-menu-trigger',
+    "img.global-nav__me-photo",
+    'button[data-test-global-nav-link="me"]',
+    'a[data-test-global-nav-link="me"]',
+    'button[aria-label*="View profile"]',
+    'button[aria-label*="profile photo"]',
+  ];
+  for (const sel of meSelectors) {
+    const el = document.querySelector(sel);
+    const aria = el?.getAttribute("aria-label")?.trim();
+    if (aria) {
+      return aria.replace(/^View\s+/i, "").replace(/['']s profile.*$/i, "").trim();
+    }
+  }
 
   const nameEl = document.querySelector(
     "h1.text-heading-xlarge, .pv-text-details__left-panel h1",

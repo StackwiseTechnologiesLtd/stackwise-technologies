@@ -237,8 +237,16 @@ export async function reportHealth(platform, sessionStatus, extra = {}) {
 
 export async function waitForSessionCookie(context, platform, timeoutMs = 600_000) {
   const name = sessionCookieName[platform];
+  const urls =
+    platform === "linkedin"
+      ? ["https://www.linkedin.com", "https://www.linkedin.com/feed/"]
+      : ["https://x.com", "https://twitter.com"];
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
+    for (const url of urls) {
+      const scoped = await context.cookies(url);
+      if (scoped.some((c) => c.name === name && c.value)) return true;
+    }
     const cookies = await context.cookies();
     if (cookies.some((c) => c.name === name && c.value)) {
       return true;

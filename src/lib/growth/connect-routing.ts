@@ -1,3 +1,4 @@
+import { isDevConnectRuntimeEnabled } from "@/lib/growth/dev-connect-flags";
 import type { ConnectMode } from "@/lib/growth/types";
 
 import type { BrowserWorker } from "@cloudflare/puppeteer";
@@ -8,13 +9,6 @@ export function siteOrigin(request: Request): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
   return new URL(request.url).origin;
-}
-
-/** In `next dev`, use in-process Playwright (not Miniflare’s broken browser binding). */
-export function preferEmbeddedDevConnect(): boolean {
-  if (process.env.GROWTH_CONNECT_FORCE_LOCAL === "1") return true;
-  if (process.env.GROWTH_CONNECT_USE_HOSTED_LOCAL === "1") return false;
-  return process.env.NODE_ENV === "development";
 }
 
 export async function resolveGrowthConnect(
@@ -30,7 +24,7 @@ export async function resolveGrowthConnect(
     };
   }
 
-  if (preferEmbeddedDevConnect()) {
+  if (isDevConnectRuntimeEnabled(request)) {
     return {
       mode: "local",
       viewerBaseUrl: `${origin}/api/admin/growth/connect/dev`,

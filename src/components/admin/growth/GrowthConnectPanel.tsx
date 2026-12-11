@@ -81,7 +81,13 @@ export function GrowthConnectPanel({ platform }: { platform: GrowthPlatform }) {
         body: JSON.stringify({ platform }),
       });
       if (!handshakeRes.ok) {
-        throw new Error("Could not start connect session");
+        const errJson = (await handshakeRes.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(
+          errJson.error ??
+            "Could not start connect session (check ADMIN_SESSION_SECRET or KPAY_WEBHOOK_SECRET is 32+ chars)",
+        );
       }
       const handshake = (await handshakeRes.json()) as {
         token: string;
@@ -175,11 +181,15 @@ export function GrowthConnectPanel({ platform }: { platform: GrowthPlatform }) {
               ? "Could not start the in-app browser. Install Playwright once, then retry."
               : connectMode === "relay"
                 ? "Remote connect service is unreachable."
-                : "Cloudflare Browser Rendering is not available on this deployment."}
+                : "Cloudflare Browser Rendering is not available on this deployment. On localhost use npm run dev, or set GROWTH_CONNECT_FORCE_LOCAL=1, or run: npm run growth:connect -- linkedin"}
           </p>
           {connectMode === "local" ? (
             <pre className="overflow-x-auto rounded-lg bg-black/50 p-3 text-xs">
-              npx playwright install chromium
+              {`npx playwright install chromium\nnpm run growth:connect -- ${platform}`}
+            </pre>
+          ) : connectMode === "hosted" ? (
+            <pre className="overflow-x-auto rounded-lg bg-black/50 p-3 text-xs">
+              npm run growth:connect -- linkedin
             </pre>
           ) : null}
           <AdminActionButton

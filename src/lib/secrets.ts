@@ -1,9 +1,17 @@
-/** Shared server secret — prefers KPay webhook secret already in env. */
+/** Shared server secret for HMAC signing (connect tokens, OAuth state, credential crypto). */
 export function getAppSecret(): string {
-  const secret =
-    process.env.KPAY_WEBHOOK_SECRET ?? process.env.KPAY_SECRET_KEY ?? "";
-  if (secret.length < 32) {
-    throw new Error("KPAY_WEBHOOK_SECRET or KPAY_SECRET_KEY must be configured");
+  const candidates = [
+    process.env.KPAY_WEBHOOK_SECRET,
+    process.env.KPAY_SECRET_KEY,
+    process.env.GROWTH_CONNECTOR_SECRET,
+    process.env.ADMIN_SESSION_SECRET,
+    process.env.GROWTH_CONNECT_TOKEN_SECRET,
+  ];
+  for (const value of candidates) {
+    const secret = value?.trim();
+    if (secret && secret.length >= 32) return secret;
   }
-  return secret;
+  throw new Error(
+    "Configure KPAY_WEBHOOK_SECRET, GROWTH_CONNECTOR_SECRET, or ADMIN_SESSION_SECRET (32+ characters) for app signing.",
+  );
 }

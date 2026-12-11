@@ -1,8 +1,8 @@
 import {
   platformHome,
   platformLogin,
-  sessionCookieName,
 } from "@/lib/growth/connect-platform";
+import { waitForPlatformSessionCookie } from "@/lib/growth/connect-session-cookie";
 import { detectAccountLabelOnPage } from "@/lib/growth/detect-account-label";
 import {
   reportSessionHealth,
@@ -49,8 +49,8 @@ function getStore(): DevConnectStore {
   return g[storeKey];
 }
 
-export async function isDevConnectRuntimeReady(): Promise<boolean> {
-  if (!isDevConnectRuntimeEnabled()) return false;
+export async function isDevConnectRuntimeReady(request?: Request): Promise<boolean> {
+  if (!isDevConnectRuntimeEnabled(request)) return false;
   try {
     await loadPlaywrightModule();
     return true;
@@ -84,21 +84,6 @@ async function applyStealth(page: Page) {
   });
 }
 
-async function waitForSessionCookie(
-  context: BrowserContext,
-  platform: GrowthPlatform,
-  timeoutMs = 600_000,
-) {
-  const name = sessionCookieName[platform];
-  const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    const cookies = await context.cookies();
-    if (cookies.some((c) => c.name === name && c.value)) return true;
-    await sleep(2000);
-  }
-  return false;
-}
-
 async function runLoginWatcher(session: DevConnectSession) {
   const { platform } = session;
   try {
@@ -109,7 +94,7 @@ async function runLoginWatcher(session: DevConnectSession) {
     });
     await humanDelay(1200, 2400);
 
-    const gotCookie = await waitForSessionCookie(session.context, platform);
+    const gotCookie = await waitForPlatformSessionCookie(session.context, platform);
     if (!gotCookie) {
       session.status = "error";
       session.lastError = "Login timed out";
@@ -171,7 +156,7 @@ async function runLoginWatcher(session: DevConnectSession) {
 export async function startDevConnectSession(
   platform: GrowthPlatform,
 ): Promise<{ sessionId: string; interaction: "headed" | "stream" }> {
-  if (!isDevConnectRuntimeEnabled()) {
+  if (!isDevConnectRuntimeEnabled() && process.env.GROWTH_CONNECT_FORCE_LOCAL !== "1") {
     throw new Error("Dev connect is not enabled in this environment");
   }
 

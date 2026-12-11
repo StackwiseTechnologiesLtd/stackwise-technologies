@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   const auth = await requireGrowthConnectAdmin();
   if (!auth.ok) return auth.response;
 
-  if (process.env.NODE_ENV !== "development" || !isDevConnectRuntimeEnabled()) {
+  if (!isDevConnectRuntimeEnabled(request)) {
     return NextResponse.json({ error: "Not available" }, { status: 404 });
   }
 

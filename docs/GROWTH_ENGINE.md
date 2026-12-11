@@ -102,6 +102,16 @@ Optional: `npm run growth:connect-server` is a legacy standalone helper. `GROWTH
 
 If the UI shows **Session expired** or **Login or verification needed**, run `growth-connect` again for that platform.
 
+### Connect not working (troubleshooting)
+
+| Symptom | Likely cause | Fix |
+| -------- | ------------- | --- |
+| “Could not start connect session” / handshake 500 | No 32+ char signing secret | Set `ADMIN_SESSION_SECRET`, `GROWTH_CONNECTOR_SECRET`, or `KPAY_WEBHOOK_SECRET` in `.env.local` |
+| “Browser binding unavailable” on **localhost** with `next start` | Prod build on 127.0.0.1 used hosted mode | Use `npm run dev`, or embedded connect now auto-enables on localhost; retry Connect |
+| “Playwright is not installed” | Missing Chromium | `npx playwright install chromium` |
+| Login window opens but times out | LinkedIn checkpoint / no `li_at` cookie | Finish verification in the Chromium window; or CLI: `npm run growth:connect -- linkedin` |
+| Works locally, fails on **stackwisetechnologies.com** | Worker Browser Rendering | Confirm `browser` binding deployed; or set `GROWTH_CONNECT_VIEWER_BASE` relay |
+
 ## Local connector CLI
 
 From the repo root, with `npm run dev` (or production `GROWTH_API_BASE`) running:
