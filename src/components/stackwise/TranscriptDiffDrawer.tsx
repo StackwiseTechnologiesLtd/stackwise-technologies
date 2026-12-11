@@ -422,7 +422,7 @@ function DivergingRunsList({
             <span className="px-0.5 opacity-70">&gt;</span>
             <span className="sw-td-run-scores-fail">{run.to.toFixed(2)}</span>
           </span>
-          <SparkBars from={run.from} to={run.to} />
+          <SparkBars runId={run.id} from={run.from} to={run.to} />
           <TraceRowButton label={`Open trace for ${run.id}`} onClick={onOpenTrace} />
         </div>
       ))}
@@ -456,7 +456,7 @@ function ScoreDimensionRow({ name, before, after }: { name: string; before: numb
 function TraceRowButton({ label, onClick }: { label: string; onClick?: () => void }) {
   return (
     <button type="button" className="sw-td-trace-btn" aria-label={label} onClick={onClick}>
-      <TraceIcon />
+      <TraceLinkIcon />
     </button>
   );
 }
@@ -589,27 +589,52 @@ function DiffLine({ n, kind, text }: { n: number; kind: "del" | "add" | "plain";
   );
 }
 
-function SparkBars({ from, to }: { from: number; to: number }) {
+/** Same palette as `SystemStatusCard` status bars (+ fail coral). */
+const SPARK_BAR_COLOR = {
+  operational: "#22c55e",
+  degraded: "#f97316",
+  failed: "#e86868",
+} as const;
+
+type SparkDayState = keyof typeof SPARK_BAR_COLOR | "empty";
+
+function SparkBars({ runId, from, to }: { runId: string; from: number; to: number }) {
+  const history = scoreHistoryForRun(runId, from, to);
   return (
     <span className="sw-td-spark" aria-hidden>
-      {Array.from({ length: 8 }, (_, i) => {
-        const t = i / 7;
-        const v = from + (to - from) * t;
-        const h = 22 + v * 78;
-        const green = Math.round(59 + (1 - t) * 130);
-        const red = Math.round(104 + t * 100);
-        return (
+      {history.map((state, i) => (
+        <span key={i} className="sw-td-spark-cell">
           <span
-            key={i}
+            className={`sw-td-spark-pill ${state === "empty" ? "sw-td-spark-pill--empty" : ""}`}
             style={{
-              height: `${h}%`,
-              background: `color-mix(in srgb, rgb(${red}, ${green}, 122) 70%, var(--admin-border))`,
+              height: state === "empty" ? "72%" : "88%",
+              backgroundColor: state === "empty" ? undefined : SPARK_BAR_COLOR[state],
             }}
           />
-        );
-      })}
+        </span>
+      ))}
     </span>
   );
+}
+
+/** Green pass segment → orange/red regression tail → hollow placeholders (SystemStatus-style). */
+function scoreHistoryForRun(runId: string, from: number, to: number): SparkDayState[] {
+  const total = 28;
+  const drop = Math.max(0, Math.min(0.55, from - to));
+  let seed = 0;
+  for (let i = 0; i < runId.length; i++) seed += runId.charCodeAt(i);
+
+  const emptyCount = 2;
+  const failCount = Math.min(8, Math.max(3, Math.round(2 + drop * 14 + (seed % 2))));
+  const degradeCount = Math.min(4, Math.max(1, Math.round(failCount * 0.35)));
+  const passCount = Math.max(4, total - failCount - degradeCount - emptyCount);
+
+  return [
+    ...Array(passCount).fill("operational" as const),
+    ...Array(degradeCount).fill("degraded" as const),
+    ...Array(failCount).fill("failed" as const),
+    ...Array(emptyCount).fill("empty" as const),
+  ].slice(0, total);
 }
 
 function IconBtn({
@@ -652,7 +677,7 @@ function MoreIcon() {
 function CloseIcon() {
   return (
     <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-      <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+      <path d="M4.25 4.25 11.75 11.75M11.75 4.25 4.25 11.75" strokeLinecap="round" />
     </svg>
   );
 }
@@ -662,6 +687,17 @@ function TraceIcon() {
     <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden>
       <path d="M2.5 12.5V3.5h11v9" />
       <path d="M5 8.5h6M5 6h4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TraceLinkIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden>
+      <circle cx="4.25" cy="4.75" r="2" />
+      <circle cx="11.75" cy="4.75" r="2" />
+      <circle cx="8" cy="11.75" r="2" />
+      <path d="M5.9 6.35 7.35 9.65M10.1 6.35 8.65 9.65" strokeLinecap="round" />
     </svg>
   );
 }
