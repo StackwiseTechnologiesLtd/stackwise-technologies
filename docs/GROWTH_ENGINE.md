@@ -107,6 +107,7 @@ If the UI shows **Session expired** or **Login or verification needed**, run `gr
 | Symptom | Likely cause | Fix |
 | -------- | ------------- | --- |
 | “Could not start connect session” / handshake 500 | No 32+ char signing secret | Set `ADMIN_SESSION_SECRET`, `GROWTH_CONNECTOR_SECRET`, or `KPAY_WEBHOOK_SECRET` in `.env.local` |
+| “Browser binding unavailable” / “Could not start the in-app browser” on **:3000** | `NEXT_PUBLIC_SITE_URL` is `http://localhost:3002` (Firecrawl) so health hit the wrong port | Fixed in code: connect uses your live tab origin; or run `PORT=3002 npm run dev`, or set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` while testing connect |
 | “Browser binding unavailable” on **localhost** with `next start` | Prod build on 127.0.0.1 used hosted mode | Use `npm run dev`, or embedded connect now auto-enables on localhost; retry Connect |
 | “Playwright is not installed” | Missing Chromium | `npx playwright install chromium` |
 | Login window opens but times out | LinkedIn checkpoint / no `li_at` cookie | Finish verification in the Chromium window; or CLI: `npm run growth:connect -- linkedin` |
