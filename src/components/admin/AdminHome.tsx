@@ -45,6 +45,7 @@ const SKILLS = [
   { label: "Approvals", detail: "Letters and agreements waiting on you", prompt: "What's waiting?" },
   { label: "Integrations", detail: "Which tools are connected", prompt: "Check integrations" },
   { label: "Pipeline", detail: "CRM stage counts", prompt: "How's the pipeline?" },
+  { label: "Triage inbox", detail: "Leads still in new/reviewed", prompt: "What needs triage?" },
 ];
 
 const ADDS = [

@@ -60,6 +60,10 @@ describe("Marc intent", () => {
       type: "ingest_summary",
       source: "all",
     });
+    expect(classifyMarcIntent("what needs triage")).toEqual({ type: "inbox_triage" });
+    expect(classifyMarcIntent("instagram delivery status")).toEqual({
+      type: "instagram_status",
+    });
   });
 
   it("starts outreach only when asked to run it", () => {

@@ -60,7 +60,7 @@ export const MARC_TOOLS: MarcTool[] = [
   {
     id: "instagram",
     name: "Instagram",
-    does: "See whether DMs are connected. He does not reply yet.",
+    does: "See connection, delivery health, and inbox (say instagram status).",
     gate: "reads",
   },
   {

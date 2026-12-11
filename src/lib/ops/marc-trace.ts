@@ -23,6 +23,10 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll build today's brief from approvals, pipeline, and inbox triage.";
     case "ingest_summary":
       return "I'll read the latest rows from the integration ingest log.";
+    case "inbox_triage":
+      return "I'll list Growth leads that still need triage.";
+    case "instagram_status":
+      return "I'll check Instagram connection and recent delivery health.";
     case "list_followups":
       return "I'll list who is due a follow-up bump and read recent outreach.";
     case "run_outreach":
@@ -55,6 +59,10 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Built company brief";
     case "ingest_summary":
       return "Read ingest log";
+    case "inbox_triage":
+      return "Read Growth triage";
+    case "instagram_status":
+      return "Checked Instagram";
     case "list_followups":
       return "Listed follow-ups";
     case "run_outreach":

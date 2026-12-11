@@ -13,7 +13,9 @@ import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { formatMarcPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
+import { formatMarcGrowthTriageSummary } from "@/lib/ops/growth-triage-summary";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
+import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -218,6 +220,14 @@ export async function handleMarcTurn(input: {
           ? "huginn"
           : "freehire";
     return { text: await formatMarcIngestSummary(source), asked: null };
+  }
+
+  if (intent.type === "inbox_triage") {
+    return { text: await formatMarcGrowthTriageSummary(), asked: null };
+  }
+
+  if (intent.type === "instagram_status") {
+    return { text: await formatMarcInstagramStatus(), asked: null };
   }
 
   if (intent.type === "discover") {

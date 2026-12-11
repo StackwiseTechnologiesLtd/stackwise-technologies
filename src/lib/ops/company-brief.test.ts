@@ -28,6 +28,13 @@ vi.mock("@/lib/ops/approvals", () => ({
   ]),
 }));
 
+vi.mock("@/lib/ops/growth-triage-summary", () => ({
+  triageBriefLines: vi.fn(async () => [
+    "  – Acme (Huginn, 65% fit)",
+    "  → /admin/growth/inbox",
+  ]),
+}));
+
 describe("formatMarcCompanyBrief", () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -27,6 +27,7 @@ export const MARC_CHAT_STARTS = [
   "What's waiting?",
   "Check integrations",
   "What should I work on today?",
+  "What needs triage?",
 ];
 
 export function loadMarcThreads(): MarcThread[] {

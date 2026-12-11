@@ -1,6 +1,7 @@
 import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { listPendingApprovals } from "@/lib/ops/approvals";
+import { triageBriefLines } from "@/lib/ops/growth-triage-summary";
 
 /**
  * Deterministic operator brief — same facts as admin home company pulse, with next steps.
@@ -33,12 +34,14 @@ export async function formatMarcCompanyBrief(): Promise<string> {
   }
   if (pulse.triageLeads > 0) {
     detail.push(
-      `• ${pulse.triageLeads} lead${pulse.triageLeads === 1 ? "" : "s"} in Growth inbox — promote the best fits to CRM.`,
+      `• ${pulse.triageLeads} lead${pulse.triageLeads === 1 ? "" : "s"} to triage — /admin/growth/inbox · /admin/crm`,
     );
+    const triageLines = await triageBriefLines();
+    if (triageLines.length > 0) detail.push(...triageLines);
   }
   if (pulse.instagramFailed24h > 0) {
     detail.push(
-      `• ${pulse.instagramFailed24h} Instagram deliver${pulse.instagramFailed24h === 1 ? "y" : "ies"} failed in 24h — check Instagram DM in admin.`,
+      `• ${pulse.instagramFailed24h} Instagram fail${pulse.instagramFailed24h === 1 ? "" : "s"} (24h) — /admin/instagram/activity · say instagram status`,
     );
   }
   if (crm && crm.activeOpportunities > 0) {

@@ -54,7 +54,7 @@ npm run ops:phase-a-check -- --prod --lint
 npm run ops:phase-a-preflight
 ```
 
-Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Check integrations.* Morning Slack standup ends with the same pulse line as home (`Now: …`).
+Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* (includes top triage fits + `/admin/growth/inbox`) · *What needs triage?* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Instagram delivery status* · *Check integrations.* Morning Slack standup ends with the same pulse line as home (`Now: …`).
 
 ## Related
 

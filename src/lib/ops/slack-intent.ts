@@ -13,6 +13,8 @@ export type MarcIntent =
   | { type: "pipeline" }
   | { type: "work_plan" }
   | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
+  | { type: "inbox_triage" }
+  | { type: "instagram_status" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -90,6 +92,20 @@ export function classifyMarcIntent(
   }
   if (/\b(recent ingest|integration ingest|what arrived|ingest log)\b/.test(normalized)) {
     return { type: "ingest_summary", source: "all" };
+  }
+  if (
+    /\b(triage|growth inbox|inbox leads|promote leads|leads to triage|what needs triage)\b/.test(
+      normalized,
+    )
+  ) {
+    return { type: "inbox_triage" };
+  }
+  if (
+    /\binstagram\b/.test(normalized) &&
+    /\b(status|fail|failed|delivery|deliveries|dm|inbox|connected)\b/.test(normalized) &&
+    !/\b(check integrations|integration status)\b/.test(normalized)
+  ) {
+    return { type: "instagram_status" };
   }
 
   if (

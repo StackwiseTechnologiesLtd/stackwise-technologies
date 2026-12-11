@@ -62,6 +62,16 @@ test.describe("Autonomy APIs", () => {
     expect(json.text).toContain("I can use these");
   });
 
+  test("marc inbox_triage intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "what needs triage" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Growth triage|Growth inbox is clear/i);
+  });
+
   test("marc ingest_summary intent", async ({ request }) => {
     const res = await request.post("/api/admin/marc", {
       headers: headers(),
