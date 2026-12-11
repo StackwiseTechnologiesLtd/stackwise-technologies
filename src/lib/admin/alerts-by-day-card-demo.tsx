@@ -9,15 +9,13 @@ export function AlertsByDayCardDemo() {
   const toast = useToast();
   const [range, setRange] = useState<AlertsRange>("day");
   const days = range === "week" ? alertsByDayWeekSeries() : alertsByDayDemoSeries();
-  const yMax = range === "week" ? 500 : 100;
-  const avg = range === "week" ? 320 : 50;
 
   return (
     <AlertsByDayCard
       className="mx-auto max-w-2xl shadow-none"
       days={days}
-      yMax={yMax}
-      avgPerDay={avg}
+      avgPerDay={range === "day" ? 50 : null}
+      highlightDayId={range === "week" ? "w5" : "fri-27"}
       range={range}
       onRangeChange={setRange}
       onMenuAction={(id) => toast.toast(`Menu: ${id} — demo only`)}

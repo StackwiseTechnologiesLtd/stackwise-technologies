@@ -171,7 +171,8 @@
 
 .sw-abd-chart-block {
   position: relative;
-  margin-top: 1.15rem;
+  margin-top: 1rem;
+  min-height: 13.5rem;
 }
 
 .sw-abd-chart-grid {
@@ -185,7 +186,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 0.1rem 0 1.55rem;
+  padding: 0.05rem 0 1.65rem;
+  min-height: 12rem;
   font-size: 0.625rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground, #9ca3af);

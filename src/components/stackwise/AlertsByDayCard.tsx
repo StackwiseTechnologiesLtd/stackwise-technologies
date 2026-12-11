@@ -28,8 +28,8 @@ export type AlertsByDayCardProps = {
   deltaPercent?: number;
   insight?: string;
   days: AlertsByDayPoint[];
-  /** Reference line height on 0–`yMax` scale */
-  avgPerDay?: number;
+  /** Purple avg reference at this value on the 0–100 scale; omit or `null` to hide (e.g. week view). */
+  avgPerDay?: number | null;
   yMax?: number;
   range?: AlertsRange;
   onRangeChange?: (range: AlertsRange) => void;
@@ -42,9 +42,9 @@ export type AlertsByDayCardProps = {
 
 const Y_TICKS = [100, 75, 50, 25, 0] as const;
 const CHART_VIEW_W = 520;
-const CHART_VIEW_H = 140;
-const CHART_MARGIN_TOP = 6;
-const CHART_BASELINE = CHART_VIEW_H - 10;
+const CHART_VIEW_H = 196;
+const CHART_MARGIN_TOP = 4;
+const CHART_BASELINE = CHART_VIEW_H - 12;
 const CHART_PLOT_H = CHART_BASELINE - CHART_MARGIN_TOP;
 const CHART_BAR_GAP = 5;
 const BAR_RADIUS = 4;
@@ -200,7 +200,13 @@ export function AlertsByDayCard({
         </p>
       </div>
 
-      <AlertsByDayChart days={days} avgPerDay={avgPerDay} yMax={yMax} highlightDayId={highlightDayId} />
+      <AlertsByDayChart
+        key={days.map((d) => d.id).join("|")}
+        days={days}
+        avgPerDay={avgPerDay}
+        yMax={yMax}
+        highlightDayId={highlightDayId}
+      />
     </article>
   );
 }
@@ -212,7 +218,7 @@ function AlertsByDayChart({
   highlightDayId,
 }: {
   days: AlertsByDayPoint[];
-  avgPerDay: number;
+  avgPerDay: number | null | undefined;
   yMax: number;
   highlightDayId: string | null;
 }) {
@@ -227,7 +233,8 @@ function AlertsByDayChart({
   const activeIndex = interactionIndex ?? pinIndex;
   const bars = useMemo(() => chartBarGeometry(days, yMax), [days, yMax]);
   const activeBar = activeIndex !== null ? bars[activeIndex] : null;
-  const avgY = CHART_BASELINE - (avgPerDay / yMax) * CHART_PLOT_H;
+  const showAvg = avgPerDay != null && avgPerDay > 0;
+  const avgY = showAvg ? CHART_BASELINE - (avgPerDay / yMax) * CHART_PLOT_H : 0;
 
   const tipStyle = useMemo(() => {
     if (activeIndex === null || !activeBar) return undefined;
@@ -248,7 +255,7 @@ function AlertsByDayChart({
             <span key={tick}>{tick}</span>
           ))}
         </div>
-        <div className="sw-abd-chart-inner">
+        <div className="sw-abd-chart-inner" onMouseLeave={() => setHovered(null)}>
           {activeBar && activeIndex !== null && tipStyle ? (
             <div className="sw-abd-chart-tip" style={tipStyle}>
               <p className="sw-abd-chart-tip-title">
@@ -265,7 +272,6 @@ function AlertsByDayChart({
             viewBox={`0 0 ${CHART_VIEW_W} ${CHART_VIEW_H}`}
             role="img"
             aria-label={`Alerts by day, ${days.length} buckets`}
-            onMouseLeave={() => setHovered(null)}
           >
             {Y_TICKS.filter((t) => t > 0 && t < yMax).map((tick) => {
               const y = CHART_BASELINE - (tick / yMax) * CHART_PLOT_H;
@@ -287,19 +293,23 @@ function AlertsByDayChart({
               y2={CHART_BASELINE}
               className="sw-abd-chart-baseline"
             />
-            <line
-              x1={0}
-              y1={avgY}
-              x2={CHART_VIEW_W - AVG_BADGE_W - 4}
-              y2={avgY}
-              className="sw-abd-chart-avg"
-            />
-            <g transform={`translate(${CHART_VIEW_W - AVG_BADGE_W}, ${avgY - 8})`}>
-              <rect className="sw-abd-chart-avg-badge" width={AVG_BADGE_W} height={16} rx={4} />
-              <text x={AVG_BADGE_W / 2} y={10.5} textAnchor="middle" className="sw-abd-chart-avg-label">
-                {`avg ${avgPerDay} / day`}
-              </text>
-            </g>
+            {showAvg ? (
+              <>
+                <line
+                  x1={0}
+                  y1={avgY}
+                  x2={CHART_VIEW_W - AVG_BADGE_W - 4}
+                  y2={avgY}
+                  className="sw-abd-chart-avg"
+                />
+                <g transform={`translate(${CHART_VIEW_W - AVG_BADGE_W}, ${avgY - 8})`}>
+                  <rect className="sw-abd-chart-avg-badge" width={AVG_BADGE_W} height={16} rx={4} />
+                  <text x={AVG_BADGE_W / 2} y={10.5} textAnchor="middle" className="sw-abd-chart-avg-label">
+                    {`avg ${avgPerDay} / day`}
+                  </text>
+                </g>
+              </>
+            ) : null}
             {bars.map((bar, i) => {
               const active = activeIndex === i;
               const dim = interactionIndex !== null && activeIndex !== null && !active;

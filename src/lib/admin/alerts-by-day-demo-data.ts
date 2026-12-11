@@ -30,22 +30,23 @@ export function alertsByDayDemoSeries(): AlertsByDayPoint[] {
   ];
 }
 
+/** Weekly totals on the same 0–100 chart scale (no avg reference line in week mode). */
 export function alertsByDayWeekSeries(): AlertsByDayPoint[] {
   return [
-    { id: "w1", label: "28 Oct", routine: 210, escalated: 28, showAxisLabel: true },
-    { id: "w2", label: "4 Nov", routine: 245, escalated: 32, showAxisLabel: true },
-    { id: "w3", label: "11 Nov", routine: 268, escalated: 36, showAxisLabel: true },
-    { id: "w4", label: "18 Nov", routine: 312, escalated: 44, showAxisLabel: true },
+    { id: "w1", label: "28 Oct", routine: 46, escalated: 6, showAxisLabel: true },
+    { id: "w2", label: "4 Nov", routine: 52, escalated: 7, showAxisLabel: true },
+    { id: "w3", label: "11 Nov", routine: 58, escalated: 8, showAxisLabel: true },
+    { id: "w4", label: "18 Nov", routine: 66, escalated: 9, showAxisLabel: true },
     {
       id: "w5",
       label: "25 Nov",
-      routine: 398,
-      escalated: 58,
+      routine: 78,
+      escalated: 12,
       showAxisLabel: true,
-      tooltipTitle: "Week of 25 Nov · 456 alerts",
+      tooltipTitle: "Week of 25 Nov · 90 alerts",
       tooltipDetail: "Black Friday week · peak escalations",
     },
-    { id: "w6", label: "2 Dec", routine: 286, escalated: 38, showAxisLabel: true },
-    { id: "w7", label: "This wk", routine: 198, escalated: 24, showAxisLabel: true },
+    { id: "w6", label: "2 Dec", routine: 62, escalated: 8, showAxisLabel: true },
+    { id: "w7", label: "This wk", routine: 48, escalated: 6, showAxisLabel: true },
   ];
 }
