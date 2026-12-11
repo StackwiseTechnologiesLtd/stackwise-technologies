@@ -15,6 +15,7 @@ import {
   type IntegrationCatalogApp,
   type IntegrationStatusRow,
 } from "@/lib/admin/integration-catalog";
+import { findPlatformCredential } from "@/lib/growth/platform-session";
 import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import {
   ADMIN_BTN_PRIMARY,
@@ -37,6 +38,20 @@ function statusLabel(app: IntegrationCatalogApp, connected: boolean): string {
   if (connected) return "Connected";
   if (app.statusFlag === "firecrawl") return "Add connection";
   return "Connect";
+}
+
+function platformSessionHint(
+  app: IntegrationCatalogApp,
+  platformSessions: PlatformCredentialStatus[],
+): string | null {
+  if (!app.statusPlatform) return null;
+  const row = findPlatformCredential(platformSessions, app.statusPlatform);
+  if (!row?.connected) return null;
+  if (row.sessionStatus !== "active") {
+    return row.lastError?.trim() || `Session ${row.sessionStatus}`;
+  }
+  const who = row.connectedAccountLabel?.trim();
+  return who ? `Signed in as ${who}` : "Session saved (encrypted)";
 }
 
 export function IntegrationsWorkspace() {
@@ -281,7 +296,13 @@ export function IntegrationsWorkspace() {
           />
         </div>
       ) : filtered.length === 0 ? (
-        <p className="mt-8 text-sm text-muted">No integration matches that filter.</p>
+        <p className="mt-8 text-sm text-muted">
+          {tab === "Recommended"
+            ? "No recommended integrations match. Try the Connected filter or another tab."
+            : tab === "All"
+              ? "No integration matches that filter."
+              : `Nothing else in ${tab} yet — check Recommended or All.`}
+        </p>
       ) : (
         <section className="mt-6">
           <h2 className="sr-only">{listTitle}</h2>
@@ -290,6 +311,7 @@ export function IntegrationsWorkspace() {
             {filtered.map((app) => {
               const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
               const href = integrationActionHref(app, connected);
+              const sessionHint = platformSessionHint(app, platformSessions);
               return (
                 <li key={app.id}>
                   <article className={`${ADMIN_PANEL_PAD} flex h-full flex-col`}>
@@ -321,6 +343,9 @@ export function IntegrationsWorkspace() {
                       </button>
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs text-muted">{app.detail}</p>
+                    {sessionHint ? (
+                      <p className="mt-1 text-xs text-muted">{sessionHint}</p>
+                    ) : null}
                     <div className="mt-4 pt-2">
                       <Link
                         href={href}

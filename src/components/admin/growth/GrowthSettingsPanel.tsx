@@ -4,10 +4,10 @@ import { useToast } from "@/components/ToastProvider";
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { StackwiseSelect } from "@/components/stackwise";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
-import { GrowthIntegrationsPanel } from "@/components/admin/growth/GrowthIntegrationsPanel";
-import { GrowthPlatformConnections } from "@/components/admin/growth/GrowthPlatformConnections";
 import type { IcpConfig } from "@/lib/growth/types";
+import { ADMIN_BTN_SECONDARY, ADMIN_PANEL_PAD } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 
 export function GrowthSettingsPanel() {
@@ -84,9 +84,16 @@ export function GrowthSettingsPanel() {
 
   return (
     <div className="space-y-8">
-      <GrowthPlatformConnections />
-
-      <GrowthIntegrationsPanel />
+      <section className={ADMIN_PANEL_PAD}>
+        <h3 className="text-base font-semibold tracking-tight">Connections</h3>
+        <p className="mt-1 max-w-xl text-sm text-muted">
+          LinkedIn, X, Slack, Paystack, webhooks, and ingest status live on the integrations
+          hub. Connect there; return here for ICP rules and manual cookie upload.
+        </p>
+        <Link href="/admin/integrations" className={`${ADMIN_BTN_SECONDARY} mt-4`}>
+          Open integrations
+        </Link>
+      </section>
 
       <section className="rounded-xl border border-line bg-panel p-5 sm:p-6">
         <h3 className="text-base font-semibold tracking-tight">ICP and intent rules</h3>
@@ -112,7 +119,11 @@ export function GrowthSettingsPanel() {
       <section className="rounded-xl border border-line bg-panel p-5 sm:p-6">
         <h3 className="text-base font-semibold tracking-tight">Manual cookie upload</h3>
         <p className="mt-1 text-sm text-muted">
-          Fallback if you already export cookies from another tool. Prefer Connect above.
+          Fallback if you already export cookies from another tool. Prefer Connect on{" "}
+          <Link href="/admin/integrations" className="text-accent hover:underline">
+            integrations
+          </Link>
+          .
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

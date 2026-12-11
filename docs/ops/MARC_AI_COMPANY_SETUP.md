@@ -13,7 +13,7 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 | `/admin/approvals` | Ask-first sends (outreach, follow-ups, agreements) |
 | `/admin/overview` | Passive attention dashboard (not the agent home) |
 
-Marc’s integration report uses `getIntegrationsStatus()` — same data as `GET /api/admin/integrations/status` and the connections row on admin home.
+Marc’s integration report uses `getIntegrationsStatus()` — same data as `GET /api/admin/integrations/status`, **`/admin/integrations`**, and connection chips on admin home (includes LinkedIn / X platform sessions).
 
 ## Foundation before more “act” tools
 

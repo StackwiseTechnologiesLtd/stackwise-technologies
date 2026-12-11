@@ -36,7 +36,7 @@ Use these **locally** for patterns when scoping the **next** integration. Do **n
 | ------------ | --------- |
 | `CMNDTool` + `builtInToolSet` | `MARC_TOOLS` row + `classifyMarcIntent` + `handleMarcTurn` handler |
 | `dangerous: true` / human handover | Gate **`asks`** → `/admin/approvals` |
-| Connection / OAuth per org | Neon + admin OAuth routes + `getIntegrationsStatus()` chips |
+| Connection / OAuth per org | `/admin/integrations` hub + Neon (`growth_platform_credentials`, ingest) + `getIntegrationsStatus()` |
 | Activepieces community actions | **Out of scope** unless one action is the whole integration; prefer ingest fabric + thin Worker/cron |
 
 ---

@@ -133,7 +133,28 @@ export function formatIntegrationReport(
   return lines.join("\n");
 }
 
+function formatPlatformSessionLines(
+  sessions: Awaited<ReturnType<typeof getIntegrationsStatus>>["platformSessions"],
+): string[] {
+  return sessions.map((row) => {
+    const label = row.platform === "linkedin" ? "LinkedIn sign-in" : "X sign-in";
+    const who = row.connectedAccountLabel?.trim();
+    if (!row.connected) {
+      return `• ${label} — not connected`;
+    }
+    const state =
+      row.sessionStatus === "active"
+        ? "active"
+        : `${row.sessionStatus}${row.lastError ? ` (${row.lastError})` : ""}`;
+    return `• ${label} — ${state}${who ? ` as ${who}` : ""}`;
+  });
+}
+
 export async function reportIntegrations(): Promise<string> {
   const status = await getIntegrationsStatus();
-  return formatIntegrationReport(status.services);
+  const lines = [
+    formatIntegrationReport(status.services),
+    ...formatPlatformSessionLines(status.platformSessions),
+  ];
+  return lines.join("\n");
 }

@@ -6,7 +6,7 @@ export default function GrowthSettingsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Growth settings"
-        description="ICP scoring rules and encrypted LinkedIn / X session cookies for your local connector."
+        description="ICP scoring rules and advanced cookie upload. Connect platforms on Agency → Integrations."
       />
       <GrowthSettingsPanel />
     </div>

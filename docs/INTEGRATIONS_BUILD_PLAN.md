@@ -144,7 +144,7 @@ One authenticated ingest path and one integrations status UI for all external so
 | 1.2 | Extend ingest types: `leadSource`: `linkedin` \| `x` \| `huginn` \| `freehire` \| `manual`                           | `src/lib/growth/types.ts`                                                 |
 | 1.3 | `POST /api/admin/integrations/ingest` — auth via `GROWTH_CONNECTOR_SECRET` or dedicated `INTEGRATIONS_INGEST_SECRET` | `src/app/api/admin/integrations/ingest/route.ts`                          |
 | 1.4 | `GET /api/admin/integrations/status`                                                                                 | `src/app/api/admin/integrations/status/route.ts`                          |
-| 1.5 | Admin **Integrations** panel under Growth → Settings                                                                 | `GrowthSettingsPanel` or `GrowthIntegrationsPanel.tsx`                    |
+| 1.5 | Admin **Integrations** hub (`/admin/integrations`; Settings links here for connect)                                  | `IntegrationsWorkspace.tsx` · `integration-catalog.ts`                    |
 | 1.6 | Source filter on Inbox (beyond platform)                                                                             | `GrowthInboxPanel` + API query `source=`                                  |
 | 1.7 | Local compose stub (Huginn + optional freehire)                                                                      | `deploy/integrations/docker-compose.yml`, `deploy/integrations/README.md` |
 | 1.8 | Env documentation                                                                                                    | `.env.example` keys: `INTEGRATIONS_INGEST_SECRET`, `HUGINN_WEBHOOK_TOKEN` |
