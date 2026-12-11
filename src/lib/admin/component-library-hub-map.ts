@@ -49,6 +49,7 @@ export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "add-card-modal": "auth-and-payments",
   "sign-in-page": "auth-and-payments",
   "run-credits-card": "kpi-cards",
+  "user-profile-menu": "menus",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {

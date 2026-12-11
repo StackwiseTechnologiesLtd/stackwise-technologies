@@ -105,6 +105,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Usage card — cycle donut, credits remaining, buy/top-up actions, and per-agent share table.",
     hub: "kpi-cards",
   },
+  {
+    slug: "user-profile-menu",
+    title: "User profile menu",
+    description: "Account popover — identity header, settings rows, theme toggle, and log out.",
+    hub: "menus",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

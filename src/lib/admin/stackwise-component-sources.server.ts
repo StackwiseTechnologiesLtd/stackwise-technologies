@@ -19,6 +19,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "add-card-modal": "src/components/stackwise/AddCardModal.tsx",
   "sign-in-page": "src/components/stackwise/SignInPage.tsx",
   "run-credits-card": "src/components/stackwise/RunCreditsCard.tsx",
+  "user-profile-menu": "src/components/stackwise/UserProfileMenu.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

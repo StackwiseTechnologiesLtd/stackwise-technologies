@@ -58,3 +58,10 @@ export type {
   RunCreditsAgentRow,
   RunCreditsCardProps,
 } from "@/components/stackwise/RunCreditsCard";
+
+export { UserProfileMenu } from "@/components/stackwise/UserProfileMenu";
+export type {
+  ProfileTheme,
+  UserProfileMenuItemId,
+  UserProfileMenuProps,
+} from "@/components/stackwise/UserProfileMenu";

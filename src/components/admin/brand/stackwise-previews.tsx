@@ -16,7 +16,9 @@ import {
   AddCardModal,
   RunCreditsCard,
   SignInPage,
+  UserProfileMenu,
 } from "@/components/stackwise";
+import { UserProfileMenuDemo } from "@/lib/admin/user-profile-menu-demo";
 import { runCreditsDemoProps } from "@/lib/admin/run-credits-card-demo-data";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
@@ -39,7 +41,12 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
   );
 }
 
-const LIVE_GALLERY_PREVIEW_SLUGS = new Set(["add-card-modal", "sign-in-page", "run-credits-card"]);
+const LIVE_GALLERY_PREVIEW_SLUGS = new Set([
+  "add-card-modal",
+  "sign-in-page",
+  "run-credits-card",
+  "user-profile-menu",
+]);
 
 function ScaledGalleryPreview({
   width,
@@ -184,6 +191,18 @@ function thumbnailForSlug(slug: string): ReactNode {
       return (
         <ScaledGalleryPreview width={520} height={620}>
           <RunCreditsCard {...runCreditsDemoProps()} className="w-[32.5rem] shadow-none" />
+        </ScaledGalleryPreview>
+      );
+    case "user-profile-menu":
+      return (
+        <ScaledGalleryPreview width={320} height={380}>
+          <UserProfileMenu activeItemId="preferences" theme="light" className="shadow-none" />
+        </ScaledGalleryPreview>
+      );
+    case "user-profile-menu":
+      return (
+        <ScaledGalleryPreview width={320} height={380}>
+          <UserProfileMenu activeItemId="preferences" theme="light" className="shadow-none" />
         </ScaledGalleryPreview>
       );
     default:
@@ -755,6 +774,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <SignInPageDemo />;
     case "run-credits-card":
       return <RunCreditsCardDemo />;
+    case "user-profile-menu":
+      return <UserProfileMenuDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

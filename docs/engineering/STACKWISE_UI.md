@@ -23,6 +23,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `AddCardModal` / `PaymentCardPreview` | Add payment method dialog with card preview |
 | `SignInPage` | Sign-in + two-step verification auth layout |
 | `RunCreditsCard` | Run credits usage — donut, balance, actions, agent breakdown |
+| `UserProfileMenu` | Account popover — profile header, settings list, theme toggle, log out |
 
 ## Import
 
