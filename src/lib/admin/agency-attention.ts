@@ -1,4 +1,6 @@
 import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview";
+import { isPlatformSessionActive } from "@/lib/growth/platform-session";
+import type { GrowthPlatform } from "@/lib/growth/types";
 
 export type AgencyAttentionTone = "warn" | "danger" | "default";
 
@@ -62,6 +64,31 @@ export function buildAgencyAttentionItems(
       tone: "warn",
     });
   }
+  if (!data.integrations.ingestSecretConfigured) {
+    items.push({
+      label: "Integrations ingest secret not set — Huginn/freehire will 401",
+      href: "/admin/integrations",
+      tone: "warn",
+    });
+  }
+  const sessions = data.integrations.platformSessions;
+  function pushPlatformSignIn(platform: GrowthPlatform, required: boolean) {
+    if (isPlatformSessionActive(sessions, platform)) return;
+    const row = sessions.find((s) => s.platform === platform);
+    if (!required && !row?.connected) return;
+    const name = platform === "linkedin" ? "LinkedIn" : "X";
+    const detail =
+      row?.sessionStatus && row.sessionStatus !== "disconnected"
+        ? ` (${row.sessionStatus})`
+        : "";
+    items.push({
+      label: `${name} sign-in needed for harvest${detail}`,
+      href: `/admin/growth/connect?platform=${platform}`,
+      tone: "warn",
+    });
+  }
+  pushPlatformSignIn("linkedin", true);
+  pushPlatformSignIn("x", false);
   return items;
 }
 

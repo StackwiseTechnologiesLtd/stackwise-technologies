@@ -20,7 +20,7 @@
 | **6.1–6.4** | Instagram manual | Migrations `0020+` in repo; **local** smoke + 61-exercise passed 2026-11-28 (`:3002`) | [6.1 manual](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6.2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
 | **A.T1–A.T3** | Prod IG + CRM | — | Meta + second IG account |
 | **A.T5** | Ingest POST prod secret | — | `scripts/huginn-ingest-smoke.mjs` |
-| **A.T6** | Connector harvest | — | [GROWTH_ENGINE.md § Connector ops](../GROWTH_ENGINE.md#connector-ops-phase-a) |
+| **A.T6** | Connector harvest; sessions on `/admin/integrations` | Local: `node scripts/growth-db-status.mjs` | [GROWTH_ENGINE.md § Connector ops](../GROWTH_ENGINE.md#connector-ops-phase-a) |
 
 ---
 
@@ -95,7 +95,7 @@ npm run ops:phase-a-check -- --prod    # + prod webhook + ingest (.env.prod, DAT
 | **A.T3** | Promote IG lead to CRM + note | 6.4.T3 pass |
 | **A.T4** | `check-no-secrets` on `main` | Exit 0 |
 | **A.T5** | `POST /api/admin/integrations/ingest` with prod secret | `200`; lead in Growth inbox |
-| **A.T6** | One connector harvest; sessions **active** in Growth settings | New signals ≤24h or logged blocker |
+| **A.T6** | One connector harvest; LinkedIn/X **active** on `/admin/integrations` | New signals ≤24h or logged blocker |
 
 **A.T5 example:** see `scripts/huginn-ingest-smoke.mjs` and `.env.prod` (`INTEGRATIONS_INGEST_SECRET`, `NEXT_PUBLIC_SITE_URL=https://stackwisetechnologies.com`). Optional `INGEST_URL` override. Run `npm run cf:secrets` before testing prod; then `npm run ops:phase-a-check -- --prod`.
 

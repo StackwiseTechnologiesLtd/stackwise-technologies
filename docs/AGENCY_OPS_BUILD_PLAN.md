@@ -95,7 +95,7 @@ Operators trust Growth, Instagram, and ingest in **production** without ad-hoc S
 | A.T3 | Promote IG lead to CRM with activity note | 6.4.T3 pass |
 | A.T4 | `node scripts/check-no-secrets.mjs` on main | Exit 0 |
 | A.T5 | Ingest POST with prod secret | `200`; lead visible in Growth inbox |
-| A.T6 | Connector harvest once; sessions **active** in Growth settings | New signals within 24h or documented blocker |
+| A.T6 | Connector harvest once; sessions **active** on `/admin/integrations` | New signals within 24h or documented blocker |
 
 **Mark Phase A complete when:** A.T1–A.T6 pass; integrations Progress log **6.1–6.4** and **0** updated.
 

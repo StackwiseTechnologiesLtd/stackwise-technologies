@@ -155,7 +155,7 @@ One authenticated ingest path and one integrations status UI for all external so
 
 | Step | Action                                                                          | Expected                                                                                           |
 | ---- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1.T1 | Open `/admin/growth/settings` (or Integrations section)                         | Integrations card shows Huginn / freehire / CRM sync as “Not configured” or “Healthy” placeholders |
+| 1.T1 | Open `/admin/integrations` (Recommended tab)                                   | Slack, Paystack, Instagram, LinkedIn; ingest secret line; connect actions work                     |
 | 1.T2 | `curl -X POST http://localhost:3000/api/admin/integrations/ingest` without auth | `401`                                                                                              |
 | 1.T3 | POST sample body with valid secret (see example below)                          | `200`; new row in `growth_signals` / `growth_lead`                                                 |
 | 1.T4 | Open `/admin/growth` Inbox, filter by source **Huginn** (or manual test source) | Lead visible with correct body and source badge                                                    |

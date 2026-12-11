@@ -35,7 +35,34 @@ function minimalOverview(
         pausedCampaigns: 0,
       },
     },
-    integrations: { ingestSecretConfigured: true, services: [] },
+    integrations: {
+      ingestSecretConfigured: true,
+      services: [],
+      platformSessions: [
+        {
+          platform: "linkedin",
+          connected: true,
+          sessionStatus: "active",
+          updatedAt: null,
+          lastSyncAt: null,
+          displayLabel: null,
+          lastHealthCheckAt: null,
+          lastError: null,
+          connectedAccountLabel: null,
+        },
+        {
+          platform: "x",
+          connected: false,
+          sessionStatus: "disconnected",
+          updatedAt: null,
+          lastSyncAt: null,
+          displayLabel: null,
+          lastHealthCheckAt: null,
+          lastError: null,
+          connectedAccountLabel: null,
+        },
+      ],
+    },
     delivery: { dueSoon: [] },
     jobApplications: {
       stats: {
@@ -80,5 +107,41 @@ describe("buildAgencyAttentionItems", () => {
 
   it("returns empty when nothing needs attention", () => {
     expect(buildAgencyAttentionItems(minimalOverview())).toEqual([]);
+  });
+
+  it("flags missing ingest secret and expired LinkedIn session", () => {
+    const data = minimalOverview({
+      integrations: {
+        ingestSecretConfigured: false,
+        services: [],
+        platformSessions: [
+          {
+            platform: "linkedin",
+            connected: true,
+            sessionStatus: "expired",
+            updatedAt: null,
+            lastSyncAt: null,
+            displayLabel: null,
+            lastHealthCheckAt: null,
+            lastError: null,
+            connectedAccountLabel: null,
+          },
+          {
+            platform: "x",
+            connected: false,
+            sessionStatus: "disconnected",
+            updatedAt: null,
+            lastSyncAt: null,
+            displayLabel: null,
+            lastHealthCheckAt: null,
+            lastError: null,
+            connectedAccountLabel: null,
+          },
+        ],
+      },
+    });
+    const items = buildAgencyAttentionItems(data);
+    expect(items.some((i) => i.href === "/admin/integrations")).toBe(true);
+    expect(items.some((i) => i.label.includes("LinkedIn sign-in"))).toBe(true);
   });
 });

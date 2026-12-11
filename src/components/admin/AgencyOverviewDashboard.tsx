@@ -603,10 +603,10 @@ export function AgencyOverviewDashboard() {
             title="Recent activity"
             action={
               <Link
-                href="/admin/growth/settings"
+                href="/admin/integrations"
                 className="text-xs font-medium text-accent hover:underline"
               >
-                Settings
+                Integrations
               </Link>
             }
           >

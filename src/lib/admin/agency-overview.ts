@@ -8,7 +8,7 @@ import { listPaymentLinks } from "@/lib/db/payment-links";
 import { listMaintenanceSubscriptions } from "@/lib/db/maintenance-subscriptions";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
-import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
+import { pipelineStatuses, type PipelineStatus, type PlatformCredentialStatus } from "@/lib/growth/types";
 import {
   getIntegrationsStatus,
   type IntegrationServiceStatus,
@@ -83,6 +83,7 @@ export type AgencyOverviewPayload = {
   integrations: {
     ingestSecretConfigured: boolean;
     services: IntegrationServiceStatus[];
+    platformSessions: PlatformCredentialStatus[];
   };
   delivery: {
     dueSoon: AgencyDueMilestone[];
@@ -259,7 +260,11 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       status: igStatus,
       metrics: igMetrics,
     },
-    integrations,
+    integrations: {
+      ingestSecretConfigured: integrations.ingestSecretConfigured,
+      services: integrations.services,
+      platformSessions: integrations.platformSessions,
+    },
     delivery: {
       dueSoon: dueMilestones,
     },
