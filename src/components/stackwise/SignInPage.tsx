@@ -123,15 +123,15 @@ function SignInCard({
 
       <div className="space-y-4">
         <Field label="Work email" htmlFor={emailId}>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+          <div className="sw-signin-field-wrap">
+            <span className="sw-signin-field-icon" aria-hidden>
               <MailIcon />
             </span>
             <input
               id={emailId}
               name="email"
               type="email"
-              className="sw-signin-field pl-9"
+              className="sw-signin-field sw-signin-field--leading"
               value={email}
               onChange={(e) => onEmailChange(e.target.value)}
               autoComplete="username"
@@ -149,15 +149,15 @@ function SignInCard({
               Forgot password?
             </a>
           </div>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+          <div className="sw-signin-field-wrap">
+            <span className="sw-signin-field-icon" aria-hidden>
               <LockIcon />
             </span>
             <input
               id={passwordId}
               name="password"
               type={showPassword ? "text" : "password"}
-              className="sw-signin-field pl-9 pr-10"
+              className="sw-signin-field sw-signin-field--leading sw-signin-field--trailing"
               value={password}
               onChange={(e) => onPasswordChange(e.target.value)}
               autoComplete="current-password"
@@ -165,7 +165,7 @@ function SignInCard({
             />
             <button
               type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
+              className="sw-signin-field-action rounded-md p-1.5 text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={onTogglePassword}
             >
@@ -212,10 +212,13 @@ function emptyOtpDigits(prefill = ""): string[] {
   return slots;
 }
 
+const OTP_COOLDOWN_SEC = 18;
+
 function TwoFactorCard({ email }: { email: string }) {
   const [digits, setDigits] = useState(() => emptyOtpDigits("275"));
-  const [seconds, setSeconds] = useState(18);
+  const [seconds, setSeconds] = useState(OTP_COOLDOWN_SEC);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const codeExpired = seconds <= 0;
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -264,6 +267,12 @@ function TwoFactorCard({ email }: { email: string }) {
   }
 
   const complete = digits.every((d) => d.length === 1);
+
+  function requestNewCode() {
+    setSeconds(OTP_COOLDOWN_SEC);
+    setDigits(emptyOtpDigits());
+    focusAt(0);
+  }
 
   return (
     <section className="sw-signin-card w-full max-w-md flex-1 p-6 sm:p-7">
@@ -324,10 +333,16 @@ function TwoFactorCard({ email }: { email: string }) {
         ))}
       </div>
 
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-        <ClockIcon />
-        New code in 0:{seconds.toString().padStart(2, "0")}
-      </p>
+      {codeExpired ? (
+        <button type="button" className="sw-signin-resend" onClick={requestNewCode}>
+          Send new code
+        </button>
+      ) : (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <ClockIcon />
+          New code in 0:{seconds.toString().padStart(2, "0")}
+        </p>
+      )}
 
       <button type="button" className="sw-signin-btn-primary mt-5" disabled={!complete}>
         Verify and continue

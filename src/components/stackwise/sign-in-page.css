@@ -75,19 +75,76 @@
   background: var(--admin-surface-hover);
 }
 
+.sw-signin-field-wrap {
+  position: relative;
+}
+
+.sw-signin-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  z-index: 1;
+  display: flex;
+  width: 1rem;
+  height: 1rem;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--admin-muted);
+  transform: translateY(-50%);
+}
+
+.sw-signin-field-action {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
 .sw-signin-field {
   width: 100%;
   min-height: 2.65rem;
   border-radius: 0.375rem;
   border: 1px solid var(--admin-border);
   background: var(--admin-canvas);
-  padding: 0.5rem 0.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
   font-size: 0.875rem;
   color: var(--foreground);
   outline: none;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+.sw-signin-field--leading {
+  padding-left: 2.625rem;
+}
+
+.sw-signin-field--trailing {
+  padding-right: 2.75rem;
+}
+
+.sw-signin-resend {
+  display: inline-flex;
+  margin-top: 0.75rem;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  padding-inline: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--admin-focus);
+  transition: background-color 0.15s ease;
+}
+
+.sw-signin-resend:hover {
+  background: var(--admin-surface-hover);
+  color: color-mix(in srgb, var(--admin-focus) 88%, white);
 }
 
 .sw-signin-field::placeholder {
