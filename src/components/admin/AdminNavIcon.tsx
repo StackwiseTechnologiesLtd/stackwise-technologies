@@ -234,6 +234,15 @@ export function AdminNavIcon({
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </IconSvg>
       );
+    case "integrations":
+      return (
+        <IconSvg className={className}>
+          <rect width="7" height="7" x="3" y="3" rx="1.5" />
+          <rect width="7" height="7" x="14" y="3" rx="1.5" />
+          <rect width="7" height="7" x="3" y="14" rx="1.5" />
+          <path d="M17.5 14v7M14 17.5h7" />
+        </IconSvg>
+      );
     case "logout":
       return (
         <IconSvg className={className}>

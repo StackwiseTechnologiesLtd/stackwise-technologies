@@ -1,6 +1,5 @@
 "use client";
 
-import { AdminAppLibrary } from "@/components/admin/AdminAppLibrary";
 import {
   buildMarcTrace,
   buildMarcTraceForText,
@@ -760,7 +759,6 @@ export function AdminHome({
   const [threadsHydrated, setThreadsHydrated] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [appsOpen, setAppsOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [skillQuery, setSkillQuery] = useState("");
   const [addsOpen, setAddsOpen] = useState(false);
@@ -1190,10 +1188,6 @@ export function AdminHome({
     node.scrollTop = node.scrollHeight;
   }, [thread, busy, drawerOpen]);
 
-  if (appsOpen) {
-    return <AdminAppLibrary onBack={() => setAppsOpen(false)} />;
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col pb-16 text-[#fafafa]">
       <header className="flex flex-col items-center gap-3 pt-8 text-center">
@@ -1511,17 +1505,15 @@ export function AdminHome({
                 Search
               </button>
             )}
-            <button
-              type="button"
+            <Link
+              href="/admin/integrations"
               className="inline-flex items-center gap-1.5 hover:text-white"
-              aria-expanded={appsOpen}
-              onClick={() => setAppsOpen(true)}
             >
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
               </svg>
-              Expand
-            </button>
+              Integrations
+            </Link>
           </div>
         </div>
         {apps.length === 0 ? (

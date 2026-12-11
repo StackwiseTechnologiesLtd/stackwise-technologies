@@ -31,7 +31,8 @@ export type AdminNavItem = {
     | "portal"
     | "projects"
     | "calendar"
-    | "members";
+    | "members"
+    | "integrations";
   match?: "exact" | "prefix";
 };
 
@@ -74,6 +75,12 @@ export const adminNavSections: AdminNavSection[] = [
     items: [
       { href: "/admin", label: "Home", icon: "home", match: "exact" },
       { href: "/admin/overview", label: "Overview", icon: "overview", match: "exact" },
+      {
+        href: "/admin/integrations",
+        label: "Integrations",
+        icon: "integrations",
+        match: "prefix",
+      },
       { href: "/admin/approvals", label: "Approvals", icon: "logs", match: "prefix" },
       { href: "/admin/projects", label: "Projects", icon: "projects", match: "prefix" },
       {
@@ -151,6 +158,7 @@ export const adminGrowthNavChildren = adminPipelineNavChildren;
 export function adminPageTitle(pathname: string): string {
   if (pathname === "/admin") return "Home";
   if (pathname === "/admin/overview") return "Overview";
+  if (pathname.startsWith("/admin/integrations")) return "Integrations";
   if (pathname === "/admin/approvals") return "Approvals";
   if (pathname === "/admin/projects") return "Projects";
   if (pathname.startsWith("/admin/projects/")) return "Project";

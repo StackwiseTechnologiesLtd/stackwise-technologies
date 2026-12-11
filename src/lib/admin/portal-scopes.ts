@@ -40,7 +40,7 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         label: "Home and overview",
         description: "Marc’s home and the agency dashboard",
         paths: [],
-        exactPaths: ["/admin", "/admin/overview"],
+        exactPaths: ["/admin", "/admin/overview", "/admin/integrations"],
       },
       {
         id: "agency.projects",
@@ -64,7 +64,7 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         id: "revenue.payment_links",
         label: "Payment links",
         description: "Create and manage Paystack links",
-        paths: ["/admin/payment-links"],
+        paths: ["/admin/payment-links", "/admin/integrations"],
       },
       {
         id: "revenue.contracts",
@@ -124,7 +124,7 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         id: "pipeline.growth",
         label: "Growth tools",
         description: "Inbox, LinkedIn, jobs, discover, outreach, connect, settings",
-        paths: ["/admin/growth"],
+        paths: ["/admin/growth", "/admin/integrations"],
       },
       {
         id: "pipeline.instagram",
