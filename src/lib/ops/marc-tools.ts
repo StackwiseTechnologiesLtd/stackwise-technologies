@@ -77,8 +77,14 @@ export const MARC_TOOLS: MarcTool[] = [
   },
   {
     id: "contracts",
-    name: "Agreements",
+    name: "Agreement queue",
     does: "See agreements awaiting signature in the journey brief; sends still wait on Approvals.",
+    gate: "reads",
+  },
+  {
+    id: "payments",
+    name: "Invoices & Paystack",
+    does: "Open payment links, drafts, paid-in-last-30-days (say revenue status or open invoices).",
     gate: "reads",
   },
 ];

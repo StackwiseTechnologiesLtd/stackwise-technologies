@@ -31,6 +31,8 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll summarize reach-out → agreement → delivery from live CRM, contracts, and projects.";
     case "delivery_status":
       return "I'll list active projects and milestones that are due soon.";
+    case "revenue_status":
+      return "I'll read open payment links, drafts, and agreements waiting on clients.";
     case "move_stage":
       return `I'll move that CRM deal to ${intent.stage}.`;
     case "project_status":
@@ -85,6 +87,8 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read agency journey";
     case "delivery_status":
       return "Read delivery queue";
+    case "revenue_status":
+      return "Read revenue queue";
     case "move_stage":
       return "Updated CRM stage";
     case "project_status":
@@ -157,6 +161,8 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
       ];
     case "delivery_status":
       return [{ icon: "search", label: "Read active projects" }];
+    case "revenue_status":
+      return [{ icon: "search", label: "Read invoices and agreements" }];
     case "list_tools":
       return [{ icon: "doc", label: "Listed Marc's tools" }];
     default: {

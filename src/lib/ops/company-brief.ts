@@ -1,3 +1,4 @@
+import { getAgencyOverview } from "@/lib/admin/agency-overview";
 import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { listPendingApprovals } from "@/lib/ops/approvals";
@@ -21,9 +22,10 @@ export async function formatMarcCompanyBrief(): Promise<string> {
     return "I can't reach the database, so I don't have a live brief. Check Neon and try again.";
   }
 
-  const [crm, pending] = await Promise.all([
+  const [crm, pending, overview] = await Promise.all([
     getCrmPipelineSummary(),
     listPendingApprovals(),
+    getAgencyOverview().catch(() => null),
   ]);
 
   const lines: string[] = ["*Today's brief*", pulse.headline];
@@ -59,6 +61,20 @@ export async function formatMarcCompanyBrief(): Promise<string> {
       `• CRM: ${crm.activeOpportunities} active (${crm.newThisWeek} new this week) — ${stageBits}.`,
     );
   }
+  if (overview) {
+    const { revenue } = overview;
+    const bits: string[] = [];
+    if (revenue.openPaymentLinks > 0) bits.push(`${revenue.openPaymentLinks} open invoice${revenue.openPaymentLinks === 1 ? "" : "s"}`);
+    if (revenue.draftPaymentLinks > 0) bits.push(`${revenue.draftPaymentLinks} draft`);
+    if (revenue.pendingAgreements > 0) {
+      bits.push(
+        `${revenue.pendingAgreements} agreement${revenue.pendingAgreements === 1 ? "" : "s"} with client`,
+      );
+    }
+    if (bits.length > 0) {
+      detail.push(`• Revenue: ${bits.join(", ")} — say revenue status or /admin/payment-links`);
+    }
+  }
 
   if (detail.length > 0) {
     lines.push("", ...detail);
@@ -66,7 +82,9 @@ export async function formatMarcCompanyBrief(): Promise<string> {
 
   const actions: string[] = [];
   if (pending.length > 0) actions.push("Clear the approval queue first");
-  else if (pulse.followUpsDue > 0) actions.push("Draft follow-up bumps");
+  else if (overview && (overview.revenue.openPaymentLinks > 0 || overview.revenue.draftPaymentLinks > 0)) {
+    actions.push("Follow up on open invoices or send drafts");
+  } else if (pulse.followUpsDue > 0) actions.push("Draft follow-up bumps");
   if (pulse.triageLeads > 0) {
     actions.push("Triage Growth inbox or promote top fits to CRM");
   }

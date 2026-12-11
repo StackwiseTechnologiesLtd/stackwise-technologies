@@ -27,6 +27,7 @@ export type MarcIntent =
   | { type: "promote_crm"; hint: string | null; count: number; draftOutreach: boolean }
   | { type: "agency_journey" }
   | { type: "delivery_status" }
+  | { type: "revenue_status" }
   | { type: "move_stage"; hint: string | null; stage: PipelineStatus }
   | { type: "project_status"; hint: string | null; status: AgencyProjectStatus }
   | { type: "complete_milestone"; hint: string | null }
@@ -123,6 +124,15 @@ export function classifyMarcIntent(
     !/\binstagram\b/.test(normalized)
   ) {
     return { type: "delivery_status" };
+  }
+
+  if (
+    /\b(revenue status|open invoices?|payment links?|cash collection|collect cash|unsigned agreements?|pending agreements?)\b/.test(
+      normalized,
+    ) &&
+    !/\b(check integrations)\b/.test(normalized)
+  ) {
+    return { type: "revenue_status" };
   }
 
   if (

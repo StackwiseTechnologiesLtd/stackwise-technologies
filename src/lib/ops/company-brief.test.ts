@@ -28,6 +28,20 @@ vi.mock("@/lib/ops/approvals", () => ({
   ]),
 }));
 
+vi.mock("@/lib/admin/agency-overview", () => ({
+  getAgencyOverview: vi.fn(async () => ({
+    revenue: {
+      openPaymentLinks: 0,
+      draftPaymentLinks: 0,
+      paidLast30Days: 0,
+      pendingAgreements: 0,
+      activeSubscriptions: 0,
+      recentPaymentLinks: [],
+      recentAgreements: [],
+    },
+  })),
+}));
+
 vi.mock("@/lib/ops/growth-triage-summary", () => ({
   triageBriefLines: vi.fn(async () => [
     "  – Acme (Huginn, 65% fit)",

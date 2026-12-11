@@ -78,7 +78,7 @@ Order by **agency** need, not alphabetically. Revisit when a phase ships.
 | 1 | **Instagram 6.1–6.4** (in-repo) | reads → asks for reply | [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md) §6 |
 | 2 | **LinkedIn / X harvest** | reads | Connector + Growth; already partially wired |
 | 3 | **Huginn / freehire** | reads (done); optional act | Ingest only unless a defined auto-action is approved |
-| 4 | **Paystack / payment links** | reads | “Open invoices” in brief; no charge without human |
+| 4 | **Paystack / payment links** | reads (**shipped**) | Marc: `revenue status` / `open invoices` · brief + Overview parity; no charge without human |
 | 5 | **Contracts** | reads + asks on send | Agreement queue tied to journey |
 | 6 | **Calendar / content** | reads | Digest + due posts |
 | 7 | **Next third-party** | TBD | Pick from CMND **only** when a row above is done and a deal requires it |

@@ -84,6 +84,8 @@ describe("Marc intent", () => {
     });
     expect(classifyMarcIntent("how's the agency journey")).toEqual({ type: "agency_journey" });
     expect(classifyMarcIntent("delivery status")).toEqual({ type: "delivery_status" });
+    expect(classifyMarcIntent("revenue status")).toEqual({ type: "revenue_status" });
+    expect(classifyMarcIntent("open invoices")).toEqual({ type: "revenue_status" });
     expect(classifyMarcIntent("move Acme to booked")).toEqual({
       type: "move_stage",
       hint: "Acme",

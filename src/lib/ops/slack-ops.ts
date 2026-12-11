@@ -23,6 +23,7 @@ import {
   marcMoveDealStage,
   marcSetProjectStatus,
 } from "@/lib/ops/marc-agency-journey";
+import { formatMarcRevenueSummary } from "@/lib/ops/marc-revenue-summary";
 import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
@@ -244,6 +245,10 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "delivery_status") {
     return { text: await formatMarcDeliveryStatus(), asked: null };
+  }
+
+  if (intent.type === "revenue_status") {
+    return { text: await formatMarcRevenueSummary(), asked: null };
   }
 
   if (intent.type === "move_stage") {

@@ -56,6 +56,11 @@ const SKILLS = [
     detail: "Reach-out through delivery",
     prompt: "How's the agency journey?",
   },
+  {
+    label: "Revenue",
+    detail: "Open invoices and agreements",
+    prompt: "Revenue status",
+  },
 ];
 
 const ADDS = [
