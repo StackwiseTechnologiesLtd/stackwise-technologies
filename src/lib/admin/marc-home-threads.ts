@@ -28,6 +28,7 @@ export const MARC_CHAT_STARTS = [
   "Check integrations",
   "What should I work on today?",
   "What needs triage?",
+  "Promote the top fit to CRM",
 ];
 
 export function loadMarcThreads(): MarcThread[] {

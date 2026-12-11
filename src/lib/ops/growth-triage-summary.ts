@@ -97,7 +97,7 @@ export async function formatMarcGrowthTriageSummary(): Promise<string> {
 
   lines.push(
     "",
-    "Say promote the top fit to CRM, or promote <name> to CRM. Outreach still waits on Approvals.",
+    "Say promote the top fit to CRM, promote top 3 to CRM, or promote <name> to CRM and draft outreach. Sends still wait on Approvals.",
   );
   return lines.join("\n").trim();
 }

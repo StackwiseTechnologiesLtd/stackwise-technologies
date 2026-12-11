@@ -102,4 +102,30 @@ test.describe("Autonomy APIs", () => {
     const json = (await res.json()) as { text?: string };
     expect(json.text?.length).toBeGreaterThan(10);
   });
+
+  test("marc promote_crm intent (batch)", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "promote top 3 to CRM" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(
+      /Promoted|couldn't find a triage lead|Nothing was promoted|Open \/admin\/crm/i,
+    );
+    expect(json.text).not.toMatch(/Pipeline count|^\*Pipeline/i);
+  });
+
+  test("marc promote_crm with draft follow-up envelope", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "promote the top fit to CRM and draft outreach" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string; follow?: string | null };
+    expect(json.text).toMatch(/Drafting outreach|couldn't find a triage lead/i);
+    if (json.follow) {
+      expect(json.follow).toMatch(/Drafted|couldn't draft outreach|already drafted/i);
+    }
+  });
 });

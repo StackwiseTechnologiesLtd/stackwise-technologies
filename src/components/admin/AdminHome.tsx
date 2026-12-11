@@ -46,6 +46,11 @@ const SKILLS = [
   { label: "Integrations", detail: "Which tools are connected", prompt: "Check integrations" },
   { label: "Pipeline", detail: "CRM stage counts", prompt: "How's the pipeline?" },
   { label: "Triage inbox", detail: "Leads still in new/reviewed", prompt: "What needs triage?" },
+  {
+    label: "Promote to CRM",
+    detail: "Top fits from Growth into pipeline",
+    prompt: "Promote the top fit to CRM",
+  },
 ];
 
 const ADDS = [
