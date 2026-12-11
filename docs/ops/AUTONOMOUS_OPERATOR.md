@@ -7,7 +7,8 @@ Marc + Worker handles day-to-day **drafting** and **pinging**. You only **approv
 | Job | When | What |
 | --- | ---- | ---- |
 | **Marc Socket** DO alarm | ~every 2 min | Slack connected; queue follow-up drafts; announce pending approvals |
-| **Morning standup** | After 8:00 in `TIMEZONE` | Slack note with live numbers |
+| **Morning standup** | After 8:00 in `TIMEZONE` | Slack note with live numbers + `Now: …` pulse |
+| **Operator brief** | After 8:00 in `TIMEZONE` | Full Marc company brief posted to ops Slack (same as *What should I work on today?*) |
 | **Outreach drafts** | Once per day | 3–5 emails → Approvals, not sent |
 | **Follow-up queue** | Due leads | Bumps → Approvals |
 | **Content digest** | Daily | Calendar digest when configured |
@@ -54,7 +55,7 @@ npm run ops:phase-a-check -- --prod --lint
 npm run ops:phase-a-preflight
 ```
 
-Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* (includes top triage fits + `/admin/growth/inbox`) · *What needs triage?* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Instagram delivery status* · *Check integrations.* Morning Slack standup ends with the same pulse line as home (`Now: …`).
+Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* · *What needs triage?* · *Promote the top fit to CRM* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Instagram delivery status* · *Check integrations.*
 
 ## Related
 

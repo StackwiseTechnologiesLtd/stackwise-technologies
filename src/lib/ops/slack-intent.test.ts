@@ -64,6 +64,10 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("instagram delivery status")).toEqual({
       type: "instagram_status",
     });
+    expect(classifyMarcIntent("promote the top fit to CRM")).toEqual({
+      type: "promote_crm",
+      hint: "top",
+    });
   });
 
   it("starts outreach only when asked to run it", () => {

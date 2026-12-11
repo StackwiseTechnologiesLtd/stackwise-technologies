@@ -66,7 +66,7 @@ export const MARC_TOOLS: MarcTool[] = [
   {
     id: "crm",
     name: "CRM",
-    does: "Read pipeline stage counts and what's new this week.",
+    does: "Read pipeline counts and promote a named triage lead (e.g. promote Acme to CRM).",
     gate: "reads",
   },
 ];

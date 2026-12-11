@@ -16,6 +16,7 @@ import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { formatMarcGrowthTriageSummary } from "@/lib/ops/growth-triage-summary";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
 import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
+import { marcPromoteLeadToCrm } from "@/lib/ops/marc-promote-crm";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -228,6 +229,10 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "instagram_status") {
     return { text: await formatMarcInstagramStatus(), asked: null };
+  }
+
+  if (intent.type === "promote_crm") {
+    return { text: await marcPromoteLeadToCrm(intent.hint), asked: null };
   }
 
   if (intent.type === "discover") {

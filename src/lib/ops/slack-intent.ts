@@ -1,3 +1,5 @@
+import { promoteHintFromText } from "@/lib/ops/marc-promote-crm";
+
 export type ApprovalTarget = "latest" | "contract_send" | "outreach_send";
 
 export type MarcIntent =
@@ -15,6 +17,7 @@ export type MarcIntent =
   | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
   | { type: "inbox_triage" }
   | { type: "instagram_status" }
+  | { type: "promote_crm"; hint: string | null }
   | { type: "status" }
   | { type: "chat" };
 
@@ -69,8 +72,12 @@ export function classifyMarcIntent(
   if (/\b(check integrations|integration status|are the integrations)\b/.test(normalized)) {
     return { type: "integration_status" };
   }
+  if (/\bpromote\b/.test(normalized) && /\b(crm|pipeline)\b/.test(normalized)) {
+    return { type: "promote_crm", hint: promoteHintFromText(text) };
+  }
   if (
-    /\b(pipeline|crm|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized)
+    /\b(pipeline|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized) ||
+    (/\bcrm\b/.test(normalized) && !/\bpromote\b/.test(normalized))
   ) {
     return { type: "pipeline" };
   }
@@ -107,7 +114,6 @@ export function classifyMarcIntent(
   ) {
     return { type: "instagram_status" };
   }
-
   if (
     /^(no|nope|deny|stop|hold off|hold|don't|do not)\b/.test(normalized) ||
     /\b(don't send|do not send|deny)\b/.test(normalized)

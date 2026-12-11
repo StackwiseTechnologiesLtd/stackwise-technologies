@@ -4,6 +4,7 @@ import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
 import { queueDueFollowUps } from "@/lib/growth/outreach-run";
 import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
 import { postOpsToSlack } from "@/lib/ops/slack-post";
+import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
@@ -74,6 +75,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     await this.queueFollowUps();
     await this.announcePending();
     await this.postStandup(false);
+    await this.postOperatorBrief(false);
     await this.runDailyDrafts();
     await this.runContentDigest();
     await this.runAgencyAlerts();
@@ -88,6 +90,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.queueFollowUps();
       await this.announcePending();
       await this.postStandup(false);
+      await this.postOperatorBrief(false);
       await this.runDailyDrafts();
       await this.runContentDigest();
       await this.runAgencyAlerts();
@@ -227,6 +230,21 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   private clock(now = new Date()): { hour: number; day: string } {
     const timeZone = process.env.TIMEZONE || "Africa/Nairobi";
     return { hour: zonedHour(now, timeZone), day: zonedDayKey(now, timeZone) };
+  }
+
+  private async postOperatorBrief(force: boolean): Promise<void> {
+    const { hour, day } = this.clock();
+    if (!force && hour < 8) return;
+    const posted = await this.ctx.storage.get<string>("operator-brief-day");
+    if (!force && posted === day) return;
+    try {
+      const text = await formatMarcCompanyBrief();
+      const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
+      const ok = await postOpsToSlack(body);
+      if (ok) await this.ctx.storage.put("operator-brief-day", day);
+    } catch (error) {
+      console.error("[marc] operator brief failed", error);
+    }
   }
 
   private async postStandup(force: boolean): Promise<void> {

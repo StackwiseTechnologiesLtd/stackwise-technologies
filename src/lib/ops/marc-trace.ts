@@ -27,6 +27,8 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list Growth leads that still need triage.";
     case "instagram_status":
       return "I'll check Instagram connection and recent delivery health.";
+    case "promote_crm":
+      return "I'll promote that Growth lead into the CRM pipeline.";
     case "list_followups":
       return "I'll list who is due a follow-up bump and read recent outreach.";
     case "run_outreach":
@@ -63,6 +65,8 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read Growth triage";
     case "instagram_status":
       return "Checked Instagram";
+    case "promote_crm":
+      return "Promoted to CRM";
     case "list_followups":
       return "Listed follow-ups";
     case "run_outreach":

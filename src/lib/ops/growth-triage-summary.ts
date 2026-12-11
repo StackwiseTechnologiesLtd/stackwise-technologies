@@ -95,7 +95,10 @@ export async function formatMarcGrowthTriageSummary(): Promise<string> {
     }
   }
 
-  lines.push("", "I only read here — promote to CRM or draft outreach when you're ready.");
+  lines.push(
+    "",
+    "Say promote the top fit to CRM, or promote <name> to CRM. Outreach still waits on Approvals.",
+  );
   return lines.join("\n").trim();
 }
 
