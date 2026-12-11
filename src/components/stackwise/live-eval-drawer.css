@@ -29,6 +29,30 @@
   gap: 0.65rem;
 }
 
+.sw-le-play-btn {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--le-green);
+  color: #0f1410;
+  cursor: pointer;
+}
+
+.sw-le-play-btn svg {
+  display: block;
+}
+
+.sw-le-play-btn:hover {
+  filter: brightness(1.06);
+}
+
 .sw-le-title-wrap {
   min-width: 0;
   flex: 1;
@@ -124,10 +148,14 @@
 }
 
 .sw-le-kpi-value {
-  margin: 0.15rem 0 0;
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.sw-le-kpi-label {
+  margin-top: 0.12rem;
 }
 
 .sw-le-progress {
@@ -215,11 +243,15 @@
   width: 1.5rem;
   height: 1.5rem;
   place-items: center;
-  border-radius: 999px;
+  border-radius: 0.375rem;
   border: 1px solid var(--le-border);
   font-size: 0.5625rem;
   font-weight: 700;
   color: var(--le-muted);
+}
+
+.sw-le-avatar svg {
+  display: block;
 }
 
 .sw-le-avatar-cu {
@@ -278,6 +310,22 @@
   color: #d4d4d8;
 }
 
+.sw-le-tool-line {
+  min-width: 0;
+}
+
+.sw-le-tool-prompt {
+  color: var(--le-green);
+}
+
+.sw-le-tool-cmd {
+  color: #f4f4f5;
+}
+
+.sw-le-tool[data-pending="true"] {
+  opacity: 0.92;
+}
+
 .sw-le-tool-ok {
   border-radius: 0.25rem;
   border: 1px solid color-mix(in srgb, var(--le-green) 35%, transparent);
@@ -315,9 +363,20 @@
 }
 
 .sw-le-judges-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   margin: 0;
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.sw-le-judges-check {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: var(--le-green);
 }
 
 .sw-le-judges-score {
@@ -346,6 +405,27 @@
 
 .sw-le-judge-name {
   color: var(--le-muted);
+}
+
+.sw-le-judge-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.sw-le-judge-delta {
+  font-size: 0.625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--le-muted);
+}
+
+.sw-le-judge-delta[data-tone="up"] {
+  color: var(--le-green);
+}
+
+.sw-le-judge-delta[data-tone="down"] {
+  color: #f87171;
 }
 
 .sw-le-judge-val {
@@ -415,16 +495,81 @@
   }
 }
 
-.sw-le-panel-empty {
-  padding: 2rem 0;
+.sw-le-scores-panel {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.sw-le-scores-hero {
+  border-radius: 0.5rem;
+  border: 1px solid var(--le-border);
+  background: var(--le-surface);
+  padding: 0.75rem 0.85rem;
   text-align: center;
-  font-size: 0.8125rem;
+}
+
+.sw-le-scores-hero-label {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--le-muted);
+}
+
+.sw-le-scores-hero-value {
+  margin: 0.2rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--le-green);
+}
+
+.sw-le-scores-hero-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.6875rem;
   color: var(--le-muted);
 }
 
 .sw-le-scores-grid {
   display: grid;
   gap: 0.5rem;
+}
+
+.sw-le-tools-panel {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.sw-le-tools-summary {
+  margin: 0 0 0.15rem;
+  font-size: 0.75rem;
+  color: var(--le-muted);
+}
+
+.sw-le-config {
+  margin: 0;
+}
+
+.sw-le-config-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.65rem;
+  border-bottom: 1px solid var(--le-border);
+  padding: 0.55rem 0;
+  font-size: 0.8125rem;
+}
+
+.sw-le-config-row:last-child {
+  border-bottom: 0;
+}
+
+.sw-le-config-row dt {
+  margin: 0;
+  color: var(--le-muted);
+}
+
+.sw-le-config-row dd {
+  margin: 0;
+  font-weight: 500;
+  color: var(--le-text);
 }
 
 .sw-le-footer {
@@ -450,6 +595,11 @@
   gap: 0.35rem;
   font-size: 0.75rem;
   color: var(--le-muted);
+}
+
+.sw-le-footer-meta svg,
+.sw-le-btn-outline svg {
+  display: block;
 }
 
 .sw-le-footer-actions {
