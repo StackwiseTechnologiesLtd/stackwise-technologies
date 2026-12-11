@@ -1,0 +1,74 @@
+import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
+import { getCompanyPulse } from "@/lib/ops/company-pulse";
+import { listPendingApprovals } from "@/lib/ops/approvals";
+
+/**
+ * Deterministic operator brief — same facts as admin home company pulse, with next steps.
+ * Used for *What should I work on today?* without calling the LLM.
+ */
+export async function formatMarcCompanyBrief(): Promise<string> {
+  const pulse = await getCompanyPulse();
+  if (!pulse) {
+    return "I can't reach the database, so I don't have a live brief. Check Neon and try again.";
+  }
+
+  const [crm, pending] = await Promise.all([
+    getCrmPipelineSummary(),
+    listPendingApprovals(),
+  ]);
+
+  const lines: string[] = ["*Today's brief*", pulse.headline];
+
+  const detail: string[] = [];
+  if (pending.length > 0) {
+    for (const item of pending.slice(0, 4)) {
+      detail.push(`• Waiting: ${item.title}`);
+    }
+    detail.push("Open Approvals or say approve when the copy is right.");
+  }
+  if (pulse.followUpsDue > 0) {
+    detail.push(
+      `• ${pulse.followUpsDue} follow-up${pulse.followUpsDue === 1 ? "" : "s"} due — say send the follow-ups to draft bumps (nothing sends until you yes).`,
+    );
+  }
+  if (pulse.triageLeads > 0) {
+    detail.push(
+      `• ${pulse.triageLeads} lead${pulse.triageLeads === 1 ? "" : "s"} in Growth inbox — promote the best fits to CRM.`,
+    );
+  }
+  if (pulse.instagramFailed24h > 0) {
+    detail.push(
+      `• ${pulse.instagramFailed24h} Instagram deliver${pulse.instagramFailed24h === 1 ? "y" : "ies"} failed in 24h — check Instagram DM in admin.`,
+    );
+  }
+  if (crm && crm.activeOpportunities > 0) {
+    const hot = crm.byStage.filter((row) => row.count > 0).slice(0, 4);
+    const stageBits = hot.map((row) => `${row.label} ${row.count}`).join(", ");
+    detail.push(
+      `• CRM: ${crm.activeOpportunities} active (${crm.newThisWeek} new this week) — ${stageBits}.`,
+    );
+  }
+
+  if (detail.length > 0) {
+    lines.push("", ...detail);
+  }
+
+  const actions: string[] = [];
+  if (pending.length > 0) actions.push("Clear the approval queue first");
+  else if (pulse.followUpsDue > 0) actions.push("Draft follow-up bumps");
+  if (pulse.triageLeads > 0) actions.push("Triage Growth inbox");
+  if (crm && crm.byStage.find((r) => r.stage === "new" && r.count > 0)) {
+    actions.push("Move qualified CRM cards out of New");
+  }
+  if (actions.length === 0) {
+    actions.push("Run discover or run outreach if you want fresh pipeline");
+    actions.push("Say standup for what moved since midnight");
+  }
+
+  lines.push("", "*Suggested order*");
+  actions.slice(0, 3).forEach((step, index) => {
+    lines.push(`${index + 1}. ${step}`);
+  });
+
+  return lines.join("\n").trim();
+}

@@ -11,6 +11,7 @@ export type MarcIntent =
   | { type: "list_tools" }
   | { type: "integration_status" }
   | { type: "pipeline" }
+  | { type: "work_plan" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -69,6 +70,13 @@ export function classifyMarcIntent(
     /\b(pipeline|crm|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized)
   ) {
     return { type: "pipeline" };
+  }
+  if (
+    /\b(what should i work on|work on today|recap today|today's plan|todays plan|morning brief|what matters today|company brief|operator brief)\b/.test(
+      normalized,
+    )
+  ) {
+    return { type: "work_plan" };
   }
 
   if (

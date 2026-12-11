@@ -123,13 +123,6 @@ const APPS: AppCard[] = [
   },
 ];
 
-function greetingName(email: string): string {
-  const local = email.split("@")[0] ?? "";
-  const bit = local.split(/[.+_-]/)[0];
-  if (!bit) return "there";
-  return bit.charAt(0).toUpperCase() + bit.slice(1).toLowerCase();
-}
-
 function MarcText({ text }: { text: string }) {
   const parts = text.split(/(\*[^*\n]+\*)/g);
   return (
@@ -730,12 +723,12 @@ function AppConnectionChip({ service }: { service: IntegrationServiceStatus | nu
 
 export function AdminHome({
   email,
-  dayPart,
+  greetingHeading,
   integrationServices = null,
   companyPulse = null,
 }: {
   email: string;
-  dayPart: string;
+  greetingHeading: string;
   integrationServices?: IntegrationServiceStatus[] | null;
   companyPulse?: CompanyPulse | null;
 }) {
@@ -1192,8 +1185,9 @@ export function AdminHome({
         <h1
           className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
           style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
+          suppressHydrationWarning
         >
-          Good {dayPart}, {greetingName(email)}
+          {greetingHeading}
         </h1>
         <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
         {companyPulse ? (

@@ -62,6 +62,17 @@ test.describe("Autonomy APIs", () => {
     expect(json.text).toContain("I can use these");
   });
 
+  test("marc work_plan intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "What should I work on today?" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Today's brief|brief/i);
+    expect(json.text).toMatch(/Suggested order/i);
+  });
+
   test("marc status intent", async ({ request }) => {
     const res = await request.post("/api/admin/marc", {
       headers: headers(),

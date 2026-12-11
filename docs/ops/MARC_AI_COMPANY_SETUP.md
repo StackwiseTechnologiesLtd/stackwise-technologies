@@ -40,7 +40,8 @@ Do not promote Instagram or CRM from **reads** to **asks** until Phase A trust c
 
 | Step | Action | Expected |
 | ---- | ------ | -------- |
-| M.1 | Admin home: “Check integrations” in Marc chat | Report matches connections chips |
-| M.2 | Slack DM Marc: `what can you do` | Grouped does / asks / reads |
-| M.3 | Morning cron after 8:00 in `TIMEZONE` | Standup + outreach drafts on Approvals, Slack ping |
-| M.4 | Approve a follow-up from Slack `send_followups` or Approvals UI | Send uses company mail; audit row |
+| M.1 | Admin home: “What should I work on today?” | Brief matches company pulse + suggested order |
+| M.2 | Admin home: “Check integrations” in Marc chat | Report matches connections chips |
+| M.3 | Slack DM Marc: `what can you do` | Grouped does / asks / reads |
+| M.4 | Morning cron after 8:00 in `TIMEZONE` | Standup + outreach drafts on Approvals, Slack ping |
+| M.5 | Approve a follow-up from Slack `send_followups` or Approvals UI | Send uses company mail; audit row |

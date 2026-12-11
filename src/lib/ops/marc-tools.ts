@@ -86,7 +86,9 @@ export function formatMarcTools(tools: MarcTool[] = MARC_TOOLS): string {
     for (const tool of group) lines.push(`• ${tool.name} — ${tool.does}`);
     lines.push("");
   }
-  lines.push("Say check integrations for the last time each one heard something.");
+  lines.push(
+    "Say check integrations for connection health, or what should I work on today for the operator brief.",
+  );
   return lines.join("\n").trim();
 }
 

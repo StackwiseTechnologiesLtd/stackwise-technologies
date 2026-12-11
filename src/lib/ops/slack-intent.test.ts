@@ -49,6 +49,9 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("what can you do")).toEqual({ type: "list_tools" });
     expect(classifyMarcIntent("check integrations")).toEqual({ type: "integration_status" });
     expect(classifyMarcIntent("how's the pipeline")).toEqual({ type: "pipeline" });
+    expect(classifyMarcIntent("What should I work on today?")).toEqual({
+      type: "work_plan",
+    });
   });
 
   it("starts outreach only when asked to run it", () => {
