@@ -28,7 +28,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `LiveConsoleDrawer` | Security scan live console — steps, streaming log, findings, run controls |
 | `RepoScanDrawer` | Repo security drawer — history chart, branches, findings, scan settings |
 | `LiveEvalDrawer` | Live eval simulation — transcript, judges, tool calls, run progress |
-| `AlertsByDayCard` | Alert volume chart — stacked routine/escalated bars, range toggle, avg line, tooltips |
+| `AlertsByDayCard` | Alert volume chart — stacked bars, day/week range, `avg 50 / day` guide (day only), tooltips |
 
 ## Import
 

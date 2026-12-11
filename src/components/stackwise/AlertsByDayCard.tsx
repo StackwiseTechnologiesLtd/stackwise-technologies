@@ -22,34 +22,36 @@ export type AlertsByDayMenuItem = {
   label: string;
 };
 
+/** Reference mock: dotted line at 50 with pill `avg 50 / day` (day range only). */
+const DAILY_AVG_ON_SCALE = 50;
+const DAILY_AVG_LABEL = "avg 50 / day";
+
 export type AlertsByDayCardProps = {
   title?: string;
   totalAlerts?: number;
   deltaPercent?: number;
   insight?: string;
   days: AlertsByDayPoint[];
-  /** Purple avg reference at this value on the 0–100 scale; omit or `null` to hide (e.g. week view). */
-  avgPerDay?: number | null;
+  /** Day view only — show the reference average line (fixed at 50). */
+  showDailyAverage?: boolean;
   yMax?: number;
   range?: AlertsRange;
   onRangeChange?: (range: AlertsRange) => void;
   menuItems?: AlertsByDayMenuItem[];
   onMenuAction?: (id: string) => void;
-  /** Pinned highlight when nothing is hovered (demo / default state). */
   highlightDayId?: string | null;
   className?: string;
 };
 
 const Y_TICKS = [100, 75, 50, 25, 0] as const;
 const CHART_VIEW_W = 520;
-const CHART_VIEW_H = 196;
-const CHART_MARGIN_TOP = 4;
-const CHART_BASELINE = CHART_VIEW_H - 12;
+const CHART_VIEW_H = 218;
+const CHART_MARGIN_TOP = 2;
+const CHART_BASELINE = CHART_VIEW_H - 14;
 const CHART_PLOT_H = CHART_BASELINE - CHART_MARGIN_TOP;
-const CHART_BAR_GAP = 5;
-const BAR_RADIUS = 4;
-const MIN_ESCALATED_PX = 3;
-const AVG_BADGE_W = 64;
+const CHART_BAR_GAP = 6;
+const BAR_TOP_RADIUS = 4;
+const MIN_ESCALATED_PX = 4;
 
 const DEFAULT_MENU: AlertsByDayMenuItem[] = [
   { id: "export", label: "Export CSV" },
@@ -69,7 +71,7 @@ function chartBarGeometry(days: AlertsByDayPoint[], yMax: number): BarGeom[] {
   const n = days.length;
   if (n === 0) return [];
   const barWidth = (CHART_VIEW_W - CHART_BAR_GAP * (n - 1)) / n;
-  return days.map((day, i) => {
+  return days.map((day) => {
     const total = day.routine + day.escalated;
     const totalH = Math.min(1, total / yMax) * CHART_PLOT_H;
     let escalatedH = total > 0 ? (day.escalated / total) * totalH : 0;
@@ -78,18 +80,26 @@ function chartBarGeometry(days: AlertsByDayPoint[], yMax: number): BarGeom[] {
     }
     const routineH = Math.max(0, totalH - escalatedH);
     return {
-      x: i * (barWidth + CHART_BAR_GAP),
+      x: 0,
       width: barWidth,
       routineH,
       escalatedH,
       day,
       total,
     };
-  });
+  }).map((bar, i) => ({
+    ...bar,
+    x: i * (barWidth + CHART_BAR_GAP),
+  }));
 }
 
 function pointTooltipTitle(day: AlertsByDayPoint, total: number): string {
   return day.tooltipTitle ?? `${day.label} · ${total} alerts`;
+}
+
+/** Plot-area Y as % of full SVG viewBox (for HTML overlays). */
+function plotYPercent(svgY: number): number {
+  return (svgY / CHART_VIEW_H) * 100;
 }
 
 export function AlertsByDayCard({
@@ -98,7 +108,7 @@ export function AlertsByDayCard({
   deltaPercent = 8,
   insight = "Weekends run 37% above Mon–Thu",
   days,
-  avgPerDay = 50,
+  showDailyAverage = true,
   yMax = 100,
   range: rangeProp = "day",
   onRangeChange,
@@ -119,11 +129,14 @@ export function AlertsByDayCard({
     onRangeChange?.(next);
   }
 
+  const effectiveHighlight =
+    highlightDayId && days.some((d) => d.id === highlightDayId) ? highlightDayId : null;
+
   return (
     <article
       className={`sw-abd-card rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),var(--admin-panel-inset)] sm:p-6 ${className}`}
     >
-      <header className="sw-abd-header">
+      <div className="sw-abd-top">
         <h2 className="sw-abd-title">{title}</h2>
         <div className="sw-abd-header-right">
           <div className="sw-abd-legend" aria-hidden>
@@ -186,9 +199,7 @@ export function AlertsByDayCard({
             ) : null}
           </div>
         </div>
-      </header>
 
-      <div className="sw-abd-stats">
         <div className="sw-abd-stat-main">
           <span className="sw-abd-total">{totalAlerts.toLocaleString()}</span>
           <span className="sw-abd-total-label">alerts</span>
@@ -201,11 +212,12 @@ export function AlertsByDayCard({
       </div>
 
       <AlertsByDayChart
-        key={days.map((d) => d.id).join("|")}
+        key={`${range}-${days.map((d) => d.id).join("|")}`}
         days={days}
-        avgPerDay={avgPerDay}
+        range={range}
+        showDailyAverage={showDailyAverage}
         yMax={yMax}
-        highlightDayId={highlightDayId}
+        highlightDayId={effectiveHighlight}
       />
     </article>
   );
@@ -213,12 +225,14 @@ export function AlertsByDayCard({
 
 function AlertsByDayChart({
   days,
-  avgPerDay,
+  range,
+  showDailyAverage,
   yMax,
   highlightDayId,
 }: {
   days: AlertsByDayPoint[];
-  avgPerDay: number | null | undefined;
+  range: AlertsRange;
+  showDailyAverage: boolean;
   yMax: number;
   highlightDayId: string | null;
 }) {
@@ -233,17 +247,19 @@ function AlertsByDayChart({
   const activeIndex = interactionIndex ?? pinIndex;
   const bars = useMemo(() => chartBarGeometry(days, yMax), [days, yMax]);
   const activeBar = activeIndex !== null ? bars[activeIndex] : null;
-  const showAvg = avgPerDay != null && avgPerDay > 0;
-  const avgY = showAvg ? CHART_BASELINE - (avgPerDay / yMax) * CHART_PLOT_H : 0;
+
+  const showAvg = range === "day" && showDailyAverage;
+  const avgY = CHART_BASELINE - (DAILY_AVG_ON_SCALE / yMax) * CHART_PLOT_H;
+  const avgTopPct = plotYPercent(avgY);
 
   const tipStyle = useMemo(() => {
     if (activeIndex === null || !activeBar) return undefined;
     const barTop = CHART_BASELINE - activeBar.routineH - activeBar.escalatedH;
     const centerX = ((activeIndex + 0.5) / days.length) * 100;
-    const topPct = (barTop / CHART_VIEW_H) * 100;
+    const topPct = plotYPercent(barTop);
     return {
-      left: `calc(${centerX}% + 10px)`,
-      top: `${Math.max(4, topPct - 6)}%`,
+      left: `${centerX}%`,
+      top: `${topPct}%`,
     } as const;
   }, [activeIndex, activeBar, days.length]);
 
@@ -267,113 +283,116 @@ function AlertsByDayChart({
               ) : null}
             </div>
           ) : null}
-          <svg
-            className="sw-abd-chart-svg"
-            viewBox={`0 0 ${CHART_VIEW_W} ${CHART_VIEW_H}`}
-            role="img"
-            aria-label={`Alerts by day, ${days.length} buckets`}
+
+          <div
+            className="sw-abd-chart-plot"
+            style={{ aspectRatio: `${CHART_VIEW_W} / ${CHART_VIEW_H}` }}
           >
-            {Y_TICKS.filter((t) => t > 0 && t < yMax).map((tick) => {
-              const y = CHART_BASELINE - (tick / yMax) * CHART_PLOT_H;
-              return (
-                <line
-                  key={tick}
-                  x1={0}
-                  y1={y}
-                  x2={CHART_VIEW_W}
-                  y2={y}
-                  className="sw-abd-chart-grid-line"
-                />
-              );
-            })}
-            <line
-              x1={0}
-              y1={CHART_BASELINE}
-              x2={CHART_VIEW_W}
-              y2={CHART_BASELINE}
-              className="sw-abd-chart-baseline"
-            />
             {showAvg ? (
-              <>
-                <line
-                  x1={0}
-                  y1={avgY}
-                  x2={CHART_VIEW_W - AVG_BADGE_W - 4}
-                  y2={avgY}
-                  className="sw-abd-chart-avg"
-                />
-                <g transform={`translate(${CHART_VIEW_W - AVG_BADGE_W}, ${avgY - 8})`}>
-                  <rect className="sw-abd-chart-avg-badge" width={AVG_BADGE_W} height={16} rx={4} />
-                  <text x={AVG_BADGE_W / 2} y={10.5} textAnchor="middle" className="sw-abd-chart-avg-label">
-                    {`avg ${avgPerDay} / day`}
-                  </text>
-                </g>
-              </>
+              <div
+                className="sw-abd-avg-guide"
+                style={{ top: `${avgTopPct}%` }}
+                aria-hidden
+              >
+                <span className="sw-abd-avg-pill">{DAILY_AVG_LABEL}</span>
+              </div>
             ) : null}
-            {bars.map((bar, i) => {
-              const active = activeIndex === i;
-              const dim = interactionIndex !== null && activeIndex !== null && !active;
-              const opacity = dim ? 0.38 : 1;
-              const stackH = bar.routineH + bar.escalatedH;
-              const routineY = CHART_BASELINE - bar.routineH;
-              const escalatedY = CHART_BASELINE - stackH;
-              const label = pointTooltipTitle(bar.day, bar.total);
-              const pad = 3;
-              return (
-                <g
-                  key={bar.day.id}
-                  className={active ? "sw-abd-chart-bar-active" : undefined}
-                  opacity={opacity}
-                >
-                  <rect
-                    x={bar.x - pad}
-                    y={CHART_MARGIN_TOP}
-                    width={bar.width + pad * 2}
-                    height={CHART_PLOT_H}
-                    className="sw-abd-chart-hit"
-                    tabIndex={0}
-                    role="graphics-symbol"
-                    aria-label={label}
-                    onMouseEnter={() => setHovered(i)}
-                    onFocus={() => setFocusIndex(i)}
-                    onBlur={() => setFocusIndex(null)}
+
+            <svg
+              className="sw-abd-chart-svg"
+              viewBox={`0 0 ${CHART_VIEW_W} ${CHART_VIEW_H}`}
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              aria-label={`Alerts by day, ${days.length} buckets`}
+            >
+              {Y_TICKS.filter((t) => t > 0 && t < yMax).map((tick) => {
+                const y = CHART_BASELINE - (tick / yMax) * CHART_PLOT_H;
+                return (
+                  <line
+                    key={tick}
+                    x1={0}
+                    y1={y}
+                    x2={CHART_VIEW_W}
+                    y2={y}
+                    className="sw-abd-chart-grid-line"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              })}
+              <line
+                x1={0}
+                y1={CHART_BASELINE}
+                x2={CHART_VIEW_W}
+                y2={CHART_BASELINE}
+                className="sw-abd-chart-baseline"
+                vectorEffect="non-scaling-stroke"
+              />
+              {bars.map((bar, i) => {
+                const active = activeIndex === i;
+                const dim = interactionIndex !== null && activeIndex !== null && !active;
+                const opacity = dim ? 0.4 : 1;
+                const stackH = bar.routineH + bar.escalatedH;
+                const routineY = CHART_BASELINE - bar.routineH;
+                const escalatedY = CHART_BASELINE - stackH;
+                const label = pointTooltipTitle(bar.day, bar.total);
+                const pad = 3;
+                return (
+                  <g
+                    key={bar.day.id}
+                    className={active ? "sw-abd-chart-bar-active" : undefined}
+                    opacity={opacity}
                   >
-                    <title>{label}</title>
-                  </rect>
-                  {active && stackH > 0 ? (
                     <rect
                       x={bar.x - pad}
-                      y={escalatedY - 3}
+                      y={CHART_MARGIN_TOP}
                       width={bar.width + pad * 2}
-                      height={stackH + 6}
-                      className="sw-abd-chart-select"
-                      rx={5}
-                    />
-                  ) : null}
-                  {bar.routineH > 0 ? (
-                    <rect
-                      x={bar.x}
-                      y={routineY}
-                      width={bar.width}
-                      height={bar.routineH}
-                      className="sw-abd-chart-routine"
-                      rx={BAR_RADIUS}
-                    />
-                  ) : null}
-                  {bar.escalatedH > 0 ? (
-                    <rect
-                      x={bar.x}
-                      y={escalatedY}
-                      width={bar.width}
-                      height={bar.escalatedH}
-                      className="sw-abd-chart-escalated"
-                      rx={BAR_RADIUS}
-                    />
-                  ) : null}
-                </g>
-              );
-            })}
-          </svg>
+                      height={CHART_PLOT_H}
+                      className="sw-abd-chart-hit"
+                      tabIndex={0}
+                      role="graphics-symbol"
+                      aria-label={label}
+                      onMouseEnter={() => setHovered(i)}
+                      onFocus={() => setFocusIndex(i)}
+                      onBlur={() => setFocusIndex(null)}
+                    >
+                      <title>{label}</title>
+                    </rect>
+                    {active && stackH > 0 ? (
+                      <rect
+                        x={bar.x - pad}
+                        y={escalatedY - 4}
+                        width={bar.width + pad * 2}
+                        height={stackH + 8}
+                        className="sw-abd-chart-select"
+                        rx={5}
+                      />
+                    ) : null}
+                    {bar.routineH > 0 ? (
+                      <rect
+                        x={bar.x}
+                        y={routineY}
+                        width={bar.width}
+                        height={bar.routineH}
+                        className="sw-abd-chart-routine"
+                        rx={bar.escalatedH > 0 ? 0 : BAR_TOP_RADIUS}
+                      />
+                    ) : null}
+                    {bar.escalatedH > 0 ? (
+                      <rect
+                        x={bar.x}
+                        y={escalatedY}
+                        width={bar.width}
+                        height={bar.escalatedH}
+                        className="sw-abd-chart-escalated"
+                        rx={BAR_TOP_RADIUS}
+                      />
+                    ) : null}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
           <div className="sw-abd-chart-x-track" aria-hidden>
             {days.map((day, i) =>
               day.showAxisLabel ? (

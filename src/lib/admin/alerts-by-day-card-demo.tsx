@@ -14,10 +14,10 @@ export function AlertsByDayCardDemo() {
     <AlertsByDayCard
       className="mx-auto max-w-2xl shadow-none"
       days={days}
-      avgPerDay={range === "day" ? 50 : null}
       highlightDayId={range === "week" ? "w5" : "fri-27"}
       range={range}
       onRangeChange={setRange}
+      showDailyAverage={range === "day"}
       onMenuAction={(id) => toast.toast(`Menu: ${id} — demo only`)}
     />
   );
