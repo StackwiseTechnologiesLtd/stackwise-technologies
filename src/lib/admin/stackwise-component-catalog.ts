@@ -118,6 +118,13 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
       "Regression drill-in — KPI header, transcript compare, prompt diff, diverging runs, and resolve actions.",
     hub: "drawers",
   },
+  {
+    slug: "live-console-drawer",
+    title: "Live console drawer",
+    description:
+      "Active scan console — step progress, agent log stream, findings list, pause/stop controls.",
+    hub: "drawers",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

@@ -71,3 +71,6 @@ export type {
   TranscriptDiffDrawerProps,
   TranscriptDiffTab,
 } from "@/components/stackwise/TranscriptDiffDrawer";
+
+export { LiveConsoleDrawer } from "@/components/stackwise/LiveConsoleDrawer";
+export type { LiveConsoleDrawerProps } from "@/components/stackwise/LiveConsoleDrawer";

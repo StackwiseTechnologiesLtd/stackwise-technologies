@@ -25,6 +25,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `RunCreditsCard` | Run credits usage — donut, balance, actions, agent breakdown |
 | `UserProfileMenu` | Account popover — profile header, settings list, theme toggle, log out |
 | `TranscriptDiffDrawer` | Eval regression drawer — version transcript diff, prompt diff, diverging runs |
+| `LiveConsoleDrawer` | Security scan live console — steps, streaming log, findings, run controls |
 
 ## Import
 

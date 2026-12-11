@@ -51,6 +51,7 @@ export const STACKWISE_SLUG_HUB: Record<string, ComponentLibraryHub> = {
   "run-credits-card": "kpi-cards",
   "user-profile-menu": "menus",
   "transcript-diff-drawer": "drawers",
+  "live-console-drawer": "drawers",
 };
 
 export function ingotEntryHub(slug: string): ComponentLibraryHub {
