@@ -12,8 +12,10 @@ import {
   StackwiseTimePicker,
   EXECUTION_STATUS_COLORS,
   ExecutionStatusCard,
+  PaymentCardPreview,
   SystemStatusCard,
 } from "@/components/stackwise";
+import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { ConditionStatusDemoStack } from "@/lib/admin/condition-status-demo";
 import { executionStatusDemoProps } from "@/lib/admin/execution-status-demo";
 import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
@@ -37,6 +39,7 @@ export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
   const stageMax =
     slug === "metric-kpi-cards" ||
     slug === "execution-status-card" ||
+    slug === "add-card-modal" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -122,6 +125,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       return <MiniConditionStatusArt />;
     case "execution-status-card":
       return <MiniExecutionStatusArt />;
+    case "add-card-modal":
+      return <MiniAddCardModalArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -314,6 +319,44 @@ function MiniTrashGlyph() {
   );
 }
 
+function MiniAddCardModalArt() {
+  const field = "h-5 w-full rounded border border-[var(--admin-border)] bg-[var(--admin-canvas)]";
+  return (
+    <div className="w-full overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]">
+      <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-2.5 py-2">
+        <span className="grid size-6 place-items-center rounded-lg bg-[#ff6b4a]/15 text-[#ff5a3c]">
+          <span className="h-2 w-3 rounded-sm border border-current" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[9px] font-semibold text-foreground">Add a card</p>
+          <p className="truncate text-[7px] text-muted">Loopo plan & add-ons</p>
+        </div>
+      </div>
+      <div className="grid gap-2 p-2.5 sm:grid-cols-[1fr_6.5rem]">
+        <div className="space-y-1.5">
+          <div className={`${field} border-[#fd5c3f]`} />
+          <div className="grid grid-cols-2 gap-1">
+            <div className={field} />
+            <div className={field} />
+          </div>
+          <div className={field} />
+          <div className={field} />
+        </div>
+        <div className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-1.5">
+          <p className="mb-1 text-[6px] font-semibold tracking-wide text-muted uppercase">Preview</p>
+          <div className="scale-[0.92] origin-top">
+            <PaymentCardPreview brand="Harbor & Co." last4="4242" name="Ethan Cole" expiry="08/28" />
+          </div>
+        </div>
+      </div>
+      <div className="flex justify-end gap-1 border-t border-[var(--admin-border)] bg-[var(--admin-canvas)] px-2 py-1.5">
+        <span className="h-5 w-10 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)]" />
+        <span className="h-5 w-14 rounded bg-[#2b2b2f]" />
+      </div>
+    </div>
+  );
+}
+
 function MiniExecutionStatusArt() {
   const c = EXECUTION_STATUS_COLORS;
   const miniRuns: (keyof typeof c)[] = Array.from({ length: 48 }, () => "completed");
@@ -492,6 +535,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <ConditionStatusDemo />;
     case "execution-status-card":
       return <ExecutionStatusDemo />;
+    case "add-card-modal":
+      return <AddCardModalDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

@@ -87,6 +87,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Run summary — success rate, segmented bar, legend, and recent execution grid.",
     hub: "cards",
   },
+  {
+    slug: "add-card-modal",
+    title: "Add card modal",
+    description: "Payment method dialog — card fields, live preview, Stripe footnote, save/cancel.",
+    hub: "auth-and-payments",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

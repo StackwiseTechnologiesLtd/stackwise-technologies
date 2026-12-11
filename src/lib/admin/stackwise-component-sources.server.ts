@@ -16,6 +16,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "metric-kpi-cards": "src/components/stackwise/MetricKpiCard.tsx",
   "condition-status": "src/components/stackwise/ConditionStatusRow.tsx",
   "execution-status-card": "src/components/stackwise/ExecutionStatusCard.tsx",
+  "add-card-modal": "src/components/stackwise/AddCardModal.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

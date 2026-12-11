@@ -20,6 +20,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `MetricKpiCard` / `MetricKpiCardGrid` | KPI tile with tick progress bar and delta vs prior period |
 | `ConditionStatusRow` | Query filter row — field, operator, multi status values with dots |
 | `ExecutionStatusCard` | Execution summary — rate, mix bar, legend, recent run grid |
+| `AddCardModal` / `PaymentCardPreview` | Add payment method dialog with card preview |
 
 ## Import
 

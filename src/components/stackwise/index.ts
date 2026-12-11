@@ -45,3 +45,6 @@ export type {
   ExecutionStatusCardProps,
   ExecutionStatusCounts,
 } from "@/components/stackwise/ExecutionStatusCard";
+
+export { AddCardModal, PaymentCardPreview } from "@/components/stackwise/AddCardModal";
+export type { AddCardFormValues, AddCardModalProps } from "@/components/stackwise/AddCardModal";
