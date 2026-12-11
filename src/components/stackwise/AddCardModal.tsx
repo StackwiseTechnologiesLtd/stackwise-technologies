@@ -138,7 +138,7 @@ export function AddCardModal({
                   onChange={(e) => patch("cvc", formatCvc(e.target.value))}
                   inputMode="numeric"
                   autoComplete="cc-csc"
-                  maxLength={4}
+                  maxLength={3}
                   placeholder="···"
                 />
                 <span
@@ -237,7 +237,7 @@ function formatExpiry(raw: string): string {
 }
 
 function formatCvc(raw: string): string {
-  return raw.replace(/\D/g, "").slice(0, 4);
+  return raw.replace(/\D/g, "").slice(0, 3);
 }
 
 function formatCardholderName(raw: string): string {
