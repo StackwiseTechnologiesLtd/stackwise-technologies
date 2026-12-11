@@ -58,7 +58,7 @@ function buildScanChartDays(): ScanChartDay[] {
 const SCAN_CHART_DAYS = buildScanChartDays();
 
 const BRANCHES = [
-  { name: "main", sub: "default · protected", scanned: "4m ago", icon: "branch" as const },
+  { name: "main", sub: "default · protected", scanned: "4m ago", icon: "lock" as const },
   { name: "release/2026.08", sub: "release", scanned: "2h ago", icon: "tag" as const },
   { name: "fix/invoice-tenant", sub: "PR #412 · fix for #128", scanned: "3h ago", icon: "pr" as const },
 ];
@@ -443,41 +443,44 @@ function GitHubIcon() {
   );
 }
 
-function BranchIcon({ kind }: { kind: "branch" | "tag" | "pr" }) {
-  const iconProps = {
-    viewBox: "0 0 16 16",
-    className: "sw-rs-branch-icon",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.35,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  };
+function BranchIcon({ kind }: { kind: "lock" | "tag" | "pr" }) {
+  const className = "sw-rs-branch-icon";
+
+  if (kind === "lock") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+        <path
+          fillRule="evenodd"
+          d="M4 4.75C4 3.784 4.784 3 5.75 3h4.5c.966 0 1.75.784 1.75 1.75v1.5h.75A1.75 1.75 0 0 1 14.75 7.75v5.5A1.75 1.75 0 0 1 13 15H3a1.75 1.75 0 0 1-1.75-1.75v-5.5A1.75 1.75 0 0 1 3 6.25h.75v-1.5Zm1.75 0v1.5h4.5v-1.5a.25.25 0 0 0-.25-.25h-4a.25.25 0 0 0-.25.25Z"
+        />
+      </svg>
+    );
+  }
 
   if (kind === "tag") {
     return (
-      <svg {...iconProps}>
-        <path d="M4.25 8 8 4.25 12.75 9 8 13.75 4.25 8Z" />
-        <circle cx="7.75" cy="6.25" r="0.85" fill="currentColor" stroke="none" />
+      <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+        <path d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .354 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25v5.025Z" />
+        <path d="M6.25 4.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
       </svg>
     );
   }
-  if (kind === "pr") {
-    return (
-      <svg {...iconProps}>
-        <circle cx="4.75" cy="4" r="2" />
-        <circle cx="4.75" cy="12" r="2" />
-        <path d="M6.75 4h4.75a2.5 2.5 0 0 1 2.5 2.5V8.5" />
-        <path d="M6.75 12h3.25a1.75 1.75 0 1 0 0-3.5H8.25" />
-      </svg>
-    );
-  }
+
   return (
-    <svg {...iconProps}>
-      <circle cx="4.75" cy="3.75" r="2" />
-      <path d="M6.75 3.75H9.75a2.25 2.25 0 0 1 2.25 2.25v4.75a1.75 1.75 0 0 0 1.75 1.75" />
-      <circle cx="13.75" cy="12.5" r="2" />
+    <svg
+      viewBox="0 0 16 16"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="4.5" cy="4.25" r="2.1" />
+      <circle cx="4.5" cy="11.75" r="2.1" />
+      <path d="M6.6 4.25h3.65a2.65 2.65 0 0 1 2.65 2.65v1.35" />
+      <path d="M6.6 11.75H9.1a1.85 1.85 0 1 0 0-3.7H7.9" />
     </svg>
   );
 }

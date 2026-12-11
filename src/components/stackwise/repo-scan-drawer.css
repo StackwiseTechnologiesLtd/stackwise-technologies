@@ -298,7 +298,7 @@
 
 .sw-rs-row {
   display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem;
@@ -312,18 +312,18 @@
 
 .sw-rs-row-icon {
   display: flex;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  color: var(--rs-muted);
+  color: color-mix(in srgb, var(--rs-muted) 92%, var(--rs-text));
 }
 
 .sw-rs-branch-icon {
   display: block;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 1rem;
+  height: 1rem;
 }
 
 .sw-rs-row-title {
