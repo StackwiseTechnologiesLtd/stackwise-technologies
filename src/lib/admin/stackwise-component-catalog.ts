@@ -143,7 +143,7 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     slug: "alerts-by-day-card",
     title: "Alerts by day",
     description:
-      "Stacked alert volume — routine vs escalated bars, day/week range, average reference line, and bar tooltips.",
+      "Stacked alert volume — routine vs escalated bars, day/week range, and bar tooltips.",
     hub: "feedback",
   },
 ];

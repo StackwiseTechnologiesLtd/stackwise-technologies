@@ -17,7 +17,6 @@ export function AlertsByDayCardDemo() {
       highlightDayId={range === "week" ? "w5" : "fri-27"}
       range={range}
       onRangeChange={setRange}
-      showDailyAverage={range === "day"}
       onMenuAction={(id) => toast.toast(`Menu: ${id} — demo only`)}
     />
   );

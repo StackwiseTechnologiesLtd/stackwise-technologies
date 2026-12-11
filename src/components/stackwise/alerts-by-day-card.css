@@ -3,7 +3,6 @@
   --abd-escalated: #fde68a;
   --abd-routine-active: #7c3aed;
   --abd-escalated-active: #fbbf24;
-  --abd-avg: #8b5cf6;
   --abd-insight: #7c3aed;
 }
 
@@ -211,38 +210,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.sw-abd-avg-guide {
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.sw-abd-avg-guide::before {
-  flex: 1 1 auto;
-  min-width: 0;
-  border-top: 1px dashed var(--abd-avg);
-  opacity: 0.95;
-}
-
-.sw-abd-avg-pill {
-  flex-shrink: 0;
-  border-radius: 0.375rem;
-  border: 1px solid color-mix(in srgb, var(--abd-avg) 38%, transparent);
-  background: color-mix(in srgb, var(--abd-avg) 12%, white);
-  padding: 0.12rem 0.4rem;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--abd-avg);
-  white-space: nowrap;
 }
 
 .sw-abd-chart-x-track {

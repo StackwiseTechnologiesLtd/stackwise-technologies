@@ -22,18 +22,12 @@ export type AlertsByDayMenuItem = {
   label: string;
 };
 
-/** Reference mock: dotted line at 50 with pill `avg 50 / day` (day range only). */
-const DAILY_AVG_ON_SCALE = 50;
-const DAILY_AVG_LABEL = "avg 50 / day";
-
 export type AlertsByDayCardProps = {
   title?: string;
   totalAlerts?: number;
   deltaPercent?: number;
   insight?: string;
   days: AlertsByDayPoint[];
-  /** Day view only — show the reference average line (fixed at 50). */
-  showDailyAverage?: boolean;
   yMax?: number;
   range?: AlertsRange;
   onRangeChange?: (range: AlertsRange) => void;
@@ -131,7 +125,6 @@ export function AlertsByDayCard({
   deltaPercent = 8,
   insight = "Weekends run 37% above Mon–Thu",
   days,
-  showDailyAverage = true,
   yMax = 100,
   range: rangeProp = "day",
   onRangeChange,
@@ -237,8 +230,6 @@ export function AlertsByDayCard({
       <AlertsByDayChart
         key={`${range}-${days.map((d) => d.id).join("|")}`}
         days={days}
-        range={range}
-        showDailyAverage={showDailyAverage}
         yMax={yMax}
         highlightDayId={effectiveHighlight}
       />
@@ -248,14 +239,10 @@ export function AlertsByDayCard({
 
 function AlertsByDayChart({
   days,
-  range,
-  showDailyAverage,
   yMax,
   highlightDayId,
 }: {
   days: AlertsByDayPoint[];
-  range: AlertsRange;
-  showDailyAverage: boolean;
   yMax: number;
   highlightDayId: string | null;
 }) {
@@ -270,10 +257,6 @@ function AlertsByDayChart({
   const activeIndex = interactionIndex ?? pinIndex;
   const bars = useMemo(() => chartBarGeometry(days, yMax), [days, yMax]);
   const activeBar = activeIndex !== null ? bars[activeIndex] : null;
-
-  const showAvg = range === "day" && showDailyAverage;
-  const avgY = CHART_BASELINE - (DAILY_AVG_ON_SCALE / yMax) * CHART_PLOT_H;
-  const avgTopPct = plotYPercent(avgY);
 
   const tipStyle = useMemo(() => {
     if (activeIndex === null || !activeBar) return undefined;
@@ -309,16 +292,6 @@ function AlertsByDayChart({
             className="sw-abd-chart-plot"
             style={{ aspectRatio: `${CHART_VIEW_W} / ${CHART_VIEW_H}` }}
           >
-            {showAvg ? (
-              <div
-                className="sw-abd-avg-guide"
-                style={{ top: `${avgTopPct}%` }}
-                aria-hidden
-              >
-                <span className="sw-abd-avg-pill">{DAILY_AVG_LABEL}</span>
-              </div>
-            ) : null}
-
             <svg
               className="sw-abd-chart-svg"
               viewBox={`0 0 ${CHART_VIEW_W} ${CHART_VIEW_H}`}
