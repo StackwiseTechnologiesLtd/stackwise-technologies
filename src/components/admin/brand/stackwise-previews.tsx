@@ -13,7 +13,11 @@ import {
   EXECUTION_STATUS_COLORS,
   ExecutionStatusCard,
   SystemStatusCard,
+  AddCardModal,
+  RunCreditsCard,
+  SignInPage,
 } from "@/components/stackwise";
+import { runCreditsDemoProps } from "@/lib/admin/run-credits-card-demo-data";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
 import { RunCreditsCardDemo } from "@/lib/admin/run-credits-card-demo";
@@ -35,14 +39,40 @@ function PlaygroundShell({ children, className = "" }: { children: ReactNode; cl
   );
 }
 
-/** Static card art — not live components (playground opens on click). */
+const LIVE_GALLERY_PREVIEW_SLUGS = new Set(["add-card-modal", "sign-in-page", "run-credits-card"]);
+
+function ScaledGalleryPreview({
+  width,
+  height,
+  children,
+}: {
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  const scale = Math.min(1, 292 / width, 214 / height);
+  return (
+    <div className="sw-gal-live-scale">
+      <div className="sw-gal-live-scale__inner" style={{ width, transform: `scale(${scale})` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Gallery stage art — live scaled components or static miniatures (playground on click). */
 export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
+  if (LIVE_GALLERY_PREVIEW_SLUGS.has(slug)) {
+    return (
+      <div className="h-full min-h-0 w-full flex-1" aria-hidden>
+        {thumbnailForSlug(slug)}
+      </div>
+    );
+  }
+
   const stageMax =
     slug === "metric-kpi-cards" ||
     slug === "execution-status-card" ||
-    slug === "add-card-modal" ||
-    slug === "sign-in-page" ||
-    slug === "run-credits-card" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -136,11 +166,26 @@ function thumbnailForSlug(slug: string): ReactNode {
     case "execution-status-card":
       return <MiniExecutionStatusArt />;
     case "add-card-modal":
-      return <MiniAddCardModalArt />;
+      return (
+        <ScaledGalleryPreview width={672} height={400}>
+          <AddCardModal className="w-[42rem] max-w-none shadow-none" />
+        </ScaledGalleryPreview>
+      );
     case "sign-in-page":
-      return <MiniSignInPageArt />;
+      return (
+        <ScaledGalleryPreview width={920} height={520}>
+          <SignInPage
+            showTwoFactor
+            className="w-[57.5rem] min-h-0 overflow-hidden rounded-lg border border-[var(--admin-border)]"
+          />
+        </ScaledGalleryPreview>
+      );
     case "run-credits-card":
-      return <MiniRunCreditsArt />;
+      return (
+        <ScaledGalleryPreview width={520} height={620}>
+          <RunCreditsCard {...runCreditsDemoProps()} className="w-[32.5rem] shadow-none" />
+        </ScaledGalleryPreview>
+      );
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }

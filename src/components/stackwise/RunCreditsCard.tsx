@@ -129,42 +129,57 @@ export function RunCreditsCard({
           <span className="font-medium normal-case tracking-normal">{usagePeriodLabel}</span>
         </div>
 
-        <div className="mt-3 hidden grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.55fr))] gap-x-3 gap-y-0 text-[11px] font-medium text-muted sm:grid">
-          <span>Agent</span>
-          <span className="text-right">Runs</span>
-          <span className="text-right">Credits</span>
-          <span>Share</span>
+        <div className="mt-3 overflow-x-auto">
+          <table className="sw-run-credits-table w-full min-w-[18rem] border-collapse">
+            <thead>
+              <tr className="text-left text-[11px] font-medium text-muted">
+                <th scope="col" className="pb-2.5 pr-3 font-medium">
+                  Agent
+                </th>
+                <th scope="col" className="w-[4.5rem] pb-2.5 pr-3 text-right font-medium tabular-nums">
+                  Runs
+                </th>
+                <th scope="col" className="w-[4.75rem] pb-2.5 pr-3 text-right font-medium tabular-nums">
+                  Credits
+                </th>
+                <th scope="col" className="min-w-[6.5rem] pb-2.5 font-medium">
+                  Share
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {agents.map((row) => (
+                <tr key={row.id} className="border-t border-[var(--admin-border)]">
+                  <td className="py-2.5 pr-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <AgentIconBadge name={row.icon ?? "stack"} />
+                      <span className="truncate text-sm font-medium text-foreground">{row.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-2.5 pr-3 text-right text-sm tabular-nums text-foreground">
+                    {formatCredits(row.runs)}
+                  </td>
+                  <td className="py-2.5 pr-3 text-right text-sm tabular-nums text-foreground">
+                    {formatCredits(row.credits)}
+                  </td>
+                  <td className="py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="sw-run-credits-share-track h-1.5 min-w-[3rem] flex-1 overflow-hidden">
+                        <span
+                          className="sw-run-credits-share-fill block h-full"
+                          style={{ width: `${clampPercent(row.sharePercent)}%` }}
+                        />
+                      </span>
+                      <span className="w-8 shrink-0 text-right text-xs font-semibold tabular-nums text-muted">
+                        {row.sharePercent}%
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        <ul className="mt-2 divide-y divide-[var(--admin-border)]">
-          {agents.map((row) => (
-            <li key={row.id} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.55fr))] sm:items-center sm:gap-x-3 sm:py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <AgentIconBadge name={row.icon ?? "stack"} />
-                <span className="truncate text-sm font-medium text-foreground">{row.name}</span>
-              </div>
-              <p className="text-sm tabular-nums text-foreground sm:text-right">
-                <span className="font-medium text-muted sm:hidden">Runs </span>
-                {formatCredits(row.runs)}
-              </p>
-              <p className="text-sm tabular-nums text-foreground sm:text-right">
-                <span className="font-medium text-muted sm:hidden">Credits </span>
-                {formatCredits(row.credits)}
-              </p>
-              <div className="flex items-center gap-2">
-                <span className="sw-run-credits-share-track h-1.5 min-w-0 flex-1 overflow-hidden">
-                  <span
-                    className="sw-run-credits-share-fill block h-full"
-                    style={{ width: `${clampPercent(row.sharePercent)}%` }}
-                  />
-                </span>
-                <span className="w-8 shrink-0 text-right text-xs font-semibold tabular-nums text-muted">
-                  {row.sharePercent}%
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
       </div>
     </article>
   );

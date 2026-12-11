@@ -31,6 +31,10 @@
   background: var(--admin-focus);
 }
 
+.sw-run-credits-table th {
+  font-weight: 500;
+}
+
 .sw-run-credits-share-track {
   border-radius: 0.125rem;
   background: color-mix(in srgb, var(--admin-border) 55%, var(--admin-canvas));
