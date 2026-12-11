@@ -175,20 +175,39 @@ export function AdminAppLibrary({ onBack }: { onBack: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
 
   const loadStatus = useCallback(async () => {
-    setStatusError(null);
     try {
       const res = await fetch("/api/admin/integrations/status");
       const json = (await res.json()) as { error?: string; services?: ServiceStatus[] };
       if (!res.ok) throw new Error(json.error ?? "Could not load connection status");
       setServices(json.services ?? []);
+      setStatusError(null);
     } catch (err: unknown) {
       setStatusError(err instanceof Error ? err.message : "Could not load connection status");
     }
   }, []);
 
   useEffect(() => {
-    void loadStatus();
-  }, [loadStatus]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/integrations/status");
+        const json = (await res.json()) as { error?: string; services?: ServiceStatus[] };
+        if (cancelled) return;
+        if (!res.ok) throw new Error(json.error ?? "Could not load connection status");
+        setServices(json.services ?? []);
+        setStatusError(null);
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setStatusError(
+            err instanceof Error ? err.message : "Could not load connection status",
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const connectedCount = APPS.filter((app) => isConnected(app, services)).length;
   const listed = useMemo(() => {

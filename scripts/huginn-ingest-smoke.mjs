@@ -15,7 +15,7 @@ const payload = {
   platform: "linkedin",
   authorName: "Huginn smoke test",
   bodyText: `Huginn smoke ${Date.now()} — we need a developer to harden our MVP before production launch.`,
-  sourceUrl: `https://example.com/huginn-smoke-${Date.now()}`,
+  sourceUrl: `https://www.linkedin.com/posts/stackwise-huginn-smoke-${Date.now()}`,
   postedAt: new Date().toISOString(),
 };
 

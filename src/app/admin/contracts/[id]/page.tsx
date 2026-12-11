@@ -27,6 +27,7 @@ export default async function AdminContractDetailPage({
 
   return (
     <ContractRecord
+      key={engagement.id}
       engagement={engagement}
       paymentLinks={paymentLinks}
       clientUrl={contractClientUrl(engagement)}

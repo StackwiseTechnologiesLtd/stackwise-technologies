@@ -16,6 +16,11 @@ import {
   type PendingQuestion,
 } from "@/lib/ops/slack-intent";
 import {
+  APP_INTEGRATION_SERVICE_ID,
+  appIntegrationChip,
+  findIntegrationService,
+} from "@/lib/admin/integration-app-status";
+import {
   loadMarcThreads,
   mergeMarcThreadCatalog,
   saveMarcThreads,
@@ -24,6 +29,7 @@ import {
   type MarcThread as Thread,
   type MarcTurn as Turn,
 } from "@/lib/admin/marc-home-threads";
+import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
 import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -715,7 +721,25 @@ function AppMark({ mark }: { mark: AppCard["mark"] }) {
   return <span className={`${box} bg-[#16a34a]`}>fh</span>;
 }
 
-export function AdminHome({ email }: { email: string }) {
+function AppConnectionChip({ service }: { service: IntegrationServiceStatus | null }) {
+  const chip = appIntegrationChip(service);
+  if (!chip) return null;
+  const toneClass =
+    chip.tone === "ok"
+      ? "text-[#86efac]"
+      : chip.tone === "warn"
+        ? "text-[#fca5a5]"
+        : "text-[#a3a3a3]";
+  return <span className={`text-[11px] leading-snug ${toneClass}`}>{chip.text}</span>;
+}
+
+export function AdminHome({
+  email,
+  integrationServices = null,
+}: {
+  email: string;
+  integrationServices?: IntegrationServiceStatus[] | null;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
@@ -1491,6 +1515,12 @@ export function AdminHome({ email }: { email: string }) {
                     ) : null}
                   </span>
                   <span className="line-clamp-2 text-xs leading-snug text-[#8a8a8a]">{app.detail}</span>
+                  <AppConnectionChip
+                    service={findIntegrationService(
+                      integrationServices ?? [],
+                      APP_INTEGRATION_SERVICE_ID[app.mark],
+                    )}
+                  />
                 </Link>
               </li>
             ))}

@@ -266,7 +266,7 @@ export function ContentCalendarPanel() {
 
   function openEdit(id: string) {
     setEditId(id);
-    const post = postsById.get(id);
+    const post = posts.find((p) => p.id === id);
     if (post) setDraftDate(post.scheduledOn);
     setSheetOpen(true);
   }
@@ -293,11 +293,9 @@ export function ContentCalendarPanel() {
     return [...set];
   }, [posts]);
 
-  const postsById = useMemo(() => new Map(posts.map((p) => [p.id, p])), [posts]);
-
   const reschedulePost = useCallback(
     async (postId: string, scheduledOn: string) => {
-      const post = postsById.get(postId);
+      const post = posts.find((p) => p.id === postId);
       if (!post || post.scheduledOn === scheduledOn) return;
 
       const previous = posts;
@@ -321,7 +319,7 @@ export function ContentCalendarPanel() {
         toast.error(e instanceof Error ? e.message : "Could not move post");
       }
     },
-    [posts, postsById, toast],
+    [posts, toast],
   );
 
   const onDayDragOver = useCallback((event: DragEvent, dayIso: string) => {

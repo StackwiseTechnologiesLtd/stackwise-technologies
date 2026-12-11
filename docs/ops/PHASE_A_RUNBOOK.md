@@ -4,13 +4,15 @@
 
 **Parent:** [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A. **Blockers for Agency Phase B:** A.T1–A.T6 + integrations **0** and **6.1–6.4** signed off.
 
+**Operator checklist (prod manual steps):** [PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md)
+
 ---
 
 ## Status snapshot (automatable checks)
 
 | Step | What | Repo / local (Nov 2026) | Prod / you |
 | ---- | ---- | ------------------------- | ---------- |
-| **0.T2** | `npm run lint` && `npm test` | ✅ lint 0 errors; 165 tests | Re-run on CI after push |
+| **0.T2** | `npm run lint` && `npm test` | Run `npm run ops:phase-a-check -- --lint` | Re-run on CI after push |
 | **0.T3** | `node scripts/check-no-secrets.mjs` | ✅ exit 0 | — |
 | **0.T4** | `wrangler.jsonc` `vars: {}` | ✅ | — |
 | **0.T1** | Agent Ponytail discipline | Manual judgement | — |
@@ -72,6 +74,16 @@ INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:61-exe
 
 **Last local run (2026-11-28):** smoke OK (6.1+6.2 paths); `61-setup` T1 webhook verify OK (`looial-ig`); `@trylooial` active; GUIDE campaign on media `18396733540166294`; `61-exercise` T4–T8 OK (dry_run). **Prod still needed:** T4 real comment on live post.
 
+**Automated probe (2026-12-11):** `GET` webhook verify on `stackwisetechnologies.com` / `looial-ig` returned `200` + challenge echo.
+
+**One command (repo):**
+
+```bash
+npm run ops:phase-a-check              # secrets, wrangler vars, tests
+npm run ops:phase-a-check -- --lint    # + eslint
+npm run ops:phase-a-check -- --prod    # + prod webhook + ingest (.env.prod, DATABASE_URL)
+```
+
 ---
 
 ## Agency Phase A manual (A.T1–A.T6)
@@ -85,7 +97,7 @@ INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:61-exe
 | **A.T5** | `POST /api/admin/integrations/ingest` with prod secret | `200`; lead in Growth inbox |
 | **A.T6** | One connector harvest; sessions **active** in Growth settings | New signals ≤24h or logged blocker |
 
-**A.T5 example:** see `scripts/huginn-ingest-smoke.mjs` and `.env.prod` `INTEGRATIONS_INGEST_SECRET`. Run `npm run cf:secrets` before testing prod.
+**A.T5 example:** see `scripts/huginn-ingest-smoke.mjs` and `.env.prod` (`INTEGRATIONS_INGEST_SECRET`, `NEXT_PUBLIC_SITE_URL=https://stackwisetechnologies.com`). Optional `INGEST_URL` override. Run `npm run cf:secrets` before testing prod; then `npm run ops:phase-a-check -- --prod`.
 
 **A.T6 example:**
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ContractEngagementOpsPanel } from "@/components/admin/ContractEngagementOpsPanel";
 import { ContractReviewPanel } from "@/components/admin/ContractReviewPanel";
 import { ContractStatusBadge } from "@/components/admin/ContractStatusBadge";
@@ -39,19 +39,16 @@ export function ContractRecord({
   const [side, setSide] = useState<"details" | "terms">("details");
   const [main, setMain] = useState<MainTabId>("overview");
   const [briefOpen, setBriefOpen] = useState(false);
-  const [favorite, setFavorite] = useState(false);
-  const [openDoc, setOpenDoc] = useState<string | null>(null);
-
-  useEffect(() => {
+  const [favorite, setFavorite] = useState(() => {
     try {
       const raw = sessionStorage.getItem(FAVORITES_KEY);
       const ids = raw ? (JSON.parse(raw) as string[]) : [];
-      setFavorite(ids.includes(engagement.id));
+      return ids.includes(engagement.id);
     } catch {
-      setFavorite(false);
+      return false;
     }
-    setOpenDoc(null);
-  }, [engagement.id]);
+  });
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
 
   function toggleFavorite() {
     setFavorite((current) => {
