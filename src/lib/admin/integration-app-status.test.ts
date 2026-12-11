@@ -26,8 +26,29 @@ describe("integration app status", () => {
   ];
 
   it("maps home app marks to integration ids", () => {
-    expect(APP_INTEGRATION_SERVICE_ID.linkedin).toBe("harvest");
+    expect(APP_INTEGRATION_SERVICE_ID.linkedin).toBeUndefined();
     expect(APP_INTEGRATION_SERVICE_ID.huginn).toBe("huginn");
+  });
+
+  it("uses platform sessions for LinkedIn chips", () => {
+    const chip = appIntegrationChip(null, {
+      mark: "linkedin",
+      platformSessions: [
+        {
+          platform: "linkedin",
+          connected: true,
+          sessionStatus: "active",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          lastSyncAt: null,
+          displayLabel: null,
+          lastHealthCheckAt: null,
+          lastError: null,
+          connectedAccountLabel: "Daniel",
+        },
+      ],
+    });
+    expect(chip?.tone).toBe("ok");
+    expect(chip?.text).toContain("Daniel");
   });
 
   it("formats chips from service rows", () => {

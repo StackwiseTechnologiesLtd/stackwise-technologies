@@ -52,7 +52,6 @@ export const adminPipelineNavItems: AdminNavItem[] = [
   { href: "/admin/instagram", label: "Instagram DM", icon: "instagram", match: "prefix" },
   { href: "/admin/growth/discover", label: "Web discover", icon: "discover", match: "prefix" },
   { href: "/admin/growth/outreach", label: "Email outreach", icon: "outreach", match: "prefix" },
-  { href: "/admin/growth/connect", label: "Connect", icon: "connect", match: "prefix" },
   { href: "/admin/growth/settings", label: "Settings", icon: "settings", match: "prefix" },
 ];
 
@@ -189,7 +188,7 @@ export function adminPageTitle(pathname: string): string {
   if (pathname.startsWith("/admin/growth/outreach")) return "Email outreach";
   if (pathname.startsWith("/admin/growth/leads")) return "CRM pipeline";
   if (pathname.startsWith("/admin/growth/settings")) return "Settings";
-  if (pathname.startsWith("/admin/growth/connect")) return "Connect";
+  if (pathname.startsWith("/admin/growth/connect")) return "Platform sign-in";
   if (pathname === "/admin/instagram") return "Overview";
   if (pathname.startsWith("/admin/instagram/")) return instagramPortalTitle(pathname);
   if (pathname === "/admin/crm") return "CRM pipeline";

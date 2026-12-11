@@ -28,6 +28,7 @@ import {
   type MarcThread as Thread,
   type MarcTurn as Turn,
 } from "@/lib/admin/marc-home-threads";
+import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { useToast } from "@/components/ToastProvider";
@@ -125,7 +126,7 @@ const APPS: AppCard[] = [
     mark: "firecrawl",
   },
   {
-    href: "/admin/growth/connect",
+    href: "/admin/integrations",
     name: "Huginn",
     detail: "Webhook leads from the agents you run beside this admin.",
     mark: "huginn",
@@ -724,8 +725,16 @@ function AppMark({ mark }: { mark: AppCard["mark"] }) {
   return <span className={`${box} bg-[#16a34a]`}>fh</span>;
 }
 
-function AppConnectionChip({ service }: { service: IntegrationServiceStatus | null }) {
-  const chip = appIntegrationChip(service);
+function AppConnectionChip({
+  service,
+  mark,
+  platformSessions,
+}: {
+  service: IntegrationServiceStatus | null;
+  mark: keyof typeof APP_INTEGRATION_SERVICE_ID;
+  platformSessions?: PlatformCredentialStatus[] | null;
+}) {
+  const chip = appIntegrationChip(service, { mark, platformSessions: platformSessions ?? undefined });
   if (!chip) return null;
   const toneClass =
     chip.tone === "ok"
@@ -740,11 +749,13 @@ export function AdminHome({
   email,
   greetingHeading,
   integrationServices = null,
+  platformSessions = null,
   companyPulse = null,
 }: {
   email: string;
   greetingHeading: string;
   integrationServices?: IntegrationServiceStatus[] | null;
+  platformSessions?: PlatformCredentialStatus[] | null;
   companyPulse?: CompanyPulse | null;
 }) {
   const router = useRouter();
@@ -1537,6 +1548,8 @@ export function AdminHome({
                   </span>
                   <span className="line-clamp-2 text-xs leading-snug text-[#8a8a8a]">{app.detail}</span>
                   <AppConnectionChip
+                    mark={app.mark}
+                    platformSessions={platformSessions}
                     service={findIntegrationService(
                       integrationServices ?? [],
                       APP_INTEGRATION_SERVICE_ID[app.mark],

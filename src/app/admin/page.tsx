@@ -14,11 +14,15 @@ export default async function AdminHomePage() {
   let integrationServices: Awaited<
     ReturnType<typeof getIntegrationsStatus>
   >["services"] | null = null;
+  let platformSessions: Awaited<
+    ReturnType<typeof getIntegrationsStatus>
+  >["platformSessions"] | null = null;
   let companyPulse: CompanyPulse | null = null;
   if (isDatabaseConfigured()) {
     try {
       const status = await getIntegrationsStatus();
       integrationServices = status.services;
+      platformSessions = status.platformSessions;
     } catch {
       integrationServices = null;
     }
@@ -37,6 +41,7 @@ export default async function AdminHomePage() {
           process.env.TIMEZONE || "Africa/Nairobi",
         )}
         integrationServices={integrationServices}
+        platformSessions={platformSessions}
         companyPulse={companyPulse}
       />
     </Suspense>

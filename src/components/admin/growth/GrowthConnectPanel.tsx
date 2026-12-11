@@ -232,10 +232,10 @@ export function GrowthConnectPanel({ platform }: { platform: GrowthPlatform }) {
       {phase === "complete" && (
         <div className="space-y-3">
           <p className="text-sm text-emerald-400">
-            {label} is connected. You can harvest signals or return to settings.
+            {label} is connected. Encrypted cookies are saved in growth_platform_credentials.
           </p>
-          <Link href="/admin/growth/settings" className={ADMIN_BTN_SECONDARY}>
-            Back to settings
+          <Link href="/admin/integrations" className={ADMIN_BTN_SECONDARY}>
+            Back to integrations
           </Link>
         </div>
       )}
@@ -252,8 +252,8 @@ export function GrowthConnectPanel({ platform }: { platform: GrowthPlatform }) {
         phase === "complete" ||
         phase === "error") && (
         <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-          <Link href="/admin/growth/settings" className={ADMIN_BTN_SECONDARY}>
-            Settings
+          <Link href="/admin/integrations" className={ADMIN_BTN_SECONDARY}>
+            Integrations
           </Link>
         </div>
       )}

@@ -13,6 +13,7 @@ import {
   type IntegrationCatalogApp,
   type IntegrationStatusRow,
 } from "@/lib/admin/integration-catalog";
+import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
@@ -27,6 +28,7 @@ type StatusResponse = {
   services: IntegrationStatusRow[];
   ingestSecretConfigured: boolean;
   appFlags: IntegrationAppFlags;
+  platformSessions: PlatformCredentialStatus[];
 };
 
 function statusLabel(app: IntegrationCatalogApp, connected: boolean): string {
@@ -63,6 +65,7 @@ export function IntegrationsWorkspace() {
   }, [load]);
 
   const services = data?.services ?? [];
+  const platformSessions = data?.platformSessions ?? [];
   const flags: IntegrationAppFlags = data?.appFlags ?? {
     slack: false,
     paystack: false,
@@ -70,13 +73,13 @@ export function IntegrationsWorkspace() {
   };
 
   const connectedCount = INTEGRATION_CATALOG.filter((app) =>
-    isIntegrationAppConnected(app, services, flags),
+    isIntegrationAppConnected(app, services, flags, platformSessions),
   ).length;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return INTEGRATION_CATALOG.filter((app) => {
-      const connected = isIntegrationAppConnected(app, services, flags);
+      const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
       if (scope === "connected" && !connected) return false;
       if (category !== "All" && app.category !== category) return false;
       if (!q) return true;
@@ -86,7 +89,7 @@ export function IntegrationsWorkspace() {
         app.detail.toLowerCase().includes(q)
       );
     });
-  }, [category, flags, query, scope, services]);
+  }, [category, flags, platformSessions, query, scope, services]);
 
   const groups = useMemo(() => {
     if (category !== "All" || query.trim()) {
@@ -104,7 +107,7 @@ export function IntegrationsWorkspace() {
 
   const openApp = INTEGRATION_CATALOG.find((app) => app.id === selectedId) ?? null;
   const openConnected = openApp
-    ? isIntegrationAppConnected(openApp, services, flags)
+    ? isIntegrationAppConnected(openApp, services, flags, platformSessions)
     : false;
 
   return (
@@ -251,12 +254,12 @@ export function IntegrationsWorkspace() {
                 id: "status",
                 label: "Status",
                 sortValue: (app) =>
-                  isIntegrationAppConnected(app, services, flags)
+                  isIntegrationAppConnected(app, services, flags, platformSessions)
                     ? "Connected"
                     : "Not connected",
                 className: "text-muted",
                 render: (app) =>
-                  isIntegrationAppConnected(app, services, flags)
+                  isIntegrationAppConnected(app, services, flags, platformSessions)
                     ? "Connected"
                     : "Not connected",
               },
@@ -265,7 +268,7 @@ export function IntegrationsWorkspace() {
                 label: " ",
                 align: "right",
                 render: (app) => {
-                  const connected = isIntegrationAppConnected(app, services, flags);
+                  const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
                   const href = integrationActionHref(app, connected);
                   return (
                     <Link href={href} className="text-accent hover:underline">
@@ -287,7 +290,7 @@ export function IntegrationsWorkspace() {
                 <h2 className="text-sm font-medium text-muted">{group.title}</h2>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {group.apps.map((app) => {
-                    const connected = isIntegrationAppConnected(app, services, flags);
+                    const connected = isIntegrationAppConnected(app, services, flags, platformSessions);
                     const href = integrationActionHref(app, connected);
                     return (
                       <li key={`${group.title}-${app.id}`}>

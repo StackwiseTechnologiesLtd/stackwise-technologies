@@ -1,6 +1,8 @@
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import type { LeadSource } from "@/lib/growth/types";
+import { listCredentialStatus } from "@/lib/growth/repository";
+import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import { getInstagramOpsStatus } from "@/lib/instagram/repository";
 import {
   integrationAppFlagsFromEnv,
@@ -52,6 +54,7 @@ export async function getIntegrationsStatus(options?: {
   services: IntegrationServiceStatus[];
   ingestSecretConfigured: boolean;
   appFlags: IntegrationAppFlags;
+  platformSessions: PlatformCredentialStatus[];
 }> {
   await ready();
   const sql = getSql();
@@ -116,7 +119,10 @@ export async function getIntegrationsStatus(options?: {
     };
   }
 
-  const ig = await getInstagramOpsStatus();
+  const [ig, platformSessions] = await Promise.all([
+    getInstagramOpsStatus(),
+    listCredentialStatus(),
+  ]);
   const appFlags = options?.probeFirecrawl
     ? await resolveIntegrationAppFlags({ probeFirecrawl: true })
     : integrationAppFlagsFromEnv();
@@ -124,6 +130,7 @@ export async function getIntegrationsStatus(options?: {
   return {
     ingestSecretConfigured,
     appFlags,
+    platformSessions,
     services: [
       service("harvest", "LinkedIn / X harvest"),
       service("huginn", "Huginn webhooks"),

@@ -1,5 +1,10 @@
-import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
+import { isPlatformSessionActive } from "@/lib/growth/platform-session";
+import type {
+  GrowthPlatform,
+  PlatformCredentialStatus,
+} from "@/lib/growth/types";
 import type { IntegrationAppFlags } from "@/lib/integrations/app-flags";
+import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
 
 export type { IntegrationAppFlags };
 
@@ -35,6 +40,8 @@ export type IntegrationCatalogApp = {
   recommended?: boolean;
   mark: IntegrationAppMark;
   statusFlag?: keyof IntegrationAppFlags;
+  /** LinkedIn / X login cookie in `growth_platform_credentials`. */
+  statusPlatform?: GrowthPlatform;
   statusIds?: IntegrationServiceStatus["id"][];
 };
 
@@ -91,26 +98,26 @@ export const INTEGRATION_CATALOG: IntegrationCatalogApp[] = [
     id: "linkedin",
     name: "LinkedIn",
     href: "/admin/growth/linkedin",
-    connectHref: "/admin/growth/connect",
+    connectHref: "/admin/growth/connect?platform=linkedin",
     category: "Pipeline",
     action: "Harvested conversations and job posts",
     detail: "Sign in once, then harvested conversations and job posts flow into the pipeline.",
     features: ["Connect a session in Chromium", "See harvested conversations and jobs"],
     recommended: true,
     mark: "linkedin",
-    statusIds: ["harvest", "linkedin_jobs"],
+    statusPlatform: "linkedin",
   },
   {
     id: "x",
     name: "X",
     href: "/admin/growth/inbox",
-    connectHref: "/admin/growth/connect",
+    connectHref: "/admin/growth/connect?platform=x",
     category: "Communication",
     action: "Posts and hiring replies in the inbox",
     detail: "Posts and hiring replies pulled into the inbox.",
     features: ["See posts pulled into the inbox"],
     mark: "x",
-    statusIds: ["harvest"],
+    statusPlatform: "x",
   },
   {
     id: "firecrawl",
@@ -172,7 +179,11 @@ export function isIntegrationAppConnected(
   app: IntegrationCatalogApp,
   services: IntegrationStatusRow[],
   flags: IntegrationAppFlags,
+  platformSessions?: PlatformCredentialStatus[],
 ): boolean {
+  if (app.statusPlatform) {
+    return isPlatformSessionActive(platformSessions, app.statusPlatform);
+  }
   if (app.statusFlag) return flags[app.statusFlag];
   if (!app.statusIds?.length) return false;
   return app.statusIds.some((id) => {

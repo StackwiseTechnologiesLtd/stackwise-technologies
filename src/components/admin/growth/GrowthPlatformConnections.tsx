@@ -58,7 +58,9 @@ export function GrowthPlatformConnections() {
 
   function openConnect(platform: GrowthPlatform) {
     setConnecting(platform);
-    router.push(`/admin/growth/connect?platform=${platform}`);
+    router.push(
+      `/admin/growth/connect?platform=${platform}`,
+    );
   }
 
   if (loading) {
