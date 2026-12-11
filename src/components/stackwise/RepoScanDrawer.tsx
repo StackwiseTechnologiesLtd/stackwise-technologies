@@ -320,7 +320,6 @@ function ScanChart({ days }: { days: ScanChartDay[] }) {
   const activeIndex = hovered ?? focusIndex;
   const activeDay = activeIndex !== null ? days[activeIndex] : null;
   const bars = useMemo(() => chartBarGeometry(days), [days]);
-  const gridSteps = [0.25, 0.5, 0.75, 1];
 
   return (
     <div className="sw-rs-chart-wrap">
@@ -340,20 +339,6 @@ function ScanChart({ days }: { days: ScanChartDay[] }) {
         aria-label="Scan history bar chart, last 30 days"
         onMouseLeave={() => setHovered(null)}
       >
-        {gridSteps.map((step) => {
-          const y = CHART_BASELINE - CHART_PLOT_H * step;
-          return (
-            <line
-              key={step}
-              x1={0}
-              x2={CHART_VIEW_W}
-              y1={y}
-              y2={y}
-              className="sw-rs-chart-grid"
-            />
-          );
-        })}
-        <line x1={0} y1={CHART_BASELINE} x2={CHART_VIEW_W} y2={CHART_BASELINE} className="sw-rs-chart-baseline" />
         {bars.map((bar, i) => {
           const active = activeIndex === i;
           const dim = activeIndex !== null && !active;
@@ -459,28 +444,40 @@ function GitHubIcon() {
 }
 
 function BranchIcon({ kind }: { kind: "branch" | "tag" | "pr" }) {
+  const iconProps = {
+    viewBox: "0 0 16 16",
+    className: "sw-rs-branch-icon",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.35,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+
   if (kind === "tag") {
     return (
-      <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.25">
-        <path d="M5.5 3.5h5v3H5.5z" />
-        <path d="M8 6.5v6M6 12.5h4" strokeLinecap="round" />
+      <svg {...iconProps}>
+        <path d="M4.25 8 8 4.25 12.75 9 8 13.75 4.25 8Z" />
+        <circle cx="7.75" cy="6.25" r="0.85" fill="currentColor" stroke="none" />
       </svg>
     );
   }
   if (kind === "pr") {
     return (
-      <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.25">
-        <circle cx="4.5" cy="4" r="1.75" />
-        <circle cx="4.5" cy="12" r="1.75" />
-        <path d="M6.25 4h4.25a2 2 0 0 1 2 2v2.5M6.25 12h3.5a1.5 1.5 0 0 0 0-3H9" strokeLinecap="round" />
+      <svg {...iconProps}>
+        <circle cx="4.75" cy="4" r="2" />
+        <circle cx="4.75" cy="12" r="2" />
+        <path d="M6.75 4h4.75a2.5 2.5 0 0 1 2.5 2.5V8.5" />
+        <path d="M6.75 12h3.25a1.75 1.75 0 1 0 0-3.5H8.25" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.25">
-      <circle cx="4.5" cy="4" r="1.75" />
-      <circle cx="11.5" cy="11" r="1.75" />
-      <path d="M6.25 4h2.75a2 2 0 0 1 2 2v2.75" strokeLinecap="round" />
+    <svg {...iconProps}>
+      <circle cx="4.75" cy="3.75" r="2" />
+      <path d="M6.75 3.75H9.75a2.25 2.25 0 0 1 2.25 2.25v4.75a1.75 1.75 0 0 0 1.75 1.75" />
+      <circle cx="13.75" cy="12.5" r="2" />
     </svg>
   );
 }

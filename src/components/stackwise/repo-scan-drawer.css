@@ -210,18 +210,6 @@
   overflow: visible;
 }
 
-.sw-rs-chart-grid {
-  stroke: color-mix(in srgb, var(--rs-border) 85%, transparent);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.sw-rs-chart-baseline {
-  stroke: color-mix(in srgb, var(--rs-muted) 55%, var(--rs-border));
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
 .sw-rs-chart-hit {
   fill: transparent;
   cursor: pointer;
@@ -323,7 +311,19 @@
 }
 
 .sw-rs-row-icon {
+  display: flex;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   color: var(--rs-muted);
+}
+
+.sw-rs-branch-icon {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .sw-rs-row-title {
