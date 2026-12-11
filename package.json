@@ -21,6 +21,7 @@
     "check:no-secrets": "node scripts/check-no-secrets.mjs",
     "ops:phase-a-check": "node scripts/phase-a-check.mjs",
     "ops:phase-a-preflight": "node scripts/phase-a-preflight.mjs",
+    "ops:autopilot": "node scripts/company-autopilot.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:worker": "OPENNEXT_CLOUDFLARE_BUILD=1 opennextjs-cloudflare build",

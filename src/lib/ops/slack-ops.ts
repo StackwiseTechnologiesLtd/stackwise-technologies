@@ -10,6 +10,7 @@ import {
 import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { executeApprovedAction } from "@/lib/ops/approval-execute";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
+import { formatMarcPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -122,7 +123,7 @@ async function chatReply(text: string, context?: string): Promise<MarcReply> {
     followUps.length
       ? `${followUps.length} follow-ups due.`
       : "No follow-ups due.",
-    "Tools he can run: web search, Slack notes, and integration status. Email and agreements wait for a yes. He cannot act in Instagram, Huginn, freehire, or LinkedIn yet.",
+    "Tools he can run: web search, Slack notes, integration status, and CRM pipeline counts. Email and agreements wait for a yes. He reads Instagram, Huginn, freehire, and LinkedIn; he does not act there without an approval path.",
   ].join(" ");
 
   if (!isOpenRouterConfigured()) {
@@ -185,6 +186,10 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "integration_status") {
     return { text: await reportIntegrations(), asked: null };
+  }
+
+  if (intent.type === "pipeline") {
+    return { text: await formatMarcPipelineSummary(), asked: null };
   }
 
   if (intent.type === "discover") {

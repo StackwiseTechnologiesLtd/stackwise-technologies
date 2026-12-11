@@ -1,6 +1,10 @@
 export const growthPlatforms = ["linkedin", "x"] as const;
 export type GrowthPlatform = (typeof growthPlatforms)[number];
 
+/** Social surface on a lead (includes channels without Playwright harvest). */
+export const leadPlatforms = [...growthPlatforms, "instagram"] as const;
+export type LeadPlatform = (typeof leadPlatforms)[number];
+
 /** How the lead entered the system (distinct from social platform). */
 export const leadSources = [
   "harvest",
@@ -9,6 +13,7 @@ export const leadSources = [
   "freehire",
   "linkedin_jobs",
   "firecrawl",
+  "instagram",
 ] as const;
 export type LeadSource = (typeof leadSources)[number];
 
@@ -82,7 +87,7 @@ export type GrowthLead = {
   companyName: string | null;
   profileUrl: string | null;
   email: string | null;
-  platform: GrowthPlatform | null;
+  platform: LeadPlatform | null;
   leadSource: LeadSource;
   icpScore: number;
   intentScore: number;

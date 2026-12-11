@@ -48,6 +48,7 @@ describe("Marc intent", () => {
   it("lists tools separately from checking whether they are connected", () => {
     expect(classifyMarcIntent("what can you do")).toEqual({ type: "list_tools" });
     expect(classifyMarcIntent("check integrations")).toEqual({ type: "integration_status" });
+    expect(classifyMarcIntent("how's the pipeline")).toEqual({ type: "pipeline" });
   });
 
   it("starts outreach only when asked to run it", () => {

@@ -10,6 +10,7 @@ export type MarcIntent =
   | { type: "standup" }
   | { type: "list_tools" }
   | { type: "integration_status" }
+  | { type: "pipeline" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -63,6 +64,11 @@ export function classifyMarcIntent(
   }
   if (/\b(check integrations|integration status|are the integrations)\b/.test(normalized)) {
     return { type: "integration_status" };
+  }
+  if (
+    /\b(pipeline|crm|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized)
+  ) {
+    return { type: "pipeline" };
   }
 
   if (

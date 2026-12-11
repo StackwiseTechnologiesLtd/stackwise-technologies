@@ -172,8 +172,11 @@ async function main() {
     blockers += 1;
   } else {
     for (const g of growth) {
-      const ok = g.session_status === "active";
-      if (!ok) blockers += 1;
+      if (g.session_status !== "active") {
+        console.log(
+          `  ⚠ ${g.platform} is ${g.session_status} — run npm run growth:connect when you want harvest again`,
+        );
+      }
       console.log(
         `  ${g.platform}: ${g.session_status}${g.connected_account_label ? ` (${g.connected_account_label})` : ""}  health=${fmt(g.last_health_check_at)}  sync=${fmt(g.last_sync_at)}`,
       );
@@ -228,9 +231,8 @@ async function main() {
   const igLeadCount = igLeads[0]?.n ?? 0;
   if (igLeadCount === 0) {
     console.log(
-      "\nNote: Phase 6.4 CRM bridge (auto growth_leads from IG) is not signed off in repo yet.",
+      "\nNote: No growth_leads from Instagram yet — bridge runs after first prod DM *sent* (6.1.T4).",
     );
-    console.log("  Complete 6.1–6.3 on prod first; treat 6.4 / A.T3 CRM promote as a follow-on sprint.");
   }
 
   if (blockers > 0) {

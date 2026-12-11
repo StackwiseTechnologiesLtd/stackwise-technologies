@@ -30,6 +30,7 @@ import {
   type MarcTurn as Turn,
 } from "@/lib/admin/marc-home-threads";
 import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
+import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -43,6 +44,7 @@ const SKILLS = [
   { label: "Follow-ups", detail: "Who has not replied yet", prompt: "What follow-ups are due?" },
   { label: "Approvals", detail: "Letters and agreements waiting on you", prompt: "What's waiting?" },
   { label: "Integrations", detail: "Which tools are connected", prompt: "Check integrations" },
+  { label: "Pipeline", detail: "CRM stage counts", prompt: "How's the pipeline?" },
 ];
 
 const ADDS = [
@@ -736,9 +738,11 @@ function AppConnectionChip({ service }: { service: IntegrationServiceStatus | nu
 export function AdminHome({
   email,
   integrationServices = null,
+  companyPulse = null,
 }: {
   email: string;
   integrationServices?: IntegrationServiceStatus[] | null;
+  companyPulse?: CompanyPulse | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1190,6 +1194,19 @@ export function AdminHome({
           Good {dayPart()}, {greetingName(email)}
         </h1>
         <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
+        {companyPulse ? (
+          <p className="max-w-md text-sm leading-snug text-[#a3a3a3]">
+            {companyPulse.headline}
+            {companyPulse.pendingApprovals > 0 ? (
+              <>
+                {" "}
+                <Link href="/admin/approvals" className="text-[#e5e5e5] underline-offset-2 hover:underline">
+                  Review
+                </Link>
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </header>
 
       <div className="mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6">

@@ -9,6 +9,7 @@ const sourceLabels: Record<LeadSource, string> = {
   linkedin_jobs: "LinkedIn Jobs",
   firecrawl: "Firecrawl",
   manual: "manual capture",
+  instagram: "Instagram DM",
 };
 
 export async function syncIngestedLeadToCrm(

@@ -7,6 +7,7 @@ import {
 import { recordOutboundInstagramMessage } from "@/lib/instagram/inbox-repository";
 import { renderInstagramTemplate } from "@/lib/instagram/keyword";
 import { appendTrackedButtonsToMessage } from "@/lib/instagram/tracked-links";
+import { bridgeInstagramDeliveryToGrowth } from "@/lib/instagram/growth-bridge";
 import {
   getAccountAccessToken,
   getAccountIgUserId,
@@ -132,6 +133,20 @@ export async function processInstagramDelivery(deliveryId: string): Promise<void
     sentAt: new Date().toISOString(),
   });
   await logOutbound({ externalMessageId: result.messageId, sendStatus: "sent" });
+
+  try {
+    await bridgeInstagramDeliveryToGrowth({
+      deliveryId,
+      campaignName: campaign.name,
+      recipientUsername: delivery.recipientUsername,
+      recipientIgsid: delivery.recipientIgsid,
+      accountId: delivery.accountId,
+      triggerType: delivery.triggerType,
+      mediaId: campaign.mediaId,
+    });
+  } catch (error) {
+    console.error("[instagram] growth bridge failed", deliveryId, error);
+  }
 
   if (isComment && campaign.publicReplyTemplate?.trim()) {
     const publicText = renderInstagramTemplate(campaign.publicReplyTemplate, {
