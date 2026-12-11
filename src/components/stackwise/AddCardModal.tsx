@@ -29,7 +29,7 @@ export type AddCardModalProps = {
 const DEFAULT_VALUES: AddCardFormValues = {
   cardNumber: "4242 4242 4242 4242",
   expiry: "08 / 28",
-  cvc: "···",
+  cvc: "",
   name: "Ethan Cole",
   country: "us",
   defaultMethod: true,
@@ -80,11 +80,11 @@ export function AddCardModal({
         {onClose ? (
           <button
             type="button"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--admin-border)] bg-[var(--admin-surface)] text-lg leading-none text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
+            className="sw-add-card-close grid size-8 shrink-0 place-items-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)]"
             aria-label="Close"
             onClick={onClose}
           >
-            ×
+            <CloseGlyphIcon />
           </button>
         ) : null}
       </header>
@@ -104,10 +104,13 @@ export function AddCardModal({
                 <CardGlyphIcon small />
               </span>
               <input
-                className={`${ADMIN_INPUT} sw-add-card-accent pl-9 pr-14`}
+                className={`${ADMIN_INPUT} sw-add-card-input sw-add-card-input--number sw-add-card-accent pl-9 pr-14`}
                 value={values.cardNumber}
-                onChange={(e) => patch("cardNumber", e.target.value)}
+                onChange={(e) => patch("cardNumber", formatCardNumber(e.target.value))}
+                inputMode="numeric"
                 autoComplete="cc-number"
+                maxLength={23}
+                placeholder="0000 0000 0000 0000"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded bg-[#1a1f71] px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white">
                 VISA
@@ -118,19 +121,25 @@ export function AddCardModal({
           <div className="grid grid-cols-2 gap-3">
             <Field label="Expiry">
               <input
-                className={ADMIN_INPUT}
+                className={`${ADMIN_INPUT} sw-add-card-input sw-add-card-input--number`}
                 value={values.expiry}
-                onChange={(e) => patch("expiry", e.target.value)}
+                onChange={(e) => patch("expiry", formatExpiry(e.target.value))}
+                inputMode="numeric"
                 autoComplete="cc-exp"
+                maxLength={7}
+                placeholder="MM / YY"
               />
             </Field>
             <Field label="CVC">
               <div className="relative">
                 <input
-                  className={`${ADMIN_INPUT} pr-9`}
+                  className={`${ADMIN_INPUT} sw-add-card-input sw-add-card-input--number pr-9`}
                   value={values.cvc}
-                  onChange={(e) => patch("cvc", e.target.value)}
+                  onChange={(e) => patch("cvc", formatCvc(e.target.value))}
+                  inputMode="numeric"
                   autoComplete="cc-csc"
+                  maxLength={4}
+                  placeholder="···"
                 />
                 <span
                   className="pointer-events-none absolute right-3 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded-full border border-[var(--admin-border)] text-[9px] text-muted"
@@ -149,16 +158,19 @@ export function AddCardModal({
                 <UserGlyphIcon />
               </span>
               <input
-                className={`${ADMIN_INPUT} pl-9`}
+                className={`${ADMIN_INPUT} sw-add-card-input pl-9`}
                 value={values.name}
-                onChange={(e) => patch("name", e.target.value)}
+                onChange={(e) => patch("name", formatCardholderName(e.target.value))}
                 autoComplete="cc-name"
+                maxLength={64}
+                placeholder="Name on card"
               />
             </div>
           </Field>
 
           <Field label="Country" hint="Used for tax and fraud checks">
             <StackwiseSelect
+              className="sw-add-card-select"
               aria-label="Country"
               value={values.country}
               onChange={(v) => patch("country", v)}
@@ -185,7 +197,7 @@ export function AddCardModal({
               brand="Harbor & Co."
               last4={lastFour(values.cardNumber)}
               name={values.name}
-              expiry={values.expiry.replace(/\s/g, "")}
+              expiry={previewExpiry(values.expiry)}
             />
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
               <LockGlyphIcon />
@@ -213,9 +225,34 @@ export function AddCardModal({
   );
 }
 
+function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 19);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
+}
+
+function formatExpiry(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+}
+
+function formatCvc(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, 4);
+}
+
+function formatCardholderName(raw: string): string {
+  return raw.replace(/[^\p{L}\s'.-]/gu, "").slice(0, 64);
+}
+
 function lastFour(cardNumber: string): string {
   const digits = cardNumber.replace(/\D/g, "");
   return digits.slice(-4) || "4242";
+}
+
+function previewExpiry(expiry: string): string {
+  const digits = expiry.replace(/\D/g, "");
+  if (digits.length < 4) return expiry.replace(/\s/g, "") || "··/··";
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}`;
 }
 
 function Field({
@@ -263,7 +300,9 @@ export function PaymentCardPreview({
         <div className="mt-auto flex items-end justify-between gap-2 pt-4 text-[9px] uppercase tracking-wide text-white/75">
           <div>
             <div>Cardholder</div>
-            <div className="mt-0.5 text-xs font-medium normal-case tracking-normal text-white">{name}</div>
+            <div className="mt-0.5 truncate text-xs font-medium normal-case tracking-normal text-white">
+              {name.trim() || "—"}
+            </div>
           </div>
           <div className="text-center">
             <div>Expires</div>
@@ -310,6 +349,14 @@ function BankGlyphIcon() {
       <path d="M3 8.5L10 4l7 4.5" />
       <path d="M4.5 8.5V14M8 8.5V14M12 8.5V14M15.5 8.5V14" />
       <path d="M3.5 14h13" />
+    </svg>
+  );
+}
+
+function CloseGlyphIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" strokeLinecap="round" />
     </svg>
   );
 }
