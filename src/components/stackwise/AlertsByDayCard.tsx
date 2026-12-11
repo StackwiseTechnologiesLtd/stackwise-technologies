@@ -101,6 +101,14 @@ function pointTooltipTitle(day: AlertsByDayPoint, total: number): string {
   return day.tooltipTitle ?? `${day.label} · ${total} alerts`;
 }
 
+function pointTooltipDetail(day: AlertsByDayPoint): string {
+  if (day.tooltipDetail) return day.tooltipDetail;
+  if (day.escalated > 0) {
+    return `Mixed day · ${day.escalated} escalated`;
+  }
+  return "Routine only";
+}
+
 function selectionFrame(bar: BarGeom): { x: number; y: number; width: number; height: number } {
   const stackH = bar.routineH + bar.escalatedH;
   const stackTop = CHART_BASELINE - stackH;
@@ -293,9 +301,7 @@ function AlertsByDayChart({
                 <span className="sw-abd-chart-tip-dot" aria-hidden />
                 {pointTooltipTitle(activeBar.day, activeBar.total)}
               </p>
-              {activeBar.day.tooltipDetail ? (
-                <p className="sw-abd-chart-tip-detail">{activeBar.day.tooltipDetail}</p>
-              ) : null}
+              <p className="sw-abd-chart-tip-detail">{pointTooltipDetail(activeBar.day)}</p>
             </div>
           ) : null}
 
