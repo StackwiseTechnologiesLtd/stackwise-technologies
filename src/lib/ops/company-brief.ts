@@ -34,7 +34,7 @@ export async function formatMarcCompanyBrief(): Promise<string> {
   }
   if (pulse.triageLeads > 0) {
     detail.push(
-      `• ${pulse.triageLeads} lead${pulse.triageLeads === 1 ? "" : "s"} to triage — /admin/growth/inbox · /admin/crm`,
+      `• ${pulse.triageLeads} lead${pulse.triageLeads === 1 ? "" : "s"} to triage — /admin/growth/inbox · say promote top 3 to CRM or promote the top fit and draft outreach`,
     );
     const triageLines = await triageBriefLines();
     if (triageLines.length > 0) detail.push(...triageLines);
@@ -59,7 +59,9 @@ export async function formatMarcCompanyBrief(): Promise<string> {
   const actions: string[] = [];
   if (pending.length > 0) actions.push("Clear the approval queue first");
   else if (pulse.followUpsDue > 0) actions.push("Draft follow-up bumps");
-  if (pulse.triageLeads > 0) actions.push("Triage Growth inbox");
+  if (pulse.triageLeads > 0) {
+    actions.push("Triage Growth inbox or promote top fits to CRM");
+  }
   if (crm && crm.byStage.find((r) => r.stage === "new" && r.count > 0)) {
     actions.push("Move qualified CRM cards out of New");
   }

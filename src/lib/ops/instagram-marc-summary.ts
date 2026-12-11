@@ -2,6 +2,12 @@ import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 
+function formatTimestampChip(iso: string | Date | null | undefined): string {
+  if (!iso) return "none logged yet";
+  const text = iso instanceof Date ? iso.toISOString() : String(iso);
+  return text.slice(0, 16).replace("T", " ");
+}
+
 export async function formatMarcInstagramStatus(): Promise<string> {
   if (!isDatabaseConfigured()) {
     return "I can't reach the database for Instagram status.";
@@ -27,9 +33,7 @@ export async function formatMarcInstagramStatus(): Promise<string> {
     return lines.join("\n");
   }
 
-  lines.push(
-    `Connected. Last successful send: ${ig.lastSuccessAt ? ig.lastSuccessAt.slice(0, 16).replace("T", " ") : "none logged yet"}.`,
-  );
+  lines.push(`Connected. Last successful send: ${formatTimestampChip(ig.lastSuccessAt)}.`);
   if (failed24h > 0) {
     lines.push(`${failed24h} failed deliver${failed24h === 1 ? "y" : "ies"} in the last 24h.`);
     lines.push("Check /admin/instagram/activity and /admin/instagram/inbox.");

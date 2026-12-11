@@ -32,6 +32,13 @@ test.describe("Admin home UI (browser)", () => {
     await expect(page.locator("#marc-prompt")).toHaveValue(/waiting/i);
   });
 
+  test("home: Promote to CRM skill fills composer", async ({ page }) => {
+    await page.goto("/admin");
+    await page.getByRole("button", { name: "Skills" }).click();
+    await page.getByRole("button", { name: "Promote to CRM" }).click();
+    await expect(page.locator("#marc-prompt")).toHaveValue(/Promote the top fit to CRM/i);
+  });
+
   test("home: applications section lists integrations", async ({ page }) => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: /Suggested applications/i })).toBeVisible();

@@ -8,7 +8,9 @@ npm run test:e2e:install         # once per machine / CI
 npm run test:e2e                 # Playwright on http://127.0.0.1:3099
 ```
 
-Vitest unit/integration tests: `npm test` (includes growth bridge, company pulse, Marc intents).
+Vitest unit/integration tests: `npm test` (includes growth bridge, company pulse, Marc intents, promote + outreach chain mocks).
+
+Autonomy API suite (`e2e/autonomy-api.spec.ts`) covers pulse, integrations, Marc intents (work plan, triage, promote batch, promote-and-draft `follow`, Instagram status).
 
 ## Environment
 

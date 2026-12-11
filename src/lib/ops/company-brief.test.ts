@@ -50,5 +50,6 @@ describe("formatMarcCompanyBrief", () => {
     expect(text).toMatch(/follow-up/);
     expect(text).toMatch(/Suggested order/);
     expect(text).toMatch(/Clear the approval queue/);
+    expect(text).toMatch(/promote top 3 to CRM/);
   });
 });

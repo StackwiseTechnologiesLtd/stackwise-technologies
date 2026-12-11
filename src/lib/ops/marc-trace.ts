@@ -112,6 +112,19 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
         { icon: "search", label: "Drafted outreach" },
         { icon: "mail", label: "Queued letters for approval" },
       ];
+    case "promote_crm":
+      return intent.draftOutreach
+        ? [
+            { icon: "doc", label: "Promoted to CRM" },
+            { icon: "mail", label: "Drafted outreach for approval" },
+          ]
+        : [
+            {
+              icon: "doc",
+              label:
+                intent.count > 1 ? `Promoted ${intent.count} leads to CRM` : "Promoted to CRM",
+            },
+          ];
     case "list_tools":
       return [{ icon: "doc", label: "Listed Marc's tools" }];
     default: {

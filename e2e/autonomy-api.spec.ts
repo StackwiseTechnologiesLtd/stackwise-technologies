@@ -62,6 +62,16 @@ test.describe("Autonomy APIs", () => {
     expect(json.text).toContain("I can use these");
   });
 
+  test("marc instagram_status intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "instagram delivery status" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Instagram|Not connected/i);
+  });
+
   test("marc inbox_triage intent", async ({ request }) => {
     const res = await request.post("/api/admin/marc", {
       headers: headers(),
