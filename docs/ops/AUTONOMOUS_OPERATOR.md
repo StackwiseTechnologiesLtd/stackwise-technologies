@@ -55,7 +55,7 @@ npm run ops:phase-a-check -- --prod --lint
 npm run ops:phase-a-preflight
 ```
 
-Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* · *What needs triage?* · *Promote the top fit to CRM* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Instagram delivery status* · *Check integrations.*
+Admin home shows **company pulse** (pending sends, triage, IG failures). Ask Marc: *What should I work on today?* · *What needs triage?* · *Promote the top fit to CRM* · *Promote top 3 to CRM* · *Promote the top fit to CRM and draft outreach* · *What’s waiting?* · *How’s the pipeline?* · *What came from Huginn recently?* · *Instagram delivery status* · *Check integrations.*
 
 ## Related
 

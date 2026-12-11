@@ -67,6 +67,20 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("promote the top fit to CRM")).toEqual({
       type: "promote_crm",
       hint: "top",
+      count: 1,
+      draftOutreach: false,
+    });
+    expect(classifyMarcIntent("promote top 3 to CRM")).toEqual({
+      type: "promote_crm",
+      hint: "top",
+      count: 3,
+      draftOutreach: false,
+    });
+    expect(classifyMarcIntent("promote the top fit to CRM and draft outreach")).toEqual({
+      type: "promote_crm",
+      hint: "top",
+      count: 1,
+      draftOutreach: true,
     });
   });
 

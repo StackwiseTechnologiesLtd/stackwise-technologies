@@ -28,7 +28,13 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
     case "instagram_status":
       return "I'll check Instagram connection and recent delivery health.";
     case "promote_crm":
-      return "I'll promote that Growth lead into the CRM pipeline.";
+      return intent.draftOutreach
+        ? intent.count > 1
+          ? `I'll promote the top ${intent.count} Growth leads to CRM and draft outreach for your yes.`
+          : "I'll promote that Growth lead to CRM and draft outreach for your yes."
+        : intent.count > 1
+          ? `I'll promote the top ${intent.count} Growth leads into the CRM pipeline.`
+          : "I'll promote that Growth lead into the CRM pipeline.";
     case "list_followups":
       return "I'll list who is due a follow-up bump and read recent outreach.";
     case "run_outreach":

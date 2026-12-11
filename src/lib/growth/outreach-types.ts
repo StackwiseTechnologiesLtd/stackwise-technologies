@@ -59,4 +59,6 @@ export type RunOutreachOptions = {
   delivery?: "dry" | "immediate" | "approval";
   /** Skip anyone who already has a draft, and take the newest leads first. */
   onlyUndrafted?: boolean;
+  /** When set, only these growth_leads ids are drafted (order preserved). */
+  leadIds?: string[];
 };

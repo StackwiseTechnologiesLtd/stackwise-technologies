@@ -228,9 +228,43 @@ export async function runOutreachCampaign(
 
   const leadSource = options.leadSource?.trim() || null;
   const skipDrafted = options.onlyUndrafted === true;
+  const scopedLeadIds =
+    options.leadIds?.map((id) => id.trim()).filter(Boolean) ?? [];
 
   const leadRows = asRows<LeadOutreachRow>(
-    leadSource
+    scopedLeadIds.length > 0
+      ? await sql`
+          SELECT
+            l.id,
+            l.full_name,
+            l.role_title,
+            l.company_name,
+            l.profile_url,
+            l.email,
+            l.platform,
+            l.composite_score,
+            l.score_reasons,
+            l.profile_summary,
+            s.body_text,
+            s.context_summary,
+            p.email AS crm_email,
+            l.lead_source
+          FROM growth_leads l
+          LEFT JOIN growth_signals s ON s.id = l.signal_id
+          LEFT JOIN crm_people p ON p.growth_lead_id = l.id
+          WHERE l.id = ANY(${scopedLeadIds}::uuid[])
+            AND (
+              (l.email IS NOT NULL AND trim(l.email) <> '')
+              OR (p.email IS NOT NULL AND trim(p.email) <> '')
+            )
+          AND NOT EXISTS (
+            SELECT 1 FROM growth_outreach_items oi
+            WHERE oi.lead_id = l.id AND oi.status = 'sent'
+          )
+          ORDER BY l.composite_score DESC
+          LIMIT ${limit}
+        `
+      : leadSource
       ? await sql`
           SELECT
             l.id,

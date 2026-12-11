@@ -16,7 +16,7 @@ import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { formatMarcGrowthTriageSummary } from "@/lib/ops/growth-triage-summary";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
 import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
-import { marcPromoteLeadToCrm } from "@/lib/ops/marc-promote-crm";
+import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -232,7 +232,37 @@ export async function handleMarcTurn(input: {
   }
 
   if (intent.type === "promote_crm") {
-    return { text: await marcPromoteLeadToCrm(intent.hint), asked: null };
+    const { text, leadIds } = await marcPromoteLeadsToCrm({
+      hint: intent.hint,
+      count: intent.count,
+    });
+    if (!intent.draftOutreach || leadIds.length === 0) {
+      return { text, asked: null };
+    }
+    return {
+      text: `${text}\n\nDrafting outreach for ${leadIds.length === 1 ? "that lead" : "those leads"}…`,
+      asked: null,
+      later: async () => {
+        const { items } = await runOutreachCampaign({
+          limit: leadIds.length,
+          leadIds,
+          createdBy: "marc",
+          delivery: "approval",
+          onlyUndrafted: true,
+        });
+        const waiting = items.filter((item) => item.status === "awaiting_approval").length;
+        if (waiting === 0) {
+          return {
+            text: "They're in CRM but I couldn't draft outreach (missing email or already drafted/sent).",
+            asked: null,
+          };
+        }
+        return {
+          text: `Drafted ${waiting} for approval. Nothing has gone out. Say approve when you want me to send.`,
+          asked: "approval",
+        };
+      },
+    };
   }
 
   if (intent.type === "discover") {

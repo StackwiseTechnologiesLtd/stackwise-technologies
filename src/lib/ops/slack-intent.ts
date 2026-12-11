@@ -1,4 +1,4 @@
-import { promoteHintFromText } from "@/lib/ops/marc-promote-crm";
+import { parsePromoteRequest } from "@/lib/ops/marc-promote-crm";
 
 export type ApprovalTarget = "latest" | "contract_send" | "outreach_send";
 
@@ -17,7 +17,7 @@ export type MarcIntent =
   | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
   | { type: "inbox_triage" }
   | { type: "instagram_status" }
-  | { type: "promote_crm"; hint: string | null }
+  | { type: "promote_crm"; hint: string | null; count: number; draftOutreach: boolean }
   | { type: "status" }
   | { type: "chat" };
 
@@ -73,7 +73,8 @@ export function classifyMarcIntent(
     return { type: "integration_status" };
   }
   if (/\bpromote\b/.test(normalized) && /\b(crm|pipeline)\b/.test(normalized)) {
-    return { type: "promote_crm", hint: promoteHintFromText(text) };
+    const promote = parsePromoteRequest(text);
+    return { type: "promote_crm", ...promote };
   }
   if (
     /\b(pipeline|how(?:'s| is) the pipeline|opportunities)\b/.test(normalized) ||
