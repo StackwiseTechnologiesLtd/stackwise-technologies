@@ -52,6 +52,10 @@ const CHART_PLOT_H = CHART_BASELINE - CHART_MARGIN_TOP;
 const CHART_BAR_GAP = 6;
 const BAR_TOP_RADIUS = 4;
 const MIN_ESCALATED_PX = 4;
+/** Same dashed frame for pinned default and hover/focus selection. */
+const SELECT_PAD_X = 3;
+const SELECT_PAD_TOP = 4;
+const SELECT_PAD_BOTTOM = 3;
 
 const DEFAULT_MENU: AlertsByDayMenuItem[] = [
   { id: "export", label: "Export CSV" },
@@ -95,6 +99,17 @@ function chartBarGeometry(days: AlertsByDayPoint[], yMax: number): BarGeom[] {
 
 function pointTooltipTitle(day: AlertsByDayPoint, total: number): string {
   return day.tooltipTitle ?? `${day.label} · ${total} alerts`;
+}
+
+function selectionFrame(bar: BarGeom): { x: number; y: number; width: number; height: number } {
+  const stackH = bar.routineH + bar.escalatedH;
+  const stackTop = CHART_BASELINE - stackH;
+  return {
+    x: bar.x - SELECT_PAD_X,
+    y: stackTop - SELECT_PAD_TOP,
+    width: bar.width + SELECT_PAD_X * 2,
+    height: stackH + SELECT_PAD_TOP + SELECT_PAD_BOTTOM,
+  };
 }
 
 /** Plot-area Y as % of full SVG viewBox (for HTML overlays). */
@@ -335,7 +350,6 @@ function AlertsByDayChart({
                 const routineY = CHART_BASELINE - bar.routineH;
                 const escalatedY = CHART_BASELINE - stackH;
                 const label = pointTooltipTitle(bar.day, bar.total);
-                const pad = 3;
                 return (
                   <g
                     key={bar.day.id}
@@ -343,9 +357,9 @@ function AlertsByDayChart({
                     opacity={opacity}
                   >
                     <rect
-                      x={bar.x - pad}
+                      x={bar.x - SELECT_PAD_X}
                       y={CHART_MARGIN_TOP}
-                      width={bar.width + pad * 2}
+                      width={bar.width + SELECT_PAD_X * 2}
                       height={CHART_PLOT_H}
                       className="sw-abd-chart-hit"
                       tabIndex={0}
@@ -357,16 +371,6 @@ function AlertsByDayChart({
                     >
                       <title>{label}</title>
                     </rect>
-                    {active && stackH > 0 ? (
-                      <rect
-                        x={bar.x - pad}
-                        y={escalatedY - 4}
-                        width={bar.width + pad * 2}
-                        height={stackH + 8}
-                        className="sw-abd-chart-select"
-                        rx={5}
-                      />
-                    ) : null}
                     {bar.routineH > 0 ? (
                       <rect
                         x={bar.x}
@@ -390,6 +394,9 @@ function AlertsByDayChart({
                   </g>
                 );
               })}
+              {activeBar && activeBar.routineH + activeBar.escalatedH > 0 ? (
+                <SelectionFrame bar={activeBar} />
+              ) : null}
             </svg>
           </div>
 
@@ -410,6 +417,21 @@ function AlertsByDayChart({
         </div>
       </div>
     </div>
+  );
+}
+
+function SelectionFrame({ bar }: { bar: BarGeom }) {
+  const frame = selectionFrame(bar);
+  return (
+    <rect
+      x={frame.x}
+      y={frame.y}
+      width={frame.width}
+      height={frame.height}
+      className="sw-abd-chart-select"
+      rx={5}
+      vectorEffect="non-scaling-stroke"
+    />
   );
 }
 

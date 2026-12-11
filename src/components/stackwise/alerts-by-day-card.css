@@ -320,15 +320,14 @@
 }
 
 .sw-abd-chart-hit:focus-visible {
-  outline: 2px solid var(--admin-focus, #6366f1);
-  outline-offset: 1px;
+  outline: none;
 }
 
 .sw-abd-chart-select {
-  fill: color-mix(in srgb, var(--abd-routine) 12%, transparent);
-  stroke: color-mix(in srgb, var(--abd-routine-active) 45%, #c4b5fd);
+  fill: none;
+  stroke: color-mix(in srgb, var(--abd-routine-active) 55%, #a78bfa);
   stroke-dasharray: 4 3;
-  stroke-width: 1;
+  stroke-width: 1.25;
   pointer-events: none;
 }
 
