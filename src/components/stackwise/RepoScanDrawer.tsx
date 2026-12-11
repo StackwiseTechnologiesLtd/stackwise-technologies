@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import "./repo-scan-drawer.css";
 
@@ -279,11 +279,48 @@ function scanDayTooltip(day: ScanChartDay): string {
   return `Code scans ${day.dateLabel} · ${day.codeScanCount} runs`;
 }
 
+const CHART_VIEW_W = 448;
+const CHART_VIEW_H = 108;
+const CHART_MARGIN_TOP = 8;
+const CHART_BASELINE = CHART_VIEW_H - 6;
+const CHART_PLOT_H = CHART_BASELINE - CHART_MARGIN_TOP;
+const CHART_BAR_GAP = 2;
+
+type BarGeom = {
+  x: number;
+  width: number;
+  codeH: number;
+  pentestH: number;
+  day: ScanChartDay;
+};
+
+function chartBarGeometry(days: ScanChartDay[]): BarGeom[] {
+  const n = days.length;
+  if (n === 0) return [];
+  const barWidth = (CHART_VIEW_W - CHART_BAR_GAP * (n - 1)) / n;
+  const maxStack = Math.max(...days.map((d) => d.code + d.pentest), 0.01);
+  return days.map((day, i) => {
+    const stack = day.code + day.pentest;
+    const totalH = (stack / maxStack) * CHART_PLOT_H;
+    const pentestH = stack > 0 ? (day.pentest / stack) * totalH : 0;
+    const codeH = totalH - pentestH;
+    return {
+      x: i * (barWidth + CHART_BAR_GAP),
+      width: barWidth,
+      codeH,
+      pentestH,
+      day,
+    };
+  });
+}
+
 function ScanChart({ days }: { days: ScanChartDay[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const activeIndex = hovered ?? focusIndex;
   const activeDay = activeIndex !== null ? days[activeIndex] : null;
+  const bars = useMemo(() => chartBarGeometry(days), [days]);
+  const gridSteps = [0.25, 0.5, 0.75, 1];
 
   return (
     <div className="sw-rs-chart-wrap">
@@ -296,39 +333,81 @@ function ScanChart({ days }: { days: ScanChartDay[] }) {
           {scanDayTooltip(activeDay)}
         </div>
       ) : null}
-      <div
-        className="sw-rs-chart"
+      <svg
+        className="sw-rs-chart-svg"
+        viewBox={`0 0 ${CHART_VIEW_W} ${CHART_VIEW_H}`}
         role="group"
-        aria-label="Scan history, last 30 days"
+        aria-label="Scan history bar chart, last 30 days"
         onMouseLeave={() => setHovered(null)}
       >
-        {days.map((day, i) => {
-          const active = activeIndex === i;
-          const dim = activeIndex !== null && !active;
+        {gridSteps.map((step) => {
+          const y = CHART_BASELINE - CHART_PLOT_H * step;
           return (
-            <button
-              key={day.dateLabel}
-              type="button"
-              className="sw-rs-chart-hit"
-              aria-label={scanDayTooltip(day)}
-              title={scanDayTooltip(day)}
-              onMouseEnter={() => setHovered(i)}
-              onFocus={() => setFocusIndex(i)}
-              onBlur={() => setFocusIndex(null)}
-            >
-              <span className="sw-rs-chart-stack" data-active={active} data-dim={dim}>
-                {day.pentest > 0 ? (
-                  <span className="sw-rs-chart-pentest" style={{ height: `${day.pentest * 100}%` }} />
-                ) : null}
-                <span
-                  className="sw-rs-chart-code"
-                  style={{ height: `${(active ? Math.min(1, day.code * 1.04) : day.code) * 100}%` }}
-                />
-              </span>
-            </button>
+            <line
+              key={step}
+              x1={0}
+              x2={CHART_VIEW_W}
+              y1={y}
+              y2={y}
+              className="sw-rs-chart-grid"
+            />
           );
         })}
-      </div>
+        <line x1={0} y1={CHART_BASELINE} x2={CHART_VIEW_W} y2={CHART_BASELINE} className="sw-rs-chart-baseline" />
+        {bars.map((bar, i) => {
+          const active = activeIndex === i;
+          const dim = activeIndex !== null && !active;
+          const opacity = dim ? 0.28 : 1;
+          const codeY = CHART_BASELINE - bar.codeH;
+          const pentestY = CHART_BASELINE - bar.codeH - bar.pentestH;
+          const label = scanDayTooltip(bar.day);
+          return (
+            <g
+              key={`${bar.day.dateLabel}-${i}`}
+              className={active ? "sw-rs-chart-bar-active" : undefined}
+              opacity={opacity}
+            >
+              <rect
+                x={bar.x}
+                y={CHART_MARGIN_TOP}
+                width={bar.width}
+                height={CHART_PLOT_H}
+                className="sw-rs-chart-hit"
+                tabIndex={0}
+                role="graphics-symbol"
+                aria-label={label}
+                onMouseEnter={() => setHovered(i)}
+                onFocus={() => setFocusIndex(i)}
+                onBlur={() => setFocusIndex(null)}
+              >
+                <title>{label}</title>
+              </rect>
+              {bar.codeH > 0 ? (
+                <rect
+                  x={bar.x}
+                  y={codeY}
+                  width={bar.width}
+                  height={bar.codeH}
+                  className="sw-rs-chart-code"
+                  rx={1.5}
+                  pointerEvents="none"
+                />
+              ) : null}
+              {bar.pentestH > 0 ? (
+                <rect
+                  x={bar.x}
+                  y={pentestY}
+                  width={bar.width}
+                  height={bar.pentestH}
+                  className="sw-rs-chart-pentest"
+                  rx={1.5}
+                  pointerEvents="none"
+                />
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
       <div className="sw-rs-chart-axis">
         <span>{days[0]?.dateLabel ?? "Jul 22"}</span>
         <span>{days[days.length - 1]?.dateLabel ?? "Aug 20"}</span>

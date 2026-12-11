@@ -203,78 +203,64 @@
   content: "";
 }
 
-.sw-rs-chart {
-  display: flex;
-  height: 5.5rem;
-  align-items: flex-end;
-  gap: 2px;
+.sw-rs-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sw-rs-chart-grid {
+  stroke: color-mix(in srgb, var(--rs-border) 85%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sw-rs-chart-baseline {
+  stroke: color-mix(in srgb, var(--rs-muted) 55%, var(--rs-border));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .sw-rs-chart-hit {
-  display: flex;
-  min-width: 0;
-  height: 2.75rem;
-  flex: 1 1 0;
-  align-items: flex-end;
-  border: 0;
-  background: transparent;
-  padding: 0;
+  fill: transparent;
   cursor: pointer;
-}
-
-.sw-rs-chart-hit:focus {
   outline: none;
 }
 
-.sw-rs-chart-hit:focus-visible .sw-rs-chart-stack {
-  box-shadow: 0 0 0 1px #f4f4f5;
-}
-
-.sw-rs-chart-stack {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 1px;
-  border-radius: 2px 2px 0 0;
-  opacity: 1;
-  transition:
-    opacity 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.sw-rs-chart-stack[data-dim="true"] {
-  opacity: 0.28;
-}
-
-.sw-rs-chart-stack[data-active="true"] {
-  opacity: 1;
-}
-
-.sw-rs-chart-stack[data-active="true"] .sw-rs-chart-code {
-  box-shadow: 0 0 0 1px #60a5fa, 0 2px 6px rgb(59 130 246 / 35%);
-}
-
-.sw-rs-chart-stack[data-active="true"] .sw-rs-chart-pentest {
-  box-shadow: 0 0 0 1px #c084fc;
-}
-
-.sw-rs-chart-code,
-.sw-rs-chart-pentest {
-  width: 100%;
-  border-radius: 2px 2px 0 0;
-  transition:
-    height 0.15s ease,
-    box-shadow 0.15s ease;
+.sw-rs-chart-hit:focus-visible {
+  fill: color-mix(in srgb, #f4f4f5 6%, transparent);
+  stroke: #f4f4f5;
+  stroke-width: 1;
 }
 
 .sw-rs-chart-code {
-  background: #3b82f6;
+  fill: #3b82f6;
+  transition:
+    filter 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .sw-rs-chart-pentest {
-  background: #a855f7;
+  fill: #a855f7;
+  transition:
+    filter 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.sw-rs-chart-bar-active .sw-rs-chart-code {
+  filter: drop-shadow(0 2px 4px rgb(59 130 246 / 45%));
+}
+
+.sw-rs-chart-bar-active .sw-rs-chart-pentest {
+  filter: drop-shadow(0 1px 3px rgb(168 85 247 / 45%));
+}
+
+.sw-rs-chart-bar-active .sw-rs-chart-code,
+.sw-rs-chart-bar-active .sw-rs-chart-pentest {
+  stroke: rgb(244 244 245 / 55%);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
 }
 
 .sw-rs-chart-caption {
