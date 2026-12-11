@@ -11,6 +11,7 @@ const labels: Record<LeadSource, string> = {
   linkedin_jobs: "Jobs (LinkedIn)",
   firecrawl: "Web scrape",
   manual: "Manual",
+  instagram: "Instagram",
 };
 
 const options: { id: LeadSourceFilter; label: string }[] = [

@@ -1,9 +1,9 @@
 import type { MouseEvent } from "react";
 import { isDirectPostUrl } from "@/lib/growth/post-url";
-import type { GrowthPlatform } from "@/lib/growth/types";
+import type { LeadPlatform } from "@/lib/growth/types";
 
 function articleLinkLabel(
-  platform: GrowthPlatform | null | undefined,
+  platform: LeadPlatform | null | undefined,
   href: string,
   variant: "post" | "job",
 ): string {
@@ -14,16 +14,18 @@ function articleLinkLabel(
   if (!isDirectPostUrl(platform, href)) {
     if (platform === "linkedin") return "View author on LinkedIn";
     if (platform === "x") return "View author on X";
+    if (platform === "instagram") return "View on Instagram";
     return "View author";
   }
   if (platform === "linkedin") return "View article on LinkedIn";
   if (platform === "x") return "View article on X";
+  if (platform === "instagram") return "View on Instagram";
   return "View article";
 }
 
 type GrowthArticleLinkProps = {
   href: string;
-  platform?: GrowthPlatform | null;
+  platform?: LeadPlatform | null;
   /** Job leads use posting wording (LinkedIn-only Connect is enough). */
   variant?: "post" | "job";
   className?: string;

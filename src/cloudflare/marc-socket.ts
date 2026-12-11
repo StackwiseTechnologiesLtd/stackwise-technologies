@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { runAgencyAlertDigest } from "@/lib/admin/run-agency-alert-digest";
 import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
 import { queueDueFollowUps } from "@/lib/growth/outreach-run";
 import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
@@ -75,6 +76,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     await this.postStandup(false);
     await this.runDailyDrafts();
     await this.runContentDigest();
+    await this.runAgencyAlerts();
     await this.ctx.storage.setAlarm(Date.now() + 60_000);
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
@@ -88,6 +90,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.postStandup(false);
       await this.runDailyDrafts();
       await this.runContentDigest();
+      await this.runAgencyAlerts();
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
@@ -257,6 +260,24 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     } catch (error) {
       console.error("[marc] daily outreach failed", error);
       await this.ctx.storage.put("outreach-retry", Date.now() + 30 * 60 * 1000);
+    }
+  }
+
+  private async runAgencyAlerts(): Promise<void> {
+    const { hour, day } = this.clock();
+    if (hour < 8) return;
+    const done = await this.ctx.storage.get<string>("agency-alerts-day");
+    if (done === day) return;
+    const retryAt = await this.ctx.storage.get<number>("agency-alerts-retry");
+    if (retryAt && Date.now() < retryAt) return;
+    try {
+      const result = await runAgencyAlertDigest();
+      if (!result.ok) throw new Error(result.error);
+      await this.ctx.storage.put("agency-alerts-day", day);
+      await this.ctx.storage.delete("agency-alerts-retry");
+    } catch (error) {
+      console.error("[marc] agency alerts failed", error);
+      await this.ctx.storage.put("agency-alerts-retry", Date.now() + 30 * 60 * 1000);
     }
   }
 
