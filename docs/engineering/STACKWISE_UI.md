@@ -24,6 +24,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `SignInPage` | Sign-in + two-step verification auth layout |
 | `RunCreditsCard` | Run credits usage — donut, balance, actions, agent breakdown |
 | `UserProfileMenu` | Account popover — profile header, settings list, theme toggle, log out |
+| `TranscriptDiffDrawer` | Eval regression drawer — version transcript diff, prompt diff, diverging runs |
 
 ## Import
 

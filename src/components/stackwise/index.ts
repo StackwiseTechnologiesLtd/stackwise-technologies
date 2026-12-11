@@ -65,3 +65,9 @@ export type {
   UserProfileMenuItemId,
   UserProfileMenuProps,
 } from "@/components/stackwise/UserProfileMenu";
+
+export { TranscriptDiffDrawer } from "@/components/stackwise/TranscriptDiffDrawer";
+export type {
+  TranscriptDiffDrawerProps,
+  TranscriptDiffTab,
+} from "@/components/stackwise/TranscriptDiffDrawer";

@@ -17,8 +17,10 @@ import {
   RunCreditsCard,
   SignInPage,
   UserProfileMenu,
+  TranscriptDiffDrawer,
 } from "@/components/stackwise";
 import { UserProfileMenuDemo } from "@/lib/admin/user-profile-menu-demo";
+import { TranscriptDiffDrawerDemo } from "@/lib/admin/transcript-diff-drawer-demo";
 import { runCreditsDemoProps } from "@/lib/admin/run-credits-card-demo-data";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
@@ -46,6 +48,7 @@ const LIVE_GALLERY_PREVIEW_SLUGS = new Set([
   "sign-in-page",
   "run-credits-card",
   "user-profile-menu",
+  "transcript-diff-drawer",
 ]);
 
 function ScaledGalleryPreview({
@@ -199,10 +202,10 @@ function thumbnailForSlug(slug: string): ReactNode {
           <UserProfileMenu activeItemId="preferences" theme="light" className="shadow-none" />
         </ScaledGalleryPreview>
       );
-    case "user-profile-menu":
+    case "transcript-diff-drawer":
       return (
-        <ScaledGalleryPreview width={320} height={380}>
-          <UserProfileMenu activeItemId="preferences" theme="light" className="shadow-none" />
+        <ScaledGalleryPreview width={960} height={720}>
+          <TranscriptDiffDrawer className="w-[60rem] max-h-[45rem] shadow-none" />
         </ScaledGalleryPreview>
       );
     default:
@@ -776,6 +779,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <RunCreditsCardDemo />;
     case "user-profile-menu":
       return <UserProfileMenuDemo />;
+    case "transcript-diff-drawer":
+      return <TranscriptDiffDrawerDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

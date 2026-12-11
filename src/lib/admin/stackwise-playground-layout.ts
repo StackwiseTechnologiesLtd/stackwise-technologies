@@ -97,6 +97,11 @@ const LAYOUT: Record<string, StackwisePlaygroundLayout> = {
     bodyClass: "overflow-visible p-4 sm:p-5",
     innerClass: "pb-2 pt-0",
   },
+  "transcript-diff-drawer": {
+    dialogMaxWidth: "max-w-5xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-2 sm:p-3",
+    innerClass: "pb-2 pt-0 w-full",
+  },
 };
 
 export function stackwisePlaygroundLayout(slug: string): StackwisePlaygroundLayout {

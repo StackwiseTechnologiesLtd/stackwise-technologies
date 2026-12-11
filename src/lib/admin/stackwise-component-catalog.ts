@@ -111,6 +111,13 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Account popover — identity header, settings rows, theme toggle, and log out.",
     hub: "menus",
   },
+  {
+    slug: "transcript-diff-drawer",
+    title: "Transcript diff drawer",
+    description:
+      "Regression drill-in — KPI header, transcript compare, prompt diff, diverging runs, and resolve actions.",
+    hub: "drawers",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

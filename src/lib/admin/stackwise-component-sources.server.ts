@@ -20,6 +20,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "sign-in-page": "src/components/stackwise/SignInPage.tsx",
   "run-credits-card": "src/components/stackwise/RunCreditsCard.tsx",
   "user-profile-menu": "src/components/stackwise/UserProfileMenu.tsx",
+  "transcript-diff-drawer": "src/components/stackwise/TranscriptDiffDrawer.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {
