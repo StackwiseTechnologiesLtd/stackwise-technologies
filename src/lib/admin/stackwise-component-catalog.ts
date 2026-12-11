@@ -99,6 +99,12 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
     description: "Auth layout — email sign-in, social buttons, and two-step OTP panel with trust badges.",
     hub: "auth-and-payments",
   },
+  {
+    slug: "run-credits-card",
+    title: "Run credits",
+    description: "Usage card — cycle donut, credits remaining, buy/top-up actions, and per-agent share table.",
+    hub: "kpi-cards",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

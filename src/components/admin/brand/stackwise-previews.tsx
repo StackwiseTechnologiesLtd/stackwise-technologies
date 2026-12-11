@@ -16,6 +16,7 @@ import {
 } from "@/components/stackwise";
 import { AddCardModalDemo } from "@/lib/admin/add-card-modal-demo";
 import { SignInPageDemo } from "@/lib/admin/sign-in-page-demo";
+import { RunCreditsCardDemo } from "@/lib/admin/run-credits-card-demo";
 import { ConditionStatusDemoStack } from "@/lib/admin/condition-status-demo";
 import { executionStatusDemoProps } from "@/lib/admin/execution-status-demo";
 import { MetricKpiDemoGrid } from "@/lib/admin/metric-kpi-demo";
@@ -41,6 +42,7 @@ export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
     slug === "execution-status-card" ||
     slug === "add-card-modal" ||
     slug === "sign-in-page" ||
+    slug === "run-credits-card" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -130,6 +132,8 @@ function thumbnailForSlug(slug: string): ReactNode {
       return <MiniAddCardModalArt />;
     case "sign-in-page":
       return <MiniSignInPageArt />;
+    case "run-credits-card":
+      return <MiniRunCreditsArt />;
     default:
       return <div className="text-center text-[10px] text-muted">Preview</div>;
   }
@@ -319,6 +323,58 @@ function MiniTrashGlyph() {
       <path d="M3.25 4.25h9.5" strokeLinecap="round" />
       <path d="M4.75 4.25l.5 7.25a.75.75 0 0 0 .75.7h4a.75.75 0 0 0 .75-.7l.5-7.25" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function MiniRunCreditsArt() {
+  const bar = "h-1 rounded-[2px] bg-[color-mix(in_srgb,var(--admin-border)_50%,var(--admin-canvas))]";
+  return (
+    <div
+      className="w-full overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]"
+      aria-hidden
+    >
+      <div className="border-b border-[var(--admin-border)] p-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex gap-1.5">
+            <span className="size-5 shrink-0 rounded-[3px] border border-[var(--admin-border)] bg-[color-mix(in_srgb,var(--admin-focus)_12%,var(--admin-canvas))]" />
+            <div className="space-y-1">
+              <span className="block h-1.5 w-12 rounded-sm bg-foreground/75" />
+              <span className="block h-1 w-16 rounded-sm bg-muted/45" />
+            </div>
+          </div>
+          <span className="h-4 w-14 rounded-[3px] border border-[color-mix(in_srgb,var(--admin-focus)_30%,var(--admin-border))] bg-[color-mix(in_srgb,var(--admin-focus)_10%,var(--admin-surface))]" />
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="relative grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-[color-mix(in_srgb,var(--admin-focus)_22%,var(--admin-border))]">
+            <span className="size-6 rounded-full border-[3px] border-[var(--admin-focus)] border-r-transparent" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <span className="block h-1 w-10 rounded-sm bg-muted/50" />
+            <span className="block h-2 w-20 rounded-sm bg-foreground/70" />
+            <span className="block h-1 w-24 rounded-sm bg-muted/40" />
+            <span className="mt-1 flex gap-1">
+              <span className="h-3.5 flex-1 rounded-[3px] bg-[var(--admin-focus)]" />
+              <span className="h-3.5 w-12 rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]" />
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="space-y-1.5 p-2 pt-1.5">
+        <div className="flex justify-between">
+          <span className="h-1 w-14 rounded-sm bg-muted/45" />
+          <span className="h-1 w-8 rounded-sm bg-muted/35" />
+        </div>
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex items-center gap-1 border-t border-[var(--admin-border)] pt-1">
+            <span className="size-3.5 shrink-0 rounded-[2px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]" />
+            <span className="h-1 min-w-0 flex-1 rounded-sm bg-foreground/55" />
+            <span className={`${bar} w-8`}>
+              <span className="block h-full w-[55%] rounded-[2px] bg-[var(--admin-focus)]" />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -614,6 +670,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <AddCardModalDemo />;
     case "sign-in-page":
       return <SignInPageDemo />;
+    case "run-credits-card":
+      return <RunCreditsCardDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

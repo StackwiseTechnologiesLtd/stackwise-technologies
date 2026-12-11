@@ -51,3 +51,10 @@ export type { AddCardFormValues, AddCardModalProps } from "@/components/stackwis
 
 export { SignInPage } from "@/components/stackwise/SignInPage";
 export type { SignInPageProps } from "@/components/stackwise/SignInPage";
+
+export { RunCreditsCard } from "@/components/stackwise/RunCreditsCard";
+export type {
+  RunCreditsAgentIcon,
+  RunCreditsAgentRow,
+  RunCreditsCardProps,
+} from "@/components/stackwise/RunCreditsCard";

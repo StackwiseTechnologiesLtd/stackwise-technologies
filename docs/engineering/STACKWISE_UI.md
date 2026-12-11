@@ -22,6 +22,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `ExecutionStatusCard` | Execution summary — rate, mix bar, legend, recent run grid |
 | `AddCardModal` / `PaymentCardPreview` | Add payment method dialog with card preview |
 | `SignInPage` | Sign-in + two-step verification auth layout |
+| `RunCreditsCard` | Run credits usage — donut, balance, actions, agent breakdown |
 
 ## Import
 
