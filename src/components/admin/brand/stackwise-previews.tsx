@@ -49,14 +49,21 @@ export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
       ? "max-w-full"
       : "max-w-[13rem]";
   return (
-    <div
-      className="flex size-full items-center justify-center overflow-hidden bg-[var(--admin-canvas)] p-2 sm:p-3"
-      aria-hidden
-    >
-      <div className={`w-full ${stageMax}`}>{thumbnailForSlug(slug)}</div>
+    <div className="sw-gal-preview-frame" aria-hidden>
+      <div className={`flex h-full min-h-0 w-full items-center justify-center overflow-hidden p-1.5 ${stageMax}`}>
+        {thumbnailForSlug(slug)}
+      </div>
     </div>
   );
 }
+
+/** Wireframe tokens — readable on dark preview frame inside light gallery tiles */
+const GAL_INK = "bg-white/85";
+const GAL_MUTE = "bg-white/38";
+const GAL_LINE = "border-white/14";
+const GAL_SURFACE = "border-white/12 bg-[#111111]";
+const GAL_CANVAS = "bg-[#050505]";
+const GAL_ACCENT = "bg-[var(--accent,#e24b5c)]";
 
 function thumbnailForSlug(slug: string): ReactNode {
   const field = `${ADMIN_INPUT} flex items-center gap-2 text-left text-xs text-foreground`;
@@ -327,95 +334,129 @@ function MiniTrashGlyph() {
 }
 
 function MiniRunCreditsArt() {
-  const bar = "h-1 rounded-[2px] bg-[color-mix(in_srgb,var(--admin-border)_50%,var(--admin-canvas))]";
+  const rowBar = "h-1 min-w-[2.5rem] flex-1 overflow-hidden rounded-[2px] bg-white/10";
+  const shares = [72, 58, 45, 32];
   return (
-    <div
-      className="w-full overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]"
-      aria-hidden
-    >
-      <div className="border-b border-[var(--admin-border)] p-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex gap-1.5">
-            <span className="size-5 shrink-0 rounded-[3px] border border-[var(--admin-border)] bg-[color-mix(in_srgb,var(--admin-focus)_12%,var(--admin-canvas))]" />
-            <div className="space-y-1">
-              <span className="block h-1.5 w-12 rounded-sm bg-foreground/75" />
-              <span className="block h-1 w-16 rounded-sm bg-muted/45" />
+    <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden rounded-md border ${GAL_SURFACE}`}>
+      <div className={`shrink-0 border-b ${GAL_LINE} p-2`}>
+        <div className="flex items-start justify-between gap-1.5">
+          <div className="flex min-w-0 items-start gap-1.5">
+            <span className={`grid size-6 shrink-0 place-items-center rounded-[3px] border ${GAL_LINE} ${GAL_CANVAS} text-[var(--accent)]`}>
+              <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden>
+                <path d="M11.2 2.5 5.5 11h4.3l-.8 6.5L14.5 9h-4.3l1-6.5Z" />
+              </svg>
+            </span>
+            <div className="min-w-0 space-y-1">
+              <span className={`block h-2 w-14 rounded-[2px] ${GAL_INK}`} />
+              <span className={`block h-1.5 w-20 rounded-[2px] ${GAL_MUTE}`} />
             </div>
           </div>
-          <span className="h-4 w-14 rounded-[3px] border border-[color-mix(in_srgb,var(--admin-focus)_30%,var(--admin-border))] bg-[color-mix(in_srgb,var(--admin-focus)_10%,var(--admin-surface))]" />
+          <span className={`h-4 shrink-0 rounded-[3px] border border-[var(--accent)]/35 bg-[var(--accent)]/12 px-1 text-[6px] font-semibold leading-[1rem] text-[var(--accent)]`}>
+            D26
+          </span>
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <span className="relative grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-[color-mix(in_srgb,var(--admin-focus)_22%,var(--admin-border))]">
-            <span className="size-6 rounded-full border-[3px] border-[var(--admin-focus)] border-r-transparent" />
-          </span>
-          <div className="min-w-0 flex-1 space-y-1">
-            <span className="block h-1 w-10 rounded-sm bg-muted/50" />
-            <span className="block h-2 w-20 rounded-sm bg-foreground/70" />
-            <span className="block h-1 w-24 rounded-sm bg-muted/40" />
+          <div className="relative grid size-11 shrink-0 place-items-center">
+            <svg viewBox="0 0 48 48" className="size-11 -rotate-90" aria-hidden>
+              <circle cx="24" cy="24" r="18" fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="5" />
+              <circle
+                cx="24"
+                cy="24"
+                r="18"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray="77 113"
+              />
+            </svg>
+            <span className="absolute text-[7px] font-semibold text-white/90">68%</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className={`block h-1.5 w-10 rounded-[2px] ${GAL_MUTE}`} />
+            <span className={`mt-1 block h-2.5 w-[85%] rounded-[2px] ${GAL_INK}`} />
             <span className="mt-1 flex gap-1">
-              <span className="h-3.5 flex-1 rounded-[3px] bg-[var(--admin-focus)]" />
-              <span className="h-3.5 w-12 rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]" />
+              <span className={`h-3.5 min-w-0 flex-1 rounded-[3px] ${GAL_ACCENT}`} />
+              <span className={`h-3.5 w-10 rounded-[3px] border ${GAL_LINE} ${GAL_CANVAS}`} />
             </span>
           </div>
         </div>
       </div>
-      <div className="space-y-1.5 p-2 pt-1.5">
-        <div className="flex justify-between">
-          <span className="h-1 w-14 rounded-sm bg-muted/45" />
-          <span className="h-1 w-8 rounded-sm bg-muted/35" />
+      <div className="flex min-h-0 flex-1 flex-col px-2 pb-2 pt-1.5">
+        <div className="flex shrink-0 justify-between gap-2">
+          <span className={`h-1.5 w-16 rounded-[2px] ${GAL_MUTE}`} />
+          <span className={`h-1.5 w-8 rounded-[2px] ${GAL_MUTE}`} />
         </div>
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="flex items-center gap-1 border-t border-[var(--admin-border)] pt-1">
-            <span className="size-3.5 shrink-0 rounded-[2px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]" />
-            <span className="h-1 min-w-0 flex-1 rounded-sm bg-foreground/55" />
-            <span className={`${bar} w-8`}>
-              <span className="block h-full w-[55%] rounded-[2px] bg-[var(--admin-focus)]" />
-            </span>
-          </div>
-        ))}
+        <ul className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-hidden">
+          {shares.map((w, i) => (
+            <li key={i} className={`flex items-center gap-1 border-t ${GAL_LINE} py-[3px] first:border-0 first:pt-0`}>
+              <span className={`size-3.5 shrink-0 rounded-[2px] border ${GAL_LINE} ${GAL_CANVAS}`} />
+              <span className={`h-1.5 min-w-0 flex-[1.2] rounded-[2px] ${GAL_INK}`} />
+              <span className={`h-1.5 w-5 shrink-0 rounded-[2px] ${GAL_MUTE}`} />
+              <span className={rowBar}>
+                <span className={`block h-full rounded-[2px] ${GAL_ACCENT}`} style={{ width: `${w}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
 }
 
 function MiniSignInPageArt() {
-  const card =
-    "rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]";
-  const field = "h-3 w-full rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-canvas)]";
+  const field = `h-2.5 w-full rounded-[3px] border ${GAL_LINE} ${GAL_CANVAS}`;
+  const card = `flex min-h-0 flex-col rounded-[4px] border ${GAL_SURFACE} p-1.5`;
   return (
-    <div className="w-full overflow-hidden rounded-lg bg-[var(--admin-canvas)] p-2" aria-hidden>
-      <div className="grid grid-cols-2 gap-1.5">
-        <div className={`${card} space-y-1 p-2`}>
-          <span className="block h-1.5 w-16 rounded-sm bg-foreground/70" />
-          <span className="block h-1 w-20 rounded-sm bg-muted/45" />
-          <div className="flex gap-1 pt-1">
-            <span className={`${field} flex-1`} />
-            <span className={`${field} flex-1`} />
+    <div className={`flex h-full min-h-0 w-full flex-col gap-1 overflow-hidden rounded-md ${GAL_CANVAS} p-1`}>
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_0.45rem_1fr] items-stretch gap-0">
+        <div className={`${card} justify-between`}>
+          <div>
+            <span className={`block h-2 w-[70%] rounded-[2px] ${GAL_INK}`} />
+            <span className={`mt-1 block h-1.5 w-[90%] rounded-[2px] ${GAL_MUTE}`} />
+            <div className="mt-1.5 flex gap-0.5">
+              <span className={`${field} h-3 flex-1`} />
+              <span className={`${field} h-3 flex-1`} />
+            </div>
           </div>
-          <span className={`block ${field} border-[var(--admin-focus)]/70`} />
-          <span className={`block ${field}`} />
-          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[var(--admin-focus)]" />
+          <div className="mt-1 space-y-1">
+            <span className={`block ${field} border-[var(--accent)]/50`} />
+            <span className={`block ${field}`} />
+            <span className={`mt-0.5 block h-3.5 w-full rounded-[3px] ${GAL_ACCENT}`} />
+          </div>
         </div>
-        <div className={`${card} space-y-1 p-2`}>
-          <span className="block size-4 rounded-[3px] bg-[color-mix(in_srgb,var(--admin-focus)_18%,var(--admin-surface))]" />
-          <span className="block h-1.5 w-14 rounded-sm bg-foreground/70" />
-          <div className="flex justify-between gap-px pt-1">
-            {Array.from({ length: 6 }, (_, i) => (
-              <span
-                key={i}
-                className={`h-4 flex-1 rounded-[2px] border ${i === 3 ? "border-[var(--admin-focus)]" : "border-[var(--admin-border)]"} bg-[var(--admin-canvas)]`}
-              />
-            ))}
+        <div className="flex items-center justify-center">
+          <span className={`grid size-2 place-items-center rounded-[2px] border ${GAL_LINE} ${GAL_SURFACE} text-white/50`}>
+            <svg viewBox="0 0 8 8" className="size-1.5" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden>
+              <path d="M1 4h5M4.5 2l2 2-2 2" />
+            </svg>
+          </span>
+        </div>
+        <div className={`${card} justify-between`}>
+          <div>
+            <span className={`inline-block size-3.5 rounded-[3px] bg-[var(--accent)]/20`} />
+            <span className={`mt-1 block h-2 w-[80%] rounded-[2px] ${GAL_INK}`} />
           </div>
-          <span className="mt-1 block h-3.5 w-full rounded-[3px] bg-[var(--admin-focus)]" />
+          <div>
+            <div className="grid grid-cols-6 gap-px">
+              {["2", "7", "5", "", "", ""].map((d, i) => (
+                <span
+                  key={i}
+                  className={`flex h-4 items-center justify-center rounded-[2px] border text-[7px] font-semibold tabular-nums ${
+                    i === 3 ? "border-[var(--accent)] text-white/90" : `${GAL_LINE} text-white/55`
+                  } ${GAL_CANVAS}`}
+                >
+                  {d}
+                </span>
+              ))}
+            </div>
+            <span className={`mt-1 block h-3.5 w-full rounded-[3px] ${GAL_ACCENT}`} />
+          </div>
         </div>
       </div>
-      <div className="mt-2 flex justify-center gap-1">
+      <div className="flex shrink-0 justify-center gap-0.5">
         {Array.from({ length: 3 }, (_, i) => (
-          <span
-            key={i}
-            className="h-3 w-14 rounded-[3px] border border-[color-mix(in_srgb,var(--admin-warn)_35%,var(--admin-border))] bg-[color-mix(in_srgb,var(--admin-warn)_12%,var(--admin-surface))]"
-          />
+          <span key={i} className={`h-2.5 w-10 rounded-[3px] border border-amber-500/25 bg-amber-500/15`} />
         ))}
       </div>
     </div>
@@ -423,24 +464,21 @@ function MiniSignInPageArt() {
 }
 
 function MiniAddCardModalArt() {
-  const field = "h-4 w-full rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-surface)]";
+  const field = `h-3 w-full rounded-[3px] border ${GAL_LINE} ${GAL_CANVAS}`;
   return (
-    <div
-      className="w-full overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]"
-      aria-hidden
-    >
+    <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden rounded-md border ${GAL_SURFACE}`}>
       <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-2.5 py-2">
         <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#ff6b4a]/14">
           <span className="h-2 w-3 rounded-[2px] border border-[#ff5a3c]/80" />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <span className="block h-1.5 w-14 rounded-sm bg-foreground/80" />
-          <span className="block h-1 w-20 rounded-sm bg-muted/50" />
+          <span className={`block h-2 w-14 rounded-[2px] ${GAL_INK}`} />
+          <span className={`block h-1.5 w-20 rounded-[2px] ${GAL_MUTE}`} />
         </div>
         <span className="size-4 shrink-0 rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-surface)]" />
       </div>
-      <div className="grid grid-cols-[1fr_5.75rem] gap-2 p-2.5">
-        <div className="space-y-1.5">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_4.5rem] gap-1.5 p-2">
+        <div className="flex min-h-0 flex-col justify-between gap-1">
           <span className={`block ${field} border-[#fd5c3f]/90`} />
           <div className="grid grid-cols-2 gap-1">
             <span className={field} />
@@ -450,12 +488,12 @@ function MiniAddCardModalArt() {
           <span className={`block ${field}`} />
           <span className="mt-0.5 flex items-center gap-1">
             <span className="size-2.5 rounded-[2px] border border-[#ff5a3c] bg-[#ff5a3c]/20" />
-            <span className="h-1 w-16 rounded-sm bg-muted/40" />
+            <span className={`h-1.5 w-14 rounded-[2px] ${GAL_MUTE}`} />
           </span>
         </div>
-        <div className="rounded-[4px] border border-[var(--admin-border)] bg-[color-mix(in_srgb,var(--admin-canvas)_70%,var(--admin-surface))] p-1">
-          <span className="mb-1 block h-1 w-7 rounded-sm bg-muted/45" />
-          <div className="flex aspect-[1.58/1] flex-col rounded-[4px] bg-gradient-to-br from-[#ff7a55] to-[#ff5a3c] p-1.5 text-[0]">
+        <div className={`flex min-h-0 flex-col rounded-[4px] border ${GAL_LINE} ${GAL_CANVAS} p-1`}>
+          <span className={`mb-1 block h-1.5 w-7 rounded-[2px] ${GAL_MUTE}`} />
+          <div className="flex min-h-0 flex-1 flex-col rounded-[4px] bg-gradient-to-br from-[#ff7a55] to-[#ff5a3c] p-1.5">
             <div className="flex justify-between">
               <span className="h-1 w-6 rounded-sm bg-white/35" />
               <span className="h-1 w-4 rounded-sm bg-white/25" />
@@ -477,11 +515,11 @@ function MiniAddCardModalArt() {
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--admin-border)] bg-[var(--admin-canvas)] px-2.5 py-1.5">
-        <span className="h-1 w-14 rounded-sm bg-muted/35" />
+      <div className={`flex shrink-0 items-center justify-between gap-2 border-t ${GAL_LINE} ${GAL_CANVAS} px-2 py-1.5`}>
+        <span className={`h-1.5 w-12 rounded-[2px] ${GAL_MUTE}`} />
         <div className="flex gap-1">
-          <span className="h-4 w-8 rounded-[3px] border border-[var(--admin-border)] bg-[var(--admin-surface)]" />
-          <span className="h-4 w-10 rounded-[3px] bg-[#2b2b2f]" />
+          <span className={`h-3.5 w-8 rounded-[3px] border ${GAL_LINE} ${GAL_SURFACE}`} />
+          <span className={`h-3.5 w-10 rounded-[3px] ${GAL_ACCENT}`} />
         </div>
       </div>
     </div>
@@ -499,14 +537,14 @@ function MiniExecutionStatusArt() {
   miniRuns[42] = "queued";
   for (let i = 43; i < 48; i++) miniRuns[i] = "running";
   return (
-    <div className="w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 shadow-[var(--admin-panel-inset)]">
+    <div className={`flex h-full min-h-0 w-full flex-col rounded-md border ${GAL_SURFACE} p-2.5`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[7px] font-semibold tracking-[0.12em] text-muted uppercase">Execution status</span>
-        <span className="text-[7px] text-muted">Last 24h</span>
+        <span className="text-[7px] font-semibold tracking-[0.12em] text-white/45 uppercase">Execution status</span>
+        <span className="text-[7px] text-white/40">Last 24h</span>
       </div>
       <p className="mt-2 leading-none">
-        <span className="text-xl font-semibold tabular-nums text-foreground">648</span>
-        <span className="ml-1 text-[8px] font-medium text-muted">executions</span>
+        <span className="text-xl font-semibold tabular-nums text-white/90">648</span>
+        <span className="ml-1 text-[8px] font-medium text-white/40">executions</span>
       </p>
       <p className="mt-1 text-[8px]">
         <span className="font-semibold" style={{ color: c.completed }}>
