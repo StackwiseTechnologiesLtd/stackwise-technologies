@@ -242,7 +242,7 @@ function thumbnailForSlug(slug: string): ReactNode {
       );
     case "alerts-by-day-card":
       return (
-        <ScaledGalleryPreview width={640} height={360}>
+        <ScaledGalleryPreview width={640} height={380}>
           <AlertsByDayCard
             days={alertsByDayDemoSeries()}
             className="w-[40rem] max-w-none shadow-none"
