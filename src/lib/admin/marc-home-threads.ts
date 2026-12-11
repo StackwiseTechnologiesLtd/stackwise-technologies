@@ -30,6 +30,7 @@ export const MARC_CHAT_STARTS = [
 ];
 
 export function loadMarcThreads(): MarcThread[] {
+  if (typeof sessionStorage === "undefined") return [];
   try {
     const raw = sessionStorage.getItem(MARC_THREADS_KEY);
     if (!raw) return [];
@@ -43,6 +44,7 @@ export function loadMarcThreads(): MarcThread[] {
 }
 
 export function saveMarcThreads(threads: MarcThread[]): void {
+  if (typeof sessionStorage === "undefined") return;
   sessionStorage.setItem(MARC_THREADS_KEY, JSON.stringify(threads.slice(0, 48)));
 }
 

@@ -2,6 +2,7 @@ import { AdminHome } from "@/components/admin/AdminHome";
 import { getAdminSession } from "@/lib/auth/session";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { isDatabaseConfigured } from "@/lib/db/postgres";
+import { dayPartForTimezone } from "@/lib/admin/greeting";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { Suspense } from "react";
@@ -31,6 +32,7 @@ export default async function AdminHomePage() {
     <Suspense fallback={<p className="text-sm text-[#737373]">Loading…</p>}>
       <AdminHome
         email={session?.email ?? ""}
+        dayPart={dayPartForTimezone(process.env.TIMEZONE || "Africa/Nairobi")}
         integrationServices={integrationServices}
         companyPulse={companyPulse}
       />

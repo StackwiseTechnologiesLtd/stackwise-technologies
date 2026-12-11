@@ -581,13 +581,6 @@ function MarcAgentBlock({
   );
 }
 
-function dayPart(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "morning";
-  if (hour < 17) return "afternoon";
-  return "evening";
-}
-
 function Spark({ className = "size-11" }: { className?: string }) {
   const rays = ["#fb7185", "#e879f9", "#818cf8", "#fbbf24", "#fb923c", "#c084fc", "#38bdf8", "#f472b6"];
   return (
@@ -737,10 +730,12 @@ function AppConnectionChip({ service }: { service: IntegrationServiceStatus | nu
 
 export function AdminHome({
   email,
+  dayPart,
   integrationServices = null,
   companyPulse = null,
 }: {
   email: string;
+  dayPart: string;
   integrationServices?: IntegrationServiceStatus[] | null;
   companyPulse?: CompanyPulse | null;
 }) {
@@ -752,7 +747,8 @@ export function AdminHome({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
-  const [previous, setPrevious] = useState<Thread[]>(() => loadMarcThreads());
+  const [previous, setPrevious] = useState<Thread[]>([]);
+  const [threadsHydrated, setThreadsHydrated] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
@@ -767,8 +763,14 @@ export function AdminHome({
   const speechRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
+    setPrevious(loadMarcThreads());
+    setThreadsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!threadsHydrated) return;
     saveMarcThreads(previous);
-  }, [previous]);
+  }, [previous, threadsHydrated]);
 
   const apps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1191,7 +1193,7 @@ export function AdminHome({
           className="text-center text-[30px] font-normal leading-[1.2] text-[#fafafa]"
           style={{ fontFamily: "var(--font-hedvig), ui-serif, Georgia, serif" }}
         >
-          Good {dayPart()}, {greetingName(email)}
+          Good {dayPart}, {greetingName(email)}
         </h1>
         <p className="text-xs leading-4 text-[#8a8a8a]">I&apos;m Marc, where should we start today?</p>
         {companyPulse ? (
