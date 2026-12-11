@@ -20,13 +20,42 @@ export type RepoScanDrawerProps = {
   className?: string;
 };
 
-const SCAN_CHART = [
-  0.42, 0.38, 0.55, 0.48, 0.52, 0.44, 0.61, 0.58, 0.5, 0.47, 0.63, 0.59, 0.54, 0.49, 0.66, 0.62, 0.57,
-  0.51, 0.68, 0.64, 0.72, 0.45, 0.53, 0.6, 0.56, 0.49, 0.58, 0.65, 0.61, 0.55,
-].map((code, i) => ({
-  code,
-  pentest: i === 20 ? 0.38 : i % 7 === 3 ? 0.22 : 0,
-}));
+type ScanChartDay = {
+  dateLabel: string;
+  code: number;
+  pentest: number;
+  codeScanCount: number;
+  findings?: number;
+};
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function addDays(month: number, day: number, offset: number): { month: number; day: number } {
+  const d = new Date(2026, month, day + offset);
+  return { month: d.getMonth(), day: d.getDate() };
+}
+
+function buildScanChartDays(): ScanChartDay[] {
+  const codeHeights = [
+    0.42, 0.38, 0.55, 0.48, 0.52, 0.44, 0.61, 0.58, 0.5, 0.47, 0.63, 0.59, 0.54, 0.49, 0.66, 0.62, 0.57, 0.51,
+    0.68, 0.64, 0.72, 0.45, 0.53, 0.6, 0.56, 0.49, 0.58, 0.65, 0.61, 0.55,
+  ];
+  return codeHeights.map((code, i) => {
+    const { month, day } = addDays(6, 22, i);
+    const dateLabel = `${MONTHS_SHORT[month]} ${day}`;
+    const pentest = i === 20 ? 0.38 : i % 7 === 3 ? 0.22 : 0;
+    const findings = pentest >= 0.35 ? 8 : pentest > 0 ? 3 : undefined;
+    return {
+      dateLabel,
+      code,
+      pentest,
+      codeScanCount: Math.round(2 + code * 5),
+      findings,
+    };
+  });
+}
+
+const SCAN_CHART_DAYS = buildScanChartDays();
 
 const BRANCHES = [
   { name: "main", sub: "default · protected", scanned: "4m ago", icon: "branch" as const },
@@ -131,7 +160,7 @@ export function RepoScanDrawer({
             <Kpi label="Failed" value="0" />
             <Kpi label="Last scan" value="4m ago" />
           </div>
-          <ScanChart days={SCAN_CHART} tooltipIndex={20} tooltip="Pentest Aug 11 · 8 found" />
+          <ScanChart days={SCAN_CHART_DAYS} />
           <div className="sw-rs-legend">
             <span>
               <i style={{ background: "#3b82f6" }} /> Code scans
@@ -243,32 +272,70 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ScanChart({
-  days,
-  tooltipIndex,
-  tooltip,
-}: {
-  days: { code: number; pentest: number }[];
-  tooltipIndex: number;
-  tooltip: string;
-}) {
+function scanDayTooltip(day: ScanChartDay): string {
+  if (day.pentest > 0.25) {
+    return `Pentest ${day.dateLabel} · ${day.findings ?? 0} found`;
+  }
+  return `Code scans ${day.dateLabel} · ${day.codeScanCount} runs`;
+}
+
+function ScanChart({ days }: { days: ScanChartDay[] }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const activeIndex = hovered ?? focusIndex;
+  const activeDay = activeIndex !== null ? days[activeIndex] : null;
+
   return (
     <div className="sw-rs-chart-wrap">
-      <div className="sw-rs-chart" aria-hidden>
-        {days.map((day, i) => (
-          <div key={i} className="sw-rs-chart-col">
-            {i === tooltipIndex ? <span className="sw-rs-chart-tip">{tooltip}</span> : null}
-            {day.pentest > 0 ? (
-              <span className="sw-rs-chart-pentest" style={{ height: `${day.pentest * 100}%` }} />
-            ) : null}
-            <span className="sw-rs-chart-code" style={{ height: `${day.code * 100}%` }} />
-          </div>
-        ))}
+      {activeDay ? (
+        <div
+          className="sw-rs-chart-tip-floating"
+          style={{ left: `${((activeIndex! + 0.5) / days.length) * 100}%` }}
+          aria-hidden
+        >
+          {scanDayTooltip(activeDay)}
+        </div>
+      ) : null}
+      <div
+        className="sw-rs-chart"
+        role="group"
+        aria-label="Scan history, last 30 days"
+        onMouseLeave={() => setHovered(null)}
+      >
+        {days.map((day, i) => {
+          const active = activeIndex === i;
+          const dim = activeIndex !== null && !active;
+          return (
+            <button
+              key={day.dateLabel}
+              type="button"
+              className="sw-rs-chart-hit"
+              aria-label={scanDayTooltip(day)}
+              title={scanDayTooltip(day)}
+              onMouseEnter={() => setHovered(i)}
+              onFocus={() => setFocusIndex(i)}
+              onBlur={() => setFocusIndex(null)}
+            >
+              <span className="sw-rs-chart-stack" data-active={active} data-dim={dim}>
+                {day.pentest > 0 ? (
+                  <span className="sw-rs-chart-pentest" style={{ height: `${day.pentest * 100}%` }} />
+                ) : null}
+                <span
+                  className="sw-rs-chart-code"
+                  style={{ height: `${(active ? Math.min(1, day.code * 1.04) : day.code) * 100}%` }}
+                />
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div className="sw-rs-chart-axis">
-        <span>Jul 22</span>
-        <span>Aug 20</span>
+        <span>{days[0]?.dateLabel ?? "Jul 22"}</span>
+        <span>{days[days.length - 1]?.dateLabel ?? "Aug 20"}</span>
       </div>
+      <p className="sw-rs-chart-caption" aria-live="polite">
+        {activeDay ? scanDayTooltip(activeDay) : "Hover or focus a day to inspect scan activity"}
+      </p>
     </div>
   );
 }
