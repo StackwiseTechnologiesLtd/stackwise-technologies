@@ -1,0 +1,74 @@
+import { test, expect } from "@playwright/test";
+import { buildAdminSessionCookie, hasE2eDatabase } from "./helpers/admin-session";
+
+test.describe("Autonomy APIs", () => {
+  test.skip(!hasE2eDatabase(), "Set DATABASE_URL for integration e2e");
+
+  const headers = () => ({
+    Cookie: buildAdminSessionCookie(),
+    "Content-Type": "application/json",
+  });
+
+  test("company pulse returns headline and counts", async ({ request }) => {
+    const res = await request.get("/api/admin/ops/pulse", { headers: headers() });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as {
+      headline?: string;
+      pendingApprovals?: number;
+      followUpsDue?: number;
+    };
+    expect(typeof json.headline).toBe("string");
+    expect(json.headline!.length).toBeGreaterThan(5);
+    expect(typeof json.pendingApprovals).toBe("number");
+    expect(typeof json.followUpsDue).toBe("number");
+  });
+
+  test("integrations status lists services", async ({ request }) => {
+    const res = await request.get("/api/admin/integrations/status", {
+      headers: headers(),
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { services?: unknown[] };
+    expect(Array.isArray(json.services)).toBe(true);
+  });
+
+  test("marc integration_status intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "check integrations" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Integrations|integration/i);
+  });
+
+  test("marc pipeline intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "How's the pipeline?" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Pipeline|opportunit|empty/i);
+  });
+
+  test("marc list_tools intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "what can you do" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toContain("I can use these");
+  });
+
+  test("marc status intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "what's waiting?" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text?.length).toBeGreaterThan(10);
+  });
+});

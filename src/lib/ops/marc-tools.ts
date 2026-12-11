@@ -90,9 +90,15 @@ export function formatMarcTools(tools: MarcTool[] = MARC_TOOLS): string {
   return lines.join("\n").trim();
 }
 
-function heard(iso: string | null): string {
+function heard(iso: string | Date | null): string {
   if (!iso) return "nothing in yet";
-  return iso.slice(0, 16).replace("T", " ");
+  const text =
+    iso instanceof Date
+      ? iso.toISOString()
+      : typeof iso === "string"
+        ? iso
+        : String(iso);
+  return text.slice(0, 16).replace("T", " ");
 }
 
 export function formatIntegrationReport(

@@ -17,6 +17,18 @@ describe("Marc tools", () => {
     expect(text).toContain("Instagram — See if DMs are connected.");
   });
 
+  it("reports connection when last success is a Date", () => {
+    const text = formatIntegrationReport([
+      {
+        label: "Huginn",
+        configured: true,
+        lastSuccessAt: new Date("2026-12-09T08:15:00.000Z") as unknown as string,
+      },
+    ]);
+    expect(text).toContain("Huginn");
+    expect(text).toContain("2026-12-09 08:15");
+  });
+
   it("reports connection and last success without extra detail", () => {
     const text = formatIntegrationReport([
       { label: "Huginn webhooks", configured: true, lastSuccessAt: "2026-12-09T08:15:00.000Z" },
