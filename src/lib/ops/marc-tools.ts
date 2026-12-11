@@ -42,13 +42,13 @@ export const MARC_TOOLS: MarcTool[] = [
   {
     id: "huginn",
     name: "Huginn",
-    does: "See leads that arrived by webhook.",
+    does: "See leads that arrived by webhook (say what came from Huginn).",
     gate: "reads",
   },
   {
     id: "freehire",
     name: "freehire",
-    does: "See job posts that were ingested.",
+    does: "See job posts that were ingested (recent freehire ingests).",
     gate: "reads",
   },
   {

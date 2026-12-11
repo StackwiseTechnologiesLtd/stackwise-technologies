@@ -12,6 +12,7 @@ export type MarcIntent =
   | { type: "integration_status" }
   | { type: "pipeline" }
   | { type: "work_plan" }
+  | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -77,6 +78,18 @@ export function classifyMarcIntent(
     )
   ) {
     return { type: "work_plan" };
+  }
+  if (
+    /\b(huginn|webhook ingest|what came from huginn|huginn ingest)\b/.test(normalized) &&
+    /\b(recent|last|what|came|ingest|arrived|summary|show)\b/.test(normalized)
+  ) {
+    return { type: "ingest_summary", source: "huginn" };
+  }
+  if (/\b(freehire|job posts? ingested)\b/.test(normalized)) {
+    return { type: "ingest_summary", source: "freehire" };
+  }
+  if (/\b(recent ingest|integration ingest|what arrived|ingest log)\b/.test(normalized)) {
+    return { type: "ingest_summary", source: "all" };
   }
 
   if (

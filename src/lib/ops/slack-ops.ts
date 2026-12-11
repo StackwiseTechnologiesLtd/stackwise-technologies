@@ -13,6 +13,7 @@ import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { formatMarcPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
+import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -207,6 +208,16 @@ export async function handleMarcTurn(input: {
       text: brief,
       asked: pending.length ? "approval" : followUps.length ? "followups" : null,
     };
+  }
+
+  if (intent.type === "ingest_summary") {
+    const source =
+      intent.source === "all"
+        ? null
+        : intent.source === "huginn"
+          ? "huginn"
+          : "freehire";
+    return { text: await formatMarcIngestSummary(source), asked: null };
   }
 
   if (intent.type === "discover") {

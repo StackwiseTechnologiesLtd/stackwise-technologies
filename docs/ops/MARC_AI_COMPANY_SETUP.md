@@ -32,9 +32,10 @@ Do not promote Instagram or CRM from **reads** to **asks** until Phase A trust c
 
 ## Suggested promotion order (after Phase A)
 
-1. **CRM reads** — pipeline counts / “new this week” in chat (still **reads**).
-2. **Instagram reply** — manual reply behind **asks** (6.3 messaging window).
-3. **Huginn / freehire** — summarize last N ingests in chat (**reads**), then replay or tag via **asks** if needed.
+1. **CRM reads** — pipeline counts / “new this week” in chat (`how's the pipeline?`).
+2. **Operator brief** — `what should I work on today?` (company pulse + suggested order).
+3. **Huginn / freehire** — `what came from Huginn recently` / recent ingest log (**reads**).
+4. **Instagram reply** — manual reply behind **asks** (6.3 messaging window), after Phase A.
 
 ## Manual smoke (Marc)
 

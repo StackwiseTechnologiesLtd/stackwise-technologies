@@ -62,6 +62,16 @@ test.describe("Autonomy APIs", () => {
     expect(json.text).toContain("I can use these");
   });
 
+  test("marc ingest_summary intent", async ({ request }) => {
+    const res = await request.post("/api/admin/marc", {
+      headers: headers(),
+      data: { text: "what came from Huginn recently" },
+    });
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { text?: string };
+    expect(json.text).toMatch(/Huginn|ingest|No recent events/i);
+  });
+
   test("marc work_plan intent", async ({ request }) => {
     const res = await request.post("/api/admin/marc", {
       headers: headers(),

@@ -21,6 +21,8 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll pull live CRM pipeline counts.";
     case "work_plan":
       return "I'll build today's brief from approvals, pipeline, and inbox triage.";
+    case "ingest_summary":
+      return "I'll read the latest rows from the integration ingest log.";
     case "list_followups":
       return "I'll list who is due a follow-up bump and read recent outreach.";
     case "run_outreach":
@@ -51,6 +53,8 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read CRM pipeline";
     case "work_plan":
       return "Built company brief";
+    case "ingest_summary":
+      return "Read ingest log";
     case "list_followups":
       return "Listed follow-ups";
     case "run_outreach":

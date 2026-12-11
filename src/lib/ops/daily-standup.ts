@@ -1,5 +1,6 @@
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { getCompanyPulse } from "@/lib/ops/company-pulse";
 
 export type DailyStandup = {
   leads: number;
@@ -84,5 +85,8 @@ export async function buildDailyStandup(now = new Date()): Promise<string> {
     approved: Number(row?.approved ?? 0),
     waiting: Number(row?.waiting ?? 0),
   };
-  return formatDailyStandup(counts);
+  const standup = formatDailyStandup(counts);
+  const pulse = await getCompanyPulse();
+  if (!pulse?.headline) return standup;
+  return `${standup}\n\nNow: ${pulse.headline}`;
 }

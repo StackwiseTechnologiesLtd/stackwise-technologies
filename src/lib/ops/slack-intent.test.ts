@@ -52,6 +52,14 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("What should I work on today?")).toEqual({
       type: "work_plan",
     });
+    expect(classifyMarcIntent("what came from Huginn recently")).toEqual({
+      type: "ingest_summary",
+      source: "huginn",
+    });
+    expect(classifyMarcIntent("recent ingest log")).toEqual({
+      type: "ingest_summary",
+      source: "all",
+    });
   });
 
   it("starts outreach only when asked to run it", () => {
