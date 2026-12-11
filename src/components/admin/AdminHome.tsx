@@ -28,6 +28,11 @@ import {
   type MarcThread as Thread,
   type MarcTurn as Turn,
 } from "@/lib/admin/marc-home-threads";
+import {
+  isServerConversationId,
+  marcThreadFromServer,
+} from "@/lib/admin/marc-server-sync";
+import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
 import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
@@ -878,14 +883,34 @@ export function AdminHome({
   useEffect(() => {
     if (deepLinkHandled.current) return;
     const threadId = searchParams.get("thread");
+    const conversationId = searchParams.get("conversation");
     const draftParam = searchParams.get("draft");
     const isNew = searchParams.get("new") === "1";
-    if (!threadId && !isNew && !draftParam) return;
+    if (!threadId && !conversationId && !isNew && !draftParam) return;
     deepLinkHandled.current = true;
 
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       if (isNew) {
         startNew();
+      } else if (conversationId && isServerConversationId(conversationId)) {
+        const id = decodeURIComponent(conversationId);
+        try {
+          const res = await fetch(`/api/admin/marc/conversations/${id}`, {
+            credentials: "include",
+          });
+          if (res.ok) {
+            const json = (await res.json()) as {
+              conversation: Parameters<typeof marcThreadFromServer>[0];
+              messages: MarcMessageRow[];
+            };
+            const loaded = marcThreadFromServer(json.conversation, json.messages);
+            setThread(loaded);
+            setPanelOpen(loaded.turns.length > 0);
+            remember(loaded);
+          }
+        } catch {
+          /* ignore */
+        }
       } else if (threadId) {
         const id = decodeURIComponent(threadId);
         const found = mergeMarcThreadCatalog(loadMarcThreads()).find((row) => row.id === id);
@@ -1008,7 +1033,14 @@ export function AdminHome({
           "Content-Type": "application/json",
           Accept: "application/x-ndjson",
         },
-        body: JSON.stringify({ text: clean, pending: withYou.asked }),
+        body: JSON.stringify({
+          text: clean,
+          pending: withYou.asked,
+          title: withYou.title,
+          ...(withYou.serverConversationId
+            ? { conversationId: withYou.serverConversationId }
+            : {}),
+        }),
       });
       if (!res.ok || !res.body) {
         const json = (await res.json().catch(() => ({}))) as { error?: string };
@@ -1078,7 +1110,17 @@ export function AdminHome({
             ? { ...turn, text: finalBody, streaming: false, trace: finalTrace }
             : turn,
         );
-        nextThread = { ...current, turns, asked };
+        const headerId = res.headers.get("X-Marc-Conversation-Id");
+        const serverConversationId =
+          headerId && isServerConversationId(headerId)
+            ? headerId
+            : current.serverConversationId;
+        nextThread = {
+          ...current,
+          turns,
+          asked,
+          ...(serverConversationId ? { serverConversationId } : {}),
+        };
         return nextThread;
       });
       if (nextThread) remember(nextThread);

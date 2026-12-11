@@ -3,7 +3,12 @@ import { runAgencyAlertDigest } from "@/lib/admin/run-agency-alert-digest";
 import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
 import { queueDueFollowUps } from "@/lib/growth/outreach-run";
 import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
-import { postOpsToSlack } from "@/lib/ops/slack-post";
+import {
+  appendMarcMessage,
+  claimInboundSlackMessage,
+  findOrCreateSlackConversation,
+} from "@/lib/ops/marc-conversations-repository";
+import { postOpsToSlack, postSlackMessage } from "@/lib/ops/slack-post";
 import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
 import { buildDailyStandup } from "@/lib/ops/daily-standup";
 import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
@@ -24,8 +29,6 @@ type SlackEvent = {
   thread_ts?: string;
   client_msg_id?: string;
 };
-
-const seen = new Set<string>();
 
 function applyProcessEnv(env: MarcEnv) {
   const target = process.env as Record<string, string | undefined>;
@@ -190,15 +193,35 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const mentioned = event.text.includes(`<@${personaId}>`) || /\bmarc\b/i.test(event.text);
     if (!isDm && !mentioned) return;
 
-    const key = event.client_msg_id ?? `${event.channel}:${event.ts}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    if (seen.size > 400) seen.clear();
+    const claimed = await claimInboundSlackMessage({
+      channelId: event.channel,
+      messageTs: event.ts,
+      clientMsgId: event.client_msg_id,
+    });
+    if (!claimed) return;
+
+    const conversation = await findOrCreateSlackConversation({
+      channelId: event.channel,
+      threadTs: event.thread_ts,
+    });
 
     const operators = slackOperatorIds();
     const pending =
       (await this.ctx.storage.get<PendingQuestion>(`ask:${event.channel}`)) ?? null;
     const clean = event.text.replaceAll(`<@${personaId}>`, "").trim();
+
+    if (conversation) {
+      await appendMarcMessage({
+        conversationId: conversation.id,
+        role: "user",
+        source: "slack",
+        body: clean,
+        slackChannelId: event.channel,
+        slackMessageTs: event.ts,
+        slackClientMsgId: event.client_msg_id,
+      });
+    }
+
     const reply = await handleMarcTurn({
       text: clean,
       isOperator: operators.includes(event.user),
@@ -206,19 +229,49 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       pendingQuestion: pending,
     });
     await this.rememberAsk(event.channel, reply.asked);
-    await slackApi(token, "chat.postMessage", {
+    const replyDedupe = `marc_reply:${event.channel}:${event.ts}:0`;
+    const posted = await postSlackMessage({
+      token,
       channel: event.channel,
-      text: toSlackMrkdwn(reply.text),
-      thread_ts: event.thread_ts,
+      text: reply.text,
+      threadTs: event.thread_ts,
+      dedupeKey: replyDedupe,
+      deliveryKind: "marc_reply",
+      conversationId: conversation?.id,
     });
+    if (conversation && posted.ok && posted.messageTs && !posted.skippedDuplicate) {
+      await appendMarcMessage({
+        conversationId: conversation.id,
+        role: "marc",
+        source: "slack",
+        body: reply.text,
+        slackChannelId: event.channel,
+        slackMessageTs: posted.messageTs,
+      });
+    }
     if (!reply.later) return;
     const follow = await reply.later();
     await this.rememberAsk(event.channel, follow.asked);
-    await slackApi(token, "chat.postMessage", {
+    const followDedupe = `marc_reply:${event.channel}:${event.ts}:1`;
+    const followPost = await postSlackMessage({
+      token,
       channel: event.channel,
-      text: toSlackMrkdwn(follow.text),
-      thread_ts: event.thread_ts,
+      text: follow.text,
+      threadTs: event.thread_ts,
+      dedupeKey: followDedupe,
+      deliveryKind: "marc_reply",
+      conversationId: conversation?.id,
     });
+    if (conversation && followPost.ok && followPost.messageTs && !followPost.skippedDuplicate) {
+      await appendMarcMessage({
+        conversationId: conversation.id,
+        role: "marc",
+        source: "slack",
+        body: follow.text,
+        slackChannelId: event.channel,
+        slackMessageTs: followPost.messageTs,
+      });
+    }
   }
 
   private async rememberAsk(channel: string, asked: PendingQuestion): Promise<void> {
@@ -240,7 +293,11 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     try {
       const text = await formatMarcCompanyBrief();
       const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
-      const ok = await postOpsToSlack(body);
+      const ok = await postOpsToSlack(body, {
+        dedupeKey: `operator_brief:${day}`,
+        deliveryKind: "operator_brief",
+        dayKey: day,
+      });
       if (ok) await this.ctx.storage.put("operator-brief-day", day);
     } catch (error) {
       console.error("[marc] operator brief failed", error);
@@ -255,7 +312,11 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && posted === day) return;
     try {
       const text = await buildDailyStandup(now);
-      const postedOk = await postOpsToSlack(text);
+      const postedOk = await postOpsToSlack(text, {
+        dedupeKey: `standup:${day}`,
+        deliveryKind: "standup",
+        dayKey: day,
+      });
       if (postedOk) await this.ctx.storage.put("standup-day", day);
     } catch (error) {
       console.error("[marc] standup failed", error);
@@ -271,7 +332,11 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (retryAt && Date.now() < retryAt) return;
     try {
       const text = await runDailyOutreach();
-      const posted = await postOpsToSlack(text);
+      const posted = await postOpsToSlack(text, {
+        dedupeKey: `daily_outreach:${day}`,
+        deliveryKind: "daily_outreach",
+        dayKey: day,
+      });
       if (!posted) console.log("[marc] daily outreach ready", text.slice(0, 180));
       await this.ctx.storage.put("outreach-day", day);
       await this.ctx.storage.delete("outreach-retry");
@@ -337,7 +402,10 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   private async announcePending(): Promise<void> {
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
-      const posted = await postOpsToSlack(marcApprovalPing(approval));
+      const posted = await postOpsToSlack(marcApprovalPing(approval), {
+        dedupeKey: `approval_slack:${approval.id}`,
+        deliveryKind: "approval_ping",
+      });
       if (posted) await markApprovalSlackAnnounced(approval.id);
     }
   }

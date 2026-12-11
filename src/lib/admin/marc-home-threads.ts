@@ -15,6 +15,11 @@ export type MarcThread = {
   turns: MarcTurn[];
   asked: PendingQuestion;
   favorite?: boolean;
+  /** Set when loaded from Neon (Slack DM thread). */
+  channel?: "slack" | "admin";
+  slackContinueUrl?: string | null;
+  /** Neon `marc_conversations.id` after first admin turn is saved. */
+  serverConversationId?: string;
 };
 
 export const MARC_THREADS_KEY = "marc-home-threads";

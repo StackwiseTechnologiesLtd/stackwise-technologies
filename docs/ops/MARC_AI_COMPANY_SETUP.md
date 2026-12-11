@@ -7,6 +7,7 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 | Surface | Role |
 | ------- | ---- |
 | `/admin` (`AdminHome`) | Web workspace: chat with Marc, skills, connections (live integration chips) |
+| `/admin/conversations` | Server-backed Marc threads (Slack DMs + admin); **Open Slack** deep link to continue in Slack |
 | Slack + `marc-socket` Worker | Socket Mode, ~2 min cron, morning drafts, standup, approval pings |
 | `src/lib/ops/marc-tools.ts` | Tool registry: **does** / **asks** / **reads** per integration |
 | `handleMarcTurn` | Same intents on web (`POST /api/admin/marc`) and Slack |
@@ -14,6 +15,14 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 | `/admin/overview` | Passive attention dashboard (not the agent home) |
 
 Marc’s integration report uses `getIntegrationsStatus()` — same data as `GET /api/admin/integrations/status`, **`/admin/integrations`**, and connection chips on admin home (includes LinkedIn / X platform sessions).
+
+## Slack duplicates and shared history
+
+Outbound Slack posts and inbound Socket Mode events are deduped in Neon (`marc_slack_deliveries.dedupe_key`, unique). Standup, briefs, outreach pings, and operator DMs use stable keys per day/channel. Inbound DMs use Slack `ts` / `client_msg_id` so retries do not run Marc twice.
+
+Message bodies live in `marc_conversations` / `marc_messages`. The Marc Worker and `POST /api/admin/marc` append to the same rows when `DATABASE_URL` is set (local + Worker via `node scripts/sync-cloudflare-env.mjs`).
+
+Optional `MARC_SLACK_TEAM_ID` improves **Open Slack** links from `/admin/conversations`. Run migration **0039** (`npm run db:migrate`) before relying on dedupe in prod.
 
 ## Foundation before more “act” tools
 

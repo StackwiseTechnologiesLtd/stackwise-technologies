@@ -6,9 +6,26 @@ import {
   marcThreadPreview,
   type MarcThread,
 } from "@/lib/admin/marc-home-threads";
+import {
+  isServerConversationId,
+  marcThreadFromServer,
+  serverConversationPreview,
+} from "@/lib/admin/marc-server-sync";
+import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+type ServerConversation = {
+  id: string;
+  title: string;
+  preview: string | null;
+  messageCount: number;
+  lastMessageAt: string;
+  slackChannelId: string | null;
+  slackContinueUrl: string | null;
+  source: "slack" | "admin";
+};
 
 function MiniSpark() {
   const rays = ["#fb7185", "#e879f9", "#818cf8", "#fbbf24", "#fb923c", "#c084fc", "#38bdf8", "#f472b6"];
@@ -34,25 +51,84 @@ export function AdminMarcConversations() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<MarcThread[]>([]);
+  const [server, setServer] = useState<ServerConversation[]>([]);
   const [ready, setReady] = useState(false);
+
+  const loadServer = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/marc/conversations", { credentials: "include" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { conversations?: ServerConversation[] };
+      setServer(json.conversations ?? []);
+    } catch {
+      /* keep local-only */
+    }
+  }, []);
 
   useEffect(() => {
     setSaved(loadMarcThreads());
-    setReady(true);
-  }, []);
+    void loadServer().finally(() => setReady(true));
+  }, [loadServer]);
 
-  const threads = useMemo(() => mergeMarcThreadCatalog(saved), [saved]);
+  const threads = useMemo(() => {
+    const local = mergeMarcThreadCatalog(saved);
+    const serverIds = new Set(server.map((row) => row.id));
+    const localOnly = local.filter(
+      (row) => !isServerConversationId(row.id) && !serverIds.has(row.id),
+    );
+    const fromServer: MarcThread[] = server.map((row) => ({
+      id: row.id,
+      title: row.title,
+      turns: row.messageCount > 0 ? [{ role: "marc", text: row.preview ?? "" }] : [],
+      asked: null,
+      channel: row.source,
+      slackContinueUrl: row.slackContinueUrl,
+    }));
+    return [...fromServer, ...localOnly];
+  }, [saved, server]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return threads;
-    return threads.filter(
-      (thread) =>
-        thread.title.toLowerCase().includes(q) ||
-        marcThreadPreview(thread).toLowerCase().includes(q),
-    );
-  }, [query, threads]);
+    return threads.filter((thread) => {
+      const serverRow = server.find((row) => row.id === thread.id);
+      const preview = serverRow?.preview?.trim() || marcThreadPreview(thread);
+      return thread.title.toLowerCase().includes(q) || preview.toLowerCase().includes(q);
+    });
+  }, [query, server, threads]);
 
-  function openThread(thread: MarcThread) {
+  async function openThread(thread: MarcThread) {
+    if (isServerConversationId(thread.id)) {
+      try {
+        const res = await fetch(`/api/admin/marc/conversations/${thread.id}`, {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            conversation: { id: string; title: string; slackChannelId: string | null };
+            messages: MarcMessageRow[];
+          };
+          const loaded = marcThreadFromServer(
+            {
+              id: json.conversation.id,
+              title: json.conversation.title,
+              slackChannelId: json.conversation.slackChannelId,
+              slackThreadTs: null,
+              adminOwnerEmail: null,
+              lastMessageAt: "",
+              createdAt: "",
+              preview: null,
+              messageCount: json.messages.length,
+            },
+            json.messages,
+          );
+          router.push(`/admin?conversation=${encodeURIComponent(loaded.id)}`);
+          return;
+        }
+      } catch {
+        /* fall through */
+      }
+    }
     if (thread.turns.length === 0) {
       router.push(`/admin?thread=${encodeURIComponent(thread.id)}&draft=${encodeURIComponent(thread.title)}`);
       return;
@@ -62,6 +138,7 @@ export function AdminMarcConversations() {
 
   function refresh() {
     setSaved(loadMarcThreads());
+    void loadServer();
   }
 
   return (
@@ -73,7 +150,8 @@ export function AdminMarcConversations() {
           </Link>
           <h1 className="mt-2 text-2xl font-medium text-white">Conversations with Marc</h1>
           <p className="mt-1 text-sm text-[#8a8a8a]">
-            Open any thread to continue in the side panel on Home.
+            Slack DMs and admin chat are stored server-side. Continue here or open the same thread in
+            Slack.
           </p>
         </div>
         <button
@@ -81,10 +159,6 @@ export function AdminMarcConversations() {
           className="inline-flex h-9 items-center gap-2 rounded-md border border-white/10 bg-[#171717] px-3 text-sm text-[#fafafa] hover:bg-[#222]"
           onClick={() => router.push("/admin?new=1")}
         >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 5v14" />
-            <path d="M5 12h14" />
-          </svg>
           New chat
         </button>
       </header>
@@ -102,12 +176,6 @@ export function AdminMarcConversations() {
           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-white/10 px-3 text-sm text-[#8d8d8d] hover:border-white/20 hover:text-white"
           onClick={refresh}
         >
-          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-            <path d="M21 3v5h-5" />
-            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-            <path d="M8 16H3v5" />
-          </svg>
           Refresh
         </button>
       </div>
@@ -118,33 +186,68 @@ export function AdminMarcConversations() {
         <p className="mt-8 text-sm text-[#737373]">No conversation matches that.</p>
       ) : (
         <ul className="mt-6 divide-y divide-white/10 rounded-lg border border-white/10 bg-[#0c0c0c]">
-          {filtered.map((thread) => (
-            <li key={thread.id}>
-              <button
-                type="button"
-                className="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-white/5"
-                onClick={() => openThread(thread)}
-              >
-                <MiniSpark />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-[#fafafa]">{thread.title}</span>
-                    {thread.favorite ? (
-                      <span className="shrink-0 text-[10px] text-[#f5d76e]">Favorite</span>
-                    ) : null}
-                    {thread.turns.length > 0 ? (
-                      <span className="shrink-0 text-[10px] text-[#525252]">
-                        {thread.turns.length} message{thread.turns.length === 1 ? "" : "s"}
+          {filtered.map((thread) => {
+            const serverRow = server.find((row) => row.id === thread.id);
+            const preview = serverRow
+              ? serverConversationPreview({
+                  id: serverRow.id,
+                  title: serverRow.title,
+                  slackChannelId: serverRow.slackChannelId,
+                  slackThreadTs: null,
+                  adminOwnerEmail: null,
+                  lastMessageAt: serverRow.lastMessageAt,
+                  createdAt: serverRow.lastMessageAt,
+                  preview: serverRow.preview,
+                  messageCount: serverRow.messageCount,
+                })
+              : marcThreadPreview(thread);
+            return (
+              <li key={thread.id} className="flex items-stretch">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3.5 text-left hover:bg-white/5"
+                  onClick={() => void openThread(thread)}
+                >
+                  <MiniSpark />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium text-[#fafafa]">
+                        {thread.title}
                       </span>
-                    ) : null}
+                      {thread.channel === "slack" ? (
+                        <span className="shrink-0 rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] text-[#a3a3a3]">
+                          Slack
+                        </span>
+                      ) : null}
+                      {serverRow && serverRow.messageCount > 0 ? (
+                        <span className="shrink-0 text-[10px] text-[#525252]">
+                          {serverRow.messageCount} messages
+                        </span>
+                      ) : thread.turns.length > 0 ? (
+                        <span className="shrink-0 text-[10px] text-[#525252]">
+                          {thread.turns.length} local
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[#8a8a8a]">
+                      {preview}
+                    </span>
                   </span>
-                  <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[#8a8a8a]">
-                    {marcThreadPreview(thread)}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
+                </button>
+                {thread.slackContinueUrl ? (
+                  <a
+                    href={thread.slackContinueUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex shrink-0 items-center border-l border-white/10 px-3 text-xs text-[#a3a3a3] hover:bg-white/5 hover:text-white"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    Open Slack
+                  </a>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
