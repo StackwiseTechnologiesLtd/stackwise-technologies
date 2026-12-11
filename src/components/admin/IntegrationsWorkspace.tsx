@@ -96,13 +96,17 @@ export function IntegrationsWorkspace() {
       return [{ title: category === "All" ? "Results" : category, apps: filtered }];
     }
     const recommended = filtered.filter((app) => app.recommended);
-    const rest = INTEGRATION_CATEGORIES.filter((item) => item !== "All")
+    const recommendedIds = new Set(recommended.map((app) => app.id));
+    const byCategory = INTEGRATION_CATEGORIES.filter((item) => item !== "All")
       .map((title) => ({
         title,
-        apps: filtered.filter((app) => app.category === title),
+        apps: filtered.filter(
+          (app) => app.category === title && !recommendedIds.has(app.id),
+        ),
       }))
       .filter((group) => group.apps.length > 0);
-    return [{ title: "Recommended", apps: recommended }, ...rest];
+    if (recommended.length === 0) return byCategory;
+    return [{ title: "Recommended", apps: recommended }, ...byCategory];
   }, [category, filtered, query]);
 
   const openApp = INTEGRATION_CATALOG.find((app) => app.id === selectedId) ?? null;
