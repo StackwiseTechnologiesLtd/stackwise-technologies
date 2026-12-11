@@ -117,6 +117,11 @@ const LAYOUT: Record<string, StackwisePlaygroundLayout> = {
     bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-2 sm:p-3",
     innerClass: "pb-2 pt-0 w-full",
   },
+  "alerts-by-day-card": {
+    dialogMaxWidth: "max-w-2xl",
+    bodyClass: "max-h-[calc(92dvh-5.5rem)] overflow-y-auto overflow-x-hidden p-4 sm:p-5",
+    innerClass: "pb-4 pt-0",
+  },
 };
 
 export function stackwisePlaygroundLayout(slug: string): StackwisePlaygroundLayout {

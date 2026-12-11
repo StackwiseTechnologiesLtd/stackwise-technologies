@@ -24,6 +24,7 @@ const STACKWISE_SOURCE_FILES: Record<string, string> = {
   "live-console-drawer": "src/components/stackwise/LiveConsoleDrawer.tsx",
   "repo-scan-drawer": "src/components/stackwise/RepoScanDrawer.tsx",
   "live-eval-drawer": "src/components/stackwise/LiveEvalDrawer.tsx",
+  "alerts-by-day-card": "src/components/stackwise/AlertsByDayCard.tsx",
 };
 
 export function loadStackwiseComponentSources(): Record<string, string> {

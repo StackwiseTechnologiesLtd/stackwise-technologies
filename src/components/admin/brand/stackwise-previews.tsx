@@ -21,7 +21,10 @@ import {
   LiveConsoleDrawer,
   RepoScanDrawer,
   LiveEvalDrawer,
+  AlertsByDayCard,
 } from "@/components/stackwise";
+import { AlertsByDayCardDemo } from "@/lib/admin/alerts-by-day-card-demo";
+import { alertsByDayDemoSeries } from "@/lib/admin/alerts-by-day-demo-data";
 import { UserProfileMenuDemo } from "@/lib/admin/user-profile-menu-demo";
 import { TranscriptDiffDrawerDemo } from "@/lib/admin/transcript-diff-drawer-demo";
 import { LiveConsoleDrawerDemo } from "@/lib/admin/live-console-drawer-demo";
@@ -58,6 +61,7 @@ const LIVE_GALLERY_PREVIEW_SLUGS = new Set([
   "live-console-drawer",
   "repo-scan-drawer",
   "live-eval-drawer",
+  "alerts-by-day-card",
 ]);
 
 function ScaledGalleryPreview({
@@ -92,6 +96,7 @@ export function StackwiseComponentThumbnail({ slug }: { slug: string }) {
   const stageMax =
     slug === "metric-kpi-cards" ||
     slug === "execution-status-card" ||
+    slug === "alerts-by-day-card" ||
     slug === "condition-status" ||
     slug === "admin-data-table" ||
     slug === "calendar"
@@ -233,6 +238,15 @@ function thumbnailForSlug(slug: string): ReactNode {
       return (
         <ScaledGalleryPreview width={520} height={680}>
           <LiveEvalDrawer className="w-[32.5rem] max-h-[42.5rem] shadow-none" />
+        </ScaledGalleryPreview>
+      );
+    case "alerts-by-day-card":
+      return (
+        <ScaledGalleryPreview width={640} height={360}>
+          <AlertsByDayCard
+            days={alertsByDayDemoSeries()}
+            className="w-[40rem] max-w-none shadow-none"
+          />
         </ScaledGalleryPreview>
       );
     default:
@@ -814,6 +828,8 @@ export function StackwiseComponentPlayground({ slug }: { slug: string }) {
       return <RepoScanDrawerDemo />;
     case "live-eval-drawer":
       return <LiveEvalDrawerDemo />;
+    case "alerts-by-day-card":
+      return <AlertsByDayCardDemo />;
     default:
       return <p className="text-sm text-muted">Playground not wired for {slug}.</p>;
   }

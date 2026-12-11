@@ -139,6 +139,13 @@ export const STACKWISE_COMPONENT_ENTRIES: StackwiseComponentEntry[] = [
       "Simulation live view — run progress, transcript, judge scores, tool calls, stop controls.",
     hub: "drawers",
   },
+  {
+    slug: "alerts-by-day-card",
+    title: "Alerts by day",
+    description:
+      "Stacked alert volume — routine vs escalated bars, day/week range, average reference line, and bar tooltips.",
+    hub: "feedback",
+  },
 ];
 
 export function stackwiseComponentCount(hub: ComponentLibraryHub): number {

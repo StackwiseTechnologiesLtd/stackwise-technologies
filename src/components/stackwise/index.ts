@@ -80,3 +80,11 @@ export type { RepoScanDrawerProps } from "@/components/stackwise/RepoScanDrawer"
 
 export { LiveEvalDrawer } from "@/components/stackwise/LiveEvalDrawer";
 export type { LiveEvalDrawerProps, LiveEvalTab } from "@/components/stackwise/LiveEvalDrawer";
+
+export { AlertsByDayCard } from "@/components/stackwise/AlertsByDayCard";
+export type {
+  AlertsByDayCardProps,
+  AlertsByDayMenuItem,
+  AlertsByDayPoint,
+  AlertsRange,
+} from "@/components/stackwise/AlertsByDayCard";
