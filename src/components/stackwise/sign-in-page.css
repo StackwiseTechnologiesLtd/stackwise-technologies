@@ -99,9 +99,24 @@
   box-shadow: 0 0 0 1px var(--admin-focus);
 }
 
+.sw-signin-otp-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (min-width: 24rem) {
+  .sw-signin-otp-row {
+    gap: 0.5rem;
+  }
+}
+
 .sw-signin-otp {
-  width: 2.65rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   height: 2.85rem;
+  flex-shrink: 0;
   border-radius: 0.375rem;
   border: 1px solid var(--admin-border);
   background: var(--admin-canvas);

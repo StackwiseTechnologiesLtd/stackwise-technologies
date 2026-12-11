@@ -27,8 +27,9 @@ export function SignInPage({
 
   return (
     <div className={`sw-signin-page flex min-h-[32rem] flex-col ${className}`.trim()}>
-      <div className="flex flex-1 flex-col items-center px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex w-full max-w-5xl flex-col items-stretch gap-4 lg:flex-row lg:items-start lg:justify-center">
+      <div className="flex min-h-[28rem] flex-1 flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
+        <div className="w-full max-w-5xl">
+        <div className="flex w-full flex-col items-stretch gap-4 lg:flex-row lg:items-center lg:justify-center">
           <SignInCard
             productName={productName}
             productBlurb={productBlurb}
@@ -44,7 +45,7 @@ export function SignInPage({
 
           {showTwoFactor ? (
             <>
-              <div className="hidden items-center pt-24 lg:flex">
+              <div className="hidden shrink-0 items-center lg:flex">
                 <span className="grid size-9 place-items-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] text-muted shadow-[var(--admin-panel-inset)]">
                   <ArrowRightIcon />
                 </span>
@@ -59,6 +60,7 @@ export function SignInPage({
           <TrustBadge label="SOC 2 Type II" />
           <TrustBadge label="SAML SSO" />
           <TrustBadge label="2FA enforced" />
+        </div>
         </div>
       </div>
     </div>
@@ -198,15 +200,22 @@ function SignInCard({
   );
 }
 
+const OTP_LENGTH = 6;
+
 function digitsOnly(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+function emptyOtpDigits(prefill = ""): string[] {
+  const from = digitsOnly(prefill).slice(0, OTP_LENGTH).split("");
+  const slots = Array.from({ length: OTP_LENGTH }, (_, i) => from[i] ?? "");
+  return slots;
+}
+
 function TwoFactorCard({ email }: { email: string }) {
-  const [code, setCode] = useState("275");
+  const [digits, setDigits] = useState(() => emptyOtpDigits("275"));
   const [seconds, setSeconds] = useState(18);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const cells = digitsOnly(code).padEnd(6, "").slice(0, 6).split("");
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -214,37 +223,47 @@ function TwoFactorCard({ email }: { email: string }) {
     return () => window.clearTimeout(t);
   }, [seconds]);
 
+  function focusAt(index: number) {
+    const i = Math.max(0, Math.min(index, OTP_LENGTH - 1));
+    refs.current[i]?.focus();
+    refs.current[i]?.select();
+  }
+
   function applyAt(index: number, incoming: string) {
     const chars = digitsOnly(incoming);
     if (!chars) return;
-    const next = cells.slice();
-    let cursor = index;
-    for (const char of chars) {
-      if (cursor >= 6) break;
-      next[cursor] = char;
-      cursor += 1;
-    }
-    setCode(next.join("").replace(/\s/g, ""));
-    refs.current[Math.min(cursor, 5)]?.focus();
-  }
-
-  function setDigit(index: number, raw: string) {
-    const d = digitsOnly(raw).slice(-1);
-    const next = cells.slice();
-    next[index] = d;
-    setCode(next.join(""));
-    if (d && index < 5) refs.current[index + 1]?.focus();
+    setDigits((prev) => {
+      const next = [...prev];
+      let cursor = index;
+      for (const char of chars) {
+        if (cursor >= OTP_LENGTH) break;
+        next[cursor] = char;
+        cursor += 1;
+      }
+      queueMicrotask(() => focusAt(Math.min(cursor, OTP_LENGTH - 1)));
+      return next;
+    });
   }
 
   function onKeyDown(index: number, key: string) {
-    if (key === "Backspace" && !cells[index] && index > 0) refs.current[index - 1]?.focus();
+    if (key === "Backspace") {
+      setDigits((prev) => {
+        const next = [...prev];
+        if (next[index]) {
+          next[index] = "";
+          queueMicrotask(() => focusAt(index));
+          return next;
+        }
+        if (index > 0) {
+          next[index - 1] = "";
+          queueMicrotask(() => focusAt(index - 1));
+        }
+        return next;
+      });
+    }
   }
 
-  function onPaste(index: number, text: string) {
-    applyAt(index, text);
-  }
-
-  const complete = digitsOnly(code).length === 6;
+  const complete = digits.every((d) => d.length === 1);
 
   return (
     <section className="sw-signin-card w-full max-w-md flex-1 p-6 sm:p-7">
@@ -257,8 +276,8 @@ function TwoFactorCard({ email }: { email: string }) {
         <span className="font-medium text-foreground">{email}</span>.
       </p>
 
-      <div className="mt-5 flex justify-between gap-1.5 sm:gap-2">
-        {cells.map((d, i) => (
+      <div className="sw-signin-otp-row mt-5">
+        {digits.map((d, i) => (
           <input
             key={i}
             ref={(el) => {
@@ -267,19 +286,39 @@ function TwoFactorCard({ email }: { email: string }) {
             type="text"
             inputMode="numeric"
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            maxLength={6}
+            pattern="[0-9]*"
+            maxLength={1}
             className="sw-signin-otp"
             value={d}
             aria-label={`Digit ${i + 1}`}
             onChange={(e) => {
               const v = e.target.value;
+              const char = digitsOnly(v);
+              if (!char) {
+                setDigits((prev) => {
+                  const next = [...prev];
+                  next[i] = "";
+                  return next;
+                });
+                return;
+              }
               if (v.length > 1) applyAt(i, v);
-              else setDigit(i, v);
+              else {
+                setDigits((prev) => {
+                  const next = [...prev];
+                  next[i] = char.slice(-1);
+                  return next;
+                });
+                if (i < OTP_LENGTH - 1) queueMicrotask(() => focusAt(i + 1));
+              }
             }}
-            onKeyDown={(e) => onKeyDown(i, e.key)}
+            onKeyDown={(e) => {
+              if (e.key === "Backspace") e.preventDefault();
+              onKeyDown(i, e.key);
+            }}
             onPaste={(e) => {
               e.preventDefault();
-              onPaste(i, e.clipboardData.getData("text"));
+              applyAt(i, e.clipboardData.getData("text"));
             }}
           />
         ))}
