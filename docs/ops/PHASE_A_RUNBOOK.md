@@ -74,7 +74,7 @@ INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:61-exe
 
 **Last local run (2026-11-28):** smoke OK (6.1+6.2 paths); `61-setup` T1 webhook verify OK (`looial-ig`); `@trylooial` active; GUIDE campaign on media `18396733540166294`; `61-exercise` T4–T8 OK (dry_run). **Prod still needed:** T4 real comment on live post.
 
-**Automated probe (2026-12-11):** `GET` webhook verify on `stackwisetechnologies.com` / `looial-ig` returned `200` + challenge echo.
+**Automated probe (2026-12-11):** `GET` webhook verify on `stackwisetechnologies.com` / `looial-ig` returned `200` + challenge echo; prod ingest POST OK; `ops:phase-a-preflight` shows `@trylooial` active, GUIDE on media `18396733540166294`, `lastWebhookAt` 2026-12-10, `lastSendAt` 2026-11-14 (needs live **6.1.T4** comment).
 
 **One command (repo):**
 

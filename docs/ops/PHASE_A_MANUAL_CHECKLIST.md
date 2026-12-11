@@ -2,6 +2,8 @@
 
 Use this after `npm run ops:phase-a-check -- --lint` is green. Parent runbook: [PHASE_A_RUNBOOK.md](./PHASE_A_RUNBOOK.md).
 
+**Before manual IG:** `npm run ops:phase-a-preflight` — prints active account, GUIDE `media_id`, delivery history, and Growth session status from Neon.
+
 ## Already verified (automated / CLI)
 
 | Item | How to re-check |
@@ -20,13 +22,13 @@ Do in order; full steps in [INSTAGRAM_PHASE_6_1_MANUAL.md](../integrations/INSTA
 
 | ID | Action | Pass when |
 | -- | ------ | --------- |
-| **6.1.T4** | Comment `GUIDE` on live post from **second** IG account | Delivery log `queued` → `sent` |
+| **6.1.T4** | Comment `GUIDE` on live post from **second** IG account (`npm run integrations:instagram:61-setup` prints `media_id`, e.g. `@trylooial`) | Delivery log `queued` → `sent` |
 | **6.1.T5–T9** | Log filters, duplicate skip, inactive campaign, status panel | Per integrations doc |
 | **6.2.T1–T6** | DM/story triggers, tracked links | Per [6.2 manual](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
 | **6.3.T3** | Manual reply from `/admin/instagram/inbox` inside messaging window | Message shows sent in thread |
-| **6.4.T3** | Promote IG lead to CRM + activity note | Opportunity + note visible in `/admin/crm` |
+| **6.4.T3** | Promote IG lead to CRM + activity note | Opportunity + note visible in `/admin/crm` *(Phase 6.4 bridge still outstanding in repo — do 6.1–6.3 first)* |
 
-Maps to agency **A.T1–A.T3**.
+Maps to agency **A.T1–A.T2** once 6.1–6.3 pass; **A.T3** aligns with **6.4** when that milestone ships.
 
 ### Ingest (A.T5)
 
