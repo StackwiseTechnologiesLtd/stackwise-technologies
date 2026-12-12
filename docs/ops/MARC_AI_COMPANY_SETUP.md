@@ -24,6 +24,8 @@ Message bodies live in `marc_conversations` / `marc_messages`. The Marc Worker a
 
 Optional `MARC_SLACK_TEAM_ID` improves **Open Slack** links from `/admin/conversations`. Run migration **0039** (`npm run db:migrate`) before relying on dedupe in prod.
 
+Sidebar **Agency → Marc chats** lists threads; expand **Slack delivery log** at the bottom to inspect `dedupe_key` rows (`GET /api/admin/marc/deliveries`).
+
 ## Foundation before more “act” tools
 
 1. **[INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md)** — Phases 0–5 signed off locally; **Phase 6 (Instagram 6.1–6.4)** still open in prod.

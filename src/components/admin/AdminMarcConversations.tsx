@@ -22,6 +22,26 @@ type ServerConversation = {
   source: "slack" | "admin";
 };
 
+type SlackDelivery = {
+  id: string;
+  dedupeKey: string;
+  deliveryKind: string;
+  dayKey: string | null;
+  bodyPreview: string | null;
+  createdAt: string;
+};
+
+function formatDeliveryWhen(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function MiniSpark() {
   const rays = ["#fb7185", "#e879f9", "#818cf8", "#fbbf24", "#fb923c", "#c084fc", "#38bdf8", "#f472b6"];
   return (
@@ -47,6 +67,7 @@ export function AdminMarcConversations() {
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<MarcThread[]>([]);
   const [server, setServer] = useState<ServerConversation[]>([]);
+  const [deliveries, setDeliveries] = useState<SlackDelivery[]>([]);
   const [ready, setReady] = useState(false);
 
   const loadServer = useCallback(async () => {
@@ -60,10 +81,21 @@ export function AdminMarcConversations() {
     }
   }, []);
 
+  const loadDeliveries = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/marc/deliveries?limit=30", { credentials: "include" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { deliveries?: SlackDelivery[] };
+      setDeliveries(json.deliveries ?? []);
+    } catch {
+      /* optional */
+    }
+  }, []);
+
   useEffect(() => {
     setSaved(loadMarcThreads());
-    void loadServer().finally(() => setReady(true));
-  }, [loadServer]);
+    void Promise.all([loadServer(), loadDeliveries()]).finally(() => setReady(true));
+  }, [loadServer, loadDeliveries]);
 
   const threads = useMemo(() => {
     const local = mergeMarcThreadCatalog(saved);
@@ -107,6 +139,7 @@ export function AdminMarcConversations() {
   function refresh() {
     setSaved(loadMarcThreads());
     void loadServer();
+    void loadDeliveries();
   }
 
   return (
@@ -218,6 +251,47 @@ export function AdminMarcConversations() {
           })}
         </ul>
       )}
+
+      <details className="mt-10 rounded-lg border border-white/10 bg-[#0c0c0c] open:bg-[#0c0c0c]">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[#d4d4d4] hover:text-white">
+          Slack delivery log
+          <span className="ml-2 text-xs font-normal text-[#737373]">
+            dedupe keys — use when debugging duplicate messages
+          </span>
+        </summary>
+        {deliveries.length === 0 ? (
+          <p className="border-t border-white/10 px-4 py-4 text-xs text-[#737373]">
+            No deliveries recorded yet (or database not configured).
+          </p>
+        ) : (
+          <div className="max-h-72 overflow-auto border-t border-white/10">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-[#141414] text-[#8a8a8a]">
+                <tr>
+                  <th className="px-3 py-2 font-medium">When</th>
+                  <th className="px-3 py-2 font-medium">Kind</th>
+                  <th className="px-3 py-2 font-medium">Day</th>
+                  <th className="px-3 py-2 font-medium">Dedupe key</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 text-[#a3a3a3]">
+                {deliveries.map((row) => (
+                  <tr key={row.id} className="hover:bg-white/[0.03]">
+                    <td className="whitespace-nowrap px-3 py-2 text-[#8a8a8a]">
+                      {formatDeliveryWhen(row.createdAt)}
+                    </td>
+                    <td className="px-3 py-2">{row.deliveryKind}</td>
+                    <td className="whitespace-nowrap px-3 py-2">{row.dayKey ?? "—"}</td>
+                    <td className="max-w-[min(20rem,50vw)] truncate px-3 py-2 font-mono text-[10px] text-[#d4d4d4]" title={row.dedupeKey}>
+                      {row.dedupeKey}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </details>
     </div>
   );
 }

@@ -1620,6 +1620,9 @@ export function AdminHome({
                   {item.favorite ? <span className="text-[10px] text-[#f5d76e]">Favorite</span> : null}
                 </span>
                 <span className="line-clamp-2 text-sm leading-snug text-[#ececec]">{item.title}</span>
+                {item.channel === "slack" ? (
+                  <span className="text-[10px] text-[#737373]">Slack thread</span>
+                ) : null}
               </button>
             </li>
           ))}
