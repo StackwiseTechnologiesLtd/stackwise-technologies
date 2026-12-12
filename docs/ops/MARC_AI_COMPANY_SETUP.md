@@ -63,3 +63,5 @@ CRM pipeline, agency journey, delivery projects, promote/outreach (outreach **as
 | M.8 | “How’s the agency journey?” | Reach, agreements, won, active projects, due milestones |
 | M.9 | “Move \<deal\> to booked” then “Mark \<deal\> as won” | CRM stage + activity; project auto-created on won |
 | M.10 | “Complete next milestone for \<client\>” | Milestone `completed_at` set; visible on `/admin/projects` |
+| M.11 | DM Marc on Slack, then open `/admin/conversations` | Same thread listed with **Slack** badge; **Open Slack** deep link works |
+| M.12 | After 8:00 standup window, trigger `/marc/standup` twice | Only one standup in Slack (dedupe + DO day flag) |

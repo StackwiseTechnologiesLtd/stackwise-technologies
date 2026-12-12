@@ -117,7 +117,8 @@ export async function runContentDailyDigest(options?: {
   let slackPosted = false;
   if (slackText) {
     try {
-      slackPosted = await postContentDigestToSlack(slackText);
+      const slackResult = await postContentDigestToSlack(slackText);
+      slackPosted = slackResult.sent;
     } catch (error) {
       console.error("[content-digest] slack failed", error);
     }

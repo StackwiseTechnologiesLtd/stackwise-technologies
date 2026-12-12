@@ -907,6 +907,46 @@ export function AdminHome({
   }
 
   function openThread(next: Thread) {
+    const serverId =
+      next.serverConversationId ??
+      (isServerConversationId(next.id) ? next.id : null);
+
+    if (serverId) {
+      void (async () => {
+        try {
+          const res = await fetch(`/api/admin/marc/conversations/${serverId}`, {
+            credentials: "include",
+          });
+          if (res.ok) {
+            const json = (await res.json()) as {
+              conversation: Parameters<typeof marcThreadFromServer>[0];
+              messages: MarcMessageRow[];
+            };
+            const loaded = marcThreadFromServer(json.conversation, json.messages);
+            setPrevious((rows) => {
+              const archived =
+                thread && thread.turns.length > 0 && thread.id !== loaded.id ? [thread] : [];
+              return [
+                ...archived,
+                ...rows.filter((row) => row.id !== loaded.id && row.id !== thread?.id),
+              ].slice(0, 12);
+            });
+            setThread({ ...loaded, favorite: next.favorite });
+            setPanelOpen(true);
+            setError(null);
+            return;
+          }
+        } catch {
+          /* fall through to local thread */
+        }
+        openLocalThread(next);
+      })();
+      return;
+    }
+    openLocalThread(next);
+  }
+
+  function openLocalThread(next: Thread) {
     if (next.turns.length === 0) {
       setDraft(next.title);
       document.getElementById("marc-prompt")?.focus();
