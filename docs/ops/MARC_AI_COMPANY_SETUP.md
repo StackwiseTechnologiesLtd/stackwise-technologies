@@ -1,6 +1,6 @@
 # Marc and the AI company setup
 
-How the **agent layer** (Marc) lines up with integrations and agency ops. For posture and gates, see [AGENCY_OPERATING_MODEL.md](./AGENCY_OPERATING_MODEL.md). For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
+How the **agent layer** (Marc) lines up with integrations and agency ops. For posture and gates, see [AGENCY_OPERATING_MODEL.md](./AGENCY_OPERATING_MODEL.md). **What to do next (single page):** [AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md). For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
 
 ## What is already in the repo
 
