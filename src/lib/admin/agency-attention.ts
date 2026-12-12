@@ -1,4 +1,4 @@
-import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview";
+import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview-types";
 import { isPlatformSessionActive } from "@/lib/growth/platform-session";
 import type { GrowthPlatform } from "@/lib/growth/types";
 
@@ -111,16 +111,6 @@ export function buildAgencyAttentionItems(
   }
   pushPlatformSignIn("linkedin", true);
   pushPlatformSignIn("x", false);
-  return items;
-}
-
-export async function loadAgencyAttentionItems(
-  limit?: number,
-): Promise<AgencyAttentionItem[]> {
-  const { getAgencyOverview } = await import("@/lib/admin/agency-overview");
-  const overview = await getAgencyOverview();
-  const items = buildAgencyAttentionItems(overview);
-  if (limit != null && limit > 0) return items.slice(0, limit);
   return items;
 }
 

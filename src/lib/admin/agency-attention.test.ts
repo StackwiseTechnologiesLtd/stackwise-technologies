@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAgencyAttentionItems, countUrgentAttention } from "@/lib/admin/agency-attention";
-import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview";
+import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview-types";
 
 function minimalOverview(
   overrides: Partial<AgencyOverviewPayload> = {},

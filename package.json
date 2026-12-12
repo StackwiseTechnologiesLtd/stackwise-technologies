@@ -36,6 +36,7 @@
     "db:reset:prod-payments": "MIGRATE_ENV=prod node scripts/db-reset-prod-payments.mjs",
     "agency:alerts": "node scripts/agency-alerts.mjs",
     "agency:alerts:preview": "npx tsx scripts/agency-alerts-preview.ts",
+    "demos:remove": "node scripts/remove-agreement-demos.mjs",
     "ops:slack": "npx tsx scripts/ops-slack-agent.ts",
     "cf:whoami": "wrangler whoami",
     "cf:status": "wrangler deployments status --name stackwise-technologies",

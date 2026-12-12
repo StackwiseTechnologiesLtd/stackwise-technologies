@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Sample agreements for the admin detail page.
- * Idempotent. Does not touch real client agreements.
+ * @deprecated Sample agreements for UI dev only. Remove with `npm run demos:remove`.
+ * Do not run against production operator databases.
  */
 import fs from "node:fs";
 import path from "node:path";

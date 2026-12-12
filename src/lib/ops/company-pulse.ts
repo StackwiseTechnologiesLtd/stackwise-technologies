@@ -27,8 +27,13 @@ export async function getCompanyPulse(): Promise<CompanyPulse | null> {
 
   const triageRows = asRows<{ count: string }>(
     await sql`
-      SELECT COUNT(*)::text AS count FROM growth_leads
-      WHERE pipeline_status IN ('new', 'reviewed')
+      SELECT COUNT(*)::text AS count
+      FROM growth_leads l
+      LEFT JOIN growth_signals s ON s.id = l.signal_id
+      WHERE l.pipeline_status IN ('new', 'reviewed')
+        AND COALESCE(s.source_url, '') NOT ILIKE '%example.com%'
+        AND COALESCE(s.source_url, '') NOT ILIKE '%phase-a-probe%'
+        AND COALESCE(s.source_url, '') NOT ILIKE '%huginn-smoke%'
     `,
   );
   const triageLeads = Number(triageRows[0]?.count ?? 0);

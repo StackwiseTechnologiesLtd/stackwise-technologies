@@ -9,7 +9,7 @@ import type {
   AgencyOverviewPayload,
   AgencyRecentAgreement,
   AgencyRecentPaymentLink,
-} from "@/lib/admin/agency-overview";
+} from "@/lib/admin/agency-overview-types";
 import type { AgencyDueMilestone } from "@/lib/agency/types";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminScrollPaginatedPanel } from "@/components/admin/AdminScrollPaginatedPanel";

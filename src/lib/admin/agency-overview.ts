@@ -1,104 +1,44 @@
+import "server-only";
+
 import { listDueMilestones } from "@/lib/agency/projects";
 import type { AgencyDueMilestone } from "@/lib/agency/types";
+import type {
+  AgencyCrmStageCount,
+  AgencyOverviewPayload,
+  AgencyRecentAgreement,
+  AgencyRecentPaymentLink,
+} from "@/lib/admin/agency-overview-types";
+import { isDemoAdminSlug } from "@/lib/admin/demo-admin-slugs";
 import { crmAutoPipelineMinScore } from "@/lib/crm/auto-sync";
 import { listOpportunities } from "@/lib/crm/repository";
-import { crmStageLabels, type CrmOpportunity } from "@/lib/crm/types";
+import { crmStageLabels } from "@/lib/crm/types";
 import { listContractEngagements } from "@/lib/db/contracts";
 import { listPaymentLinks } from "@/lib/db/payment-links";
 import { listMaintenanceSubscriptions } from "@/lib/db/maintenance-subscriptions";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
-import { pipelineStatuses, type PipelineStatus, type PlatformCredentialStatus } from "@/lib/growth/types";
+import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
 import {
   getIntegrationsStatus,
-  type IntegrationServiceStatus,
 } from "@/lib/integrations/repository";
 import {
   getInstagramDeliveryMetrics,
   getInstagramOpsStatus,
 } from "@/lib/instagram/repository";
-import type {
-  InstagramDeliveryMetrics,
-  InstagramOpsStatus,
-} from "@/lib/instagram/types";
 import type { ContractStatus } from "@/lib/contracts/types";
-import type { PaymentLink } from "@/lib/payments/types";
 import {
   getJobApplicationStats,
   listJobApplications,
-  type JobApplication,
-  type JobApplicationStats,
 } from "@/lib/jobs/applications";
 import { listFollowUpsDue } from "@/lib/growth/outreach-run";
 import { listPendingApprovals } from "@/lib/ops/approvals";
 
-export type AgencyCrmStageCount = {
-  stage: PipelineStatus;
-  label: string;
-  count: number;
-};
-
-export type AgencyRecentPaymentLink = {
-  id: string;
-  slug: string;
-  customerName: string;
-  status: PaymentLink["status"];
-  amountUsd: number;
-  updatedAt: string;
-};
-
-export type AgencyRecentAgreement = {
-  id: string;
-  slug: string;
-  title: string;
-  status: ContractStatus;
-  customerName: string;
-  updatedAt: string;
-};
-
-export type AgencyOverviewPayload = {
-  crm: {
-    activeOpportunities: number;
-    byStage: AgencyCrmStageCount[];
-    recent: CrmOpportunity[];
-  };
-  revenue: {
-    openPaymentLinks: number;
-    draftPaymentLinks: number;
-    paidLast30Days: number;
-    pendingAgreements: number;
-    activeSubscriptions: number;
-    recentPaymentLinks: AgencyRecentPaymentLink[];
-    recentAgreements: AgencyRecentAgreement[];
-  };
-  growth: {
-    triageLeads: number;
-  };
-  operations: {
-    pendingApprovals: number;
-    followUpsDue: number;
-  };
-  brand: {
-    publishedBrands: number;
-    portalMembers: number;
-  };
-  instagram: {
-    status: InstagramOpsStatus;
-    metrics: InstagramDeliveryMetrics;
-  };
-  integrations: {
-    ingestSecretConfigured: boolean;
-    services: IntegrationServiceStatus[];
-    platformSessions: PlatformCredentialStatus[];
-  };
-  delivery: {
-    dueSoon: AgencyDueMilestone[];
-  };
-  jobApplications: {
-    stats: JobApplicationStats;
-    recent: JobApplication[];
-  };
-};
+export type {
+  AgencyCrmStageCount,
+  AgencyOverviewPayload,
+  AgencyRecentAgreement,
+  AgencyRecentPaymentLink,
+} from "@/lib/admin/agency-overview-types";
 
 const ACTIVE_CRM_STAGES: PipelineStatus[] = pipelineStatuses.filter(
   (s) => s !== "lost" && s !== "not_a_fit",
@@ -133,8 +73,8 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     igMetrics,
     integrations,
     recent,
-    paymentLinks,
-    contracts,
+    paymentLinksRaw,
+    contractsRaw,
     subscriptions,
     dueMilestones,
     jobAppStats,
@@ -161,14 +101,17 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
           COUNT(*) FILTER (
             WHERE status IN ('SENT', 'PENDING')
               AND COALESCE(kpay_is_test, false) = false
+              AND slug NOT ILIKE 'demo-%'
           )::int AS open_count,
           COUNT(*) FILTER (
             WHERE status = 'DRAFT'
               AND COALESCE(kpay_is_test, false) = false
+              AND slug NOT ILIKE 'demo-%'
           )::int AS draft_count,
           COUNT(*) FILTER (
             WHERE status = 'PAID'
               AND COALESCE(kpay_is_test, false) = false
+              AND slug NOT ILIKE 'demo-%'
               AND paid_at > NOW() - INTERVAL '30 days'
           )::int AS paid_30d
         FROM payment_links
@@ -177,9 +120,13 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     asRows<{ triage: number }>(
       await sql`
         SELECT COUNT(*)::int AS triage
-        FROM growth_leads
-        WHERE pipeline_status IN ('new', 'reviewed')
-          AND composite_score >= ${minFit}
+        FROM growth_leads l
+        LEFT JOIN growth_signals s ON s.id = l.signal_id
+        WHERE l.pipeline_status IN ('new', 'reviewed')
+          AND l.composite_score >= ${minFit}
+          AND COALESCE(s.source_url, '') NOT ILIKE '%example.com%'
+          AND COALESCE(s.source_url, '') NOT ILIKE '%phase-a-probe%'
+          AND COALESCE(s.source_url, '') NOT ILIKE '%huginn-smoke%'
       `,
     ),
     asRows<{ brands: number; members: number }>(
@@ -208,6 +155,9 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     listPendingApprovals(),
     listFollowUpsDue(50),
   ]);
+
+  const paymentLinks = paymentLinksRaw.filter((link) => !isDemoAdminSlug(link.slug));
+  const contracts = contractsRaw.filter((c) => !isDemoAdminSlug(c.slug));
 
   const byStageMap = new Map(stageRows.map((r) => [r.stage, r.count]));
   const byStage: AgencyCrmStageCount[] = ACTIVE_CRM_STAGES.map((stage) => ({
@@ -280,7 +230,7 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       platformSessions: integrations.platformSessions,
     },
     delivery: {
-      dueSoon: dueMilestones,
+      dueSoon: dueMilestones as AgencyDueMilestone[],
     },
     jobApplications: {
       stats: jobAppStats,

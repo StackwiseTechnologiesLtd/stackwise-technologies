@@ -4,7 +4,7 @@ import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { isDatabaseConfigured } from "@/lib/db/postgres";
 import { adminGreetingHeading } from "@/lib/admin/greeting";
 import type { AgencyAttentionItem } from "@/lib/admin/agency-attention";
-import { loadAgencyAttentionItems } from "@/lib/admin/agency-attention";
+import { loadAgencyAttentionItems } from "@/lib/admin/agency-attention-server";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { Suspense } from "react";
