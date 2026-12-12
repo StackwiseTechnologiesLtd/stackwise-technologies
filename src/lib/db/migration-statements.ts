@@ -834,6 +834,19 @@ CREATE INDEX IF NOT EXISTS idx_marc_slack_deliveries_kind_day
   ON marc_slack_deliveries (delivery_kind, day_key);
 `;
 
+const PAYMENT_LINK_REMINDER_DELIVERIES_SQL = `
+CREATE TABLE IF NOT EXISTS payment_link_reminder_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_link_id UUID NOT NULL REFERENCES payment_links(id) ON DELETE CASCADE,
+  day_key TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (payment_link_id, day_key)
+);
+CREATE INDEX IF NOT EXISTS idx_payment_link_reminder_day
+  ON payment_link_reminder_deliveries (day_key);
+`;
+
 const JOB_APPLICATIONS_SQL = `
 CREATE TABLE IF NOT EXISTS crm_job_applications (
   id UUID PRIMARY KEY,
@@ -904,5 +917,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(CONTENT_CALENDAR_DIGEST_EXPIRED_SQL),
   ...splitStatements(AGENCY_APPROVALS_SQL),
   ...splitStatements(MARC_CONVERSATIONS_SQL),
+  ...splitStatements(PAYMENT_LINK_REMINDER_DELIVERIES_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

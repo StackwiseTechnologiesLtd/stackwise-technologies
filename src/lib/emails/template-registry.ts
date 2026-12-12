@@ -278,6 +278,36 @@ info@stackwisetechnologies.com`,
 </html>`,
 };
 
+const invoiceReminderOwnerSummary001: EmailTemplateParts = {
+  subject: "Stackwise: {{sentCount}} payment reminder(s) sent today",
+  txt: `{{bodyText}}
+
+Open invoices: {{paymentLinksUrl}}
+
+— Stackwise Technologies`,
+  html: `<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:24px;background:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#334155;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;">
+      <tr>
+        <td style="background:#ffffff;border-radius:16px;padding:32px 24px;">
+          <div style="border-bottom:1px solid #f1f5f9;padding-bottom:20px;margin-bottom:20px;">
+            <div style="font-size:20px;font-weight:700;color:#541111;">Stackwise</div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px;">Payment reminders</div>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#541111;margin-bottom:12px;">{{sentCount}} client reminder(s) sent ({{dayKey}})</div>
+          {{bodyHtml}}
+          <a href="{{paymentLinksUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:14px 20px;margin:20px 0 0;">Open sent invoices</a>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:12px 2px;font-size:12px;color:#64748b;">Stackwise Technologies Limited</td>
+      </tr>
+    </table>
+  </body>
+</html>`,
+};
+
 const agencyAttention001: EmailTemplateParts = {
   subject: "Stackwise admin: {{itemCount}} items need attention",
   txt: `The agency overview flagged {{itemCount}} item(s):
@@ -407,6 +437,7 @@ Approve or deny (the link opens a confirm step; opening this email does not send
 };
 
 const TEMPLATES: Record<string, Record<string, EmailTemplateParts>> = {
+  "invoice-reminder-owner-summary": { "0.0.1": invoiceReminderOwnerSummary001 },
   "agency-attention": { "0.0.1": agencyAttention001 },
   "ops-approval": { "0.0.1": opsApproval001 },
   "content-daily-digest": { "0.0.1": contentDailyDigest001 },

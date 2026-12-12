@@ -231,7 +231,8 @@ Cash collection does not depend on remembering open invoices and unsigned agreem
 | Step | Action | Expected |
 | ---- | ------ | -------- |
 | E.T1 | Open link aging report | Buckets 0–7d, 8–30d, 30d+ |
-| E.T2 | Trigger reminder job on test link | Email received; no duplicate spam same day |
+| E.T2 | `AGENCY_REMINDER_CRON=1` · `npm run agency:invoice-reminders -- --force` on a sent link older than min days | Client receives reminder; re-run same day → `skippedDuplicate` |
+| E.T2b | Dry run | `npm run agency:invoice-reminders -- --dry --force` lists eligible without send |
 | E.T3 | Client opens pay URL after paid | Receipt state correct |
 
 **Mark Phase E complete when:** E.T1–E.T3 pass.
@@ -310,7 +311,11 @@ Recipients are `AGENCY_ALERT_EMAILS`, otherwise `ADMIN_NOTIFY_EMAILS` / `ADMIN_E
 | `AGENCY_ALERT_EMAILS` | B | Comma-separated alert recipients; also approval asks |
 | `SLACK_APPROVAL_WEBHOOK_URL` | Approvals | Slack incoming webhook for the same approve/deny link |
 | `AGENCY_ALERT_THRESHOLDS` | B | Optional JSON overrides for triage/IG failures |
-| `AGENCY_REMINDER_CRON` | E | Enable payment reminder job |
+| `AGENCY_REMINDER_CRON` | E.2 | Set `1` to enable `POST /api/cron/invoice-reminders` |
+| `AGENCY_INVOICE_REMINDER_MIN_DAYS` | E.2 | Default `7` — min days open before client reminder |
+| `AGENCY_INVOICE_REMINDER_MAX_AGE_DAYS` | E.2 | Default `120` — stop reminding very old links |
+| `AGENCY_INVOICE_REMINDER_INCLUDE_TEST` | E.2 | Set `1` to include `kpay_is_test` links (E.T2) |
+| `AGENCY_INVOICE_REMINDER_OWNER_SUMMARY` | E.2 | Default on — email owners what was sent |
 | `AGENCY_PORTAL_JWT_SECRET` | D | Portal invite tokens (or reuse app secret root) |
 
 Never commit values; use `scripts/sync-cloudflare-env.mjs`.

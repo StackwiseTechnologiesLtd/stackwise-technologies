@@ -78,6 +78,21 @@ export async function sendPaymentLinkEmail(link: PaymentLink): Promise<void> {
   });
 }
 
+/** Gentle follow-up for sent but unpaid links (Phase E.2). */
+export async function sendPaymentLinkReminderEmail(link: PaymentLink): Promise<void> {
+  await sendEmail({
+    to: link.customerEmail,
+    template: "payment-link",
+    version: VERSION,
+    metadata: {
+      ...baseMetadata(link),
+      headline: `Reminder: invoice ${link.invoiceNumber}`,
+      body: `Hi ${link.customerName}, this is a friendly reminder that your Stackwise invoice is still open. Use the secure link below when you're ready to pay.`,
+      ctaLabel: "View invoice",
+    },
+  });
+}
+
 export async function sendPaymentReceiptEmails(
   link: PaymentLink,
 ): Promise<{ customerSent: boolean; adminSent: boolean }> {
