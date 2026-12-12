@@ -36,6 +36,14 @@ export function buildAgencyAttentionItems(
       tone: "default",
     });
   }
+  const dueSoon = data.delivery?.dueSoon?.length ?? 0;
+  if (dueSoon > 0) {
+    items.push({
+      label: `${dueSoon} delivery milestone${dueSoon === 1 ? "" : "s"} due within 14 days`,
+      href: "/admin/projects",
+      tone: "warn",
+    });
+  }
   if (data.revenue.pendingAgreements > 0) {
     items.push({
       label: `${data.revenue.pendingAgreements} agreements waiting on clients`,

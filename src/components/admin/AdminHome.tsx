@@ -35,6 +35,7 @@ import {
 import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
 import type { PlatformCredentialStatus } from "@/lib/growth/types";
 import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
+import type { AgencyAttentionItem } from "@/lib/admin/agency-attention";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
@@ -756,12 +757,14 @@ export function AdminHome({
   integrationServices = null,
   platformSessions = null,
   companyPulse = null,
+  attentionItems = [],
 }: {
   email: string;
   greetingHeading: string;
   integrationServices?: IntegrationServiceStatus[] | null;
   platformSessions?: PlatformCredentialStatus[] | null;
   companyPulse?: CompanyPulse | null;
+  attentionItems?: AgencyAttentionItem[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1358,6 +1361,34 @@ export function AdminHome({
               </>
             ) : null}
           </p>
+        ) : null}
+        {attentionItems.length > 0 ? (
+          <ul className="mt-2 flex max-w-lg flex-wrap justify-center gap-2 px-2">
+            {attentionItems.map((item) => (
+              <li key={item.href + item.label}>
+                <Link
+                  href={item.href}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] leading-snug hover:bg-white/5 ${
+                    item.tone === "danger"
+                      ? "border-[#7f1d1d]/60 text-[#fca5a5]"
+                      : item.tone === "warn"
+                        ? "border-amber-500/30 text-amber-100/90"
+                        : "border-white/15 text-[#a3a3a3]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/admin/overview"
+                className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#737373] hover:text-white"
+              >
+                Overview
+              </Link>
+            </li>
+          </ul>
         ) : null}
       </header>
 
