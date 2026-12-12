@@ -792,6 +792,59 @@ export function AdminHome({
 
   useEffect(() => {
     if (!threadsHydrated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/marc/conversations", { credentials: "include" });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as {
+          conversations?: Array<{
+            id: string;
+            title: string;
+            preview: string | null;
+            messageCount: number;
+            slackContinueUrl: string | null;
+            source: "slack" | "admin";
+          }>;
+        };
+        const rows = json.conversations ?? [];
+        if (rows.length === 0 || cancelled) return;
+        setPrevious((current) => {
+          const merged = [...current];
+          for (const row of rows.slice(0, 12)) {
+            const fromServer: Thread = {
+              id: row.id,
+              title: row.title,
+              turns:
+                row.preview?.trim()
+                  ? [{ role: "marc", text: row.preview }]
+                  : row.messageCount > 0
+                    ? [{ role: "marc", text: `${row.messageCount} messages` }]
+                    : [],
+              asked: null,
+              serverConversationId: row.id,
+              channel: row.source,
+              slackContinueUrl: row.slackContinueUrl,
+            };
+            const idx = merged.findIndex(
+              (item) => item.serverConversationId === row.id || item.id === row.id,
+            );
+            if (idx >= 0) merged[idx] = { ...merged[idx], ...fromServer };
+            else merged.unshift(fromServer);
+          }
+          return merged.slice(0, 24);
+        });
+      } catch {
+        /* sessionStorage-only fallback */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [threadsHydrated]);
+
+  useEffect(() => {
+    if (!threadsHydrated) return;
     saveMarcThreads(previous);
   }, [previous, threadsHydrated]);
 
@@ -1633,6 +1686,22 @@ export function AdminHome({
                 <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
               </svg>
             </button>
+            {thread.slackContinueUrl ? (
+              <a
+                href={thread.slackContinueUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+                aria-label="Continue in Slack"
+                title="Continue in Slack"
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M15 3h6v6" />
+                  <path d="M10 14 21 3" />
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                </svg>
+              </a>
+            ) : null}
             <Link
               href="/admin/conversations"
               className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"

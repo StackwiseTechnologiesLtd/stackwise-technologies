@@ -6,12 +6,7 @@ import {
   marcThreadPreview,
   type MarcThread,
 } from "@/lib/admin/marc-home-threads";
-import {
-  isServerConversationId,
-  marcThreadFromServer,
-  serverConversationPreview,
-} from "@/lib/admin/marc-server-sync";
-import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
+import { isServerConversationId, serverConversationPreview } from "@/lib/admin/marc-server-sync";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -97,37 +92,10 @@ export function AdminMarcConversations() {
     });
   }, [query, server, threads]);
 
-  async function openThread(thread: MarcThread) {
+  function openThread(thread: MarcThread) {
     if (isServerConversationId(thread.id)) {
-      try {
-        const res = await fetch(`/api/admin/marc/conversations/${thread.id}`, {
-          credentials: "include",
-        });
-        if (res.ok) {
-          const json = (await res.json()) as {
-            conversation: { id: string; title: string; slackChannelId: string | null };
-            messages: MarcMessageRow[];
-          };
-          const loaded = marcThreadFromServer(
-            {
-              id: json.conversation.id,
-              title: json.conversation.title,
-              slackChannelId: json.conversation.slackChannelId,
-              slackThreadTs: null,
-              adminOwnerEmail: null,
-              lastMessageAt: "",
-              createdAt: "",
-              preview: null,
-              messageCount: json.messages.length,
-            },
-            json.messages,
-          );
-          router.push(`/admin?conversation=${encodeURIComponent(loaded.id)}`);
-          return;
-        }
-      } catch {
-        /* fall through */
-      }
+      router.push(`/admin?conversation=${encodeURIComponent(thread.id)}`);
+      return;
     }
     if (thread.turns.length === 0) {
       router.push(`/admin?thread=${encodeURIComponent(thread.id)}&draft=${encodeURIComponent(thread.title)}`);
@@ -206,7 +174,7 @@ export function AdminMarcConversations() {
                 <button
                   type="button"
                   className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3.5 text-left hover:bg-white/5"
-                  onClick={() => void openThread(thread)}
+                  onClick={() => openThread(thread)}
                 >
                   <MiniSpark />
                   <span className="min-w-0 flex-1">

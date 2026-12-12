@@ -293,12 +293,14 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     try {
       const text = await formatMarcCompanyBrief();
       const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
-      const ok = await postOpsToSlack(body, {
+      const briefResult = await postOpsToSlack(body, {
         dedupeKey: `operator_brief:${day}`,
         deliveryKind: "operator_brief",
         dayKey: day,
       });
-      if (ok) await this.ctx.storage.put("operator-brief-day", day);
+      if (briefResult.sent || briefResult.skippedDuplicate) {
+        await this.ctx.storage.put("operator-brief-day", day);
+      }
     } catch (error) {
       console.error("[marc] operator brief failed", error);
     }
@@ -312,12 +314,14 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && posted === day) return;
     try {
       const text = await buildDailyStandup(now);
-      const postedOk = await postOpsToSlack(text, {
+      const standupResult = await postOpsToSlack(text, {
         dedupeKey: `standup:${day}`,
         deliveryKind: "standup",
         dayKey: day,
       });
-      if (postedOk) await this.ctx.storage.put("standup-day", day);
+      if (standupResult.sent || standupResult.skippedDuplicate) {
+        await this.ctx.storage.put("standup-day", day);
+      }
     } catch (error) {
       console.error("[marc] standup failed", error);
     }
@@ -332,13 +336,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (retryAt && Date.now() < retryAt) return;
     try {
       const text = await runDailyOutreach();
-      const posted = await postOpsToSlack(text, {
+      const outreachResult = await postOpsToSlack(text, {
         dedupeKey: `daily_outreach:${day}`,
         deliveryKind: "daily_outreach",
         dayKey: day,
       });
-      if (!posted) console.log("[marc] daily outreach ready", text.slice(0, 180));
-      await this.ctx.storage.put("outreach-day", day);
+      if (!outreachResult.sent && !outreachResult.skippedDuplicate) {
+        console.log("[marc] daily outreach ready", text.slice(0, 180));
+      }
+      if (outreachResult.sent || outreachResult.skippedDuplicate) {
+        await this.ctx.storage.put("outreach-day", day);
+      } else {
+        return;
+      }
       await this.ctx.storage.delete("outreach-retry");
     } catch (error) {
       console.error("[marc] daily outreach failed", error);
@@ -402,11 +412,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   private async announcePending(): Promise<void> {
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
-      const posted = await postOpsToSlack(marcApprovalPing(approval), {
+      const pingResult = await postOpsToSlack(marcApprovalPing(approval), {
         dedupeKey: `approval_slack:${approval.id}`,
         deliveryKind: "approval_ping",
       });
-      if (posted) await markApprovalSlackAnnounced(approval.id);
+      if (pingResult.sent || pingResult.skippedDuplicate) {
+        await markApprovalSlackAnnounced(approval.id);
+      }
     }
   }
 }

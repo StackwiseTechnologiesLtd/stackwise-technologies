@@ -132,6 +132,16 @@ export async function tryClaimMarcSlackDelivery(input: {
   return rows.length > 0;
 }
 
+/** Undo a claim when Slack API failed so the next cron can retry. */
+export async function releaseMarcSlackDelivery(dedupeKey: string): Promise<void> {
+  if (!(await ready())) return;
+  const sql = getSql();
+  await sql`
+    DELETE FROM marc_slack_deliveries
+    WHERE dedupe_key = ${dedupeKey}
+  `;
+}
+
 export async function recordMarcSlackDeliveryMeta(
   dedupeKey: string,
   meta: { slackChannelId?: string; slackMessageTs?: string },

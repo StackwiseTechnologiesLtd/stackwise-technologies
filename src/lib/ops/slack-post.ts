@@ -2,6 +2,7 @@ import { slackOperatorIds } from "@/lib/ops/slack-intent";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
 import {
   recordMarcSlackDeliveryMeta,
+  releaseMarcSlackDelivery,
   tryClaimMarcSlackDelivery,
 } from "@/lib/ops/marc-conversations-repository";
 
@@ -10,6 +11,13 @@ export type SlackPostResult = {
   channelId?: string;
   messageTs?: string;
   error?: string;
+  skippedDuplicate?: boolean;
+};
+
+export type OpsSlackPostResult = {
+  /** At least one channel received the message. */
+  sent: boolean;
+  /** Dedupe key already existed; no send attempted. */
   skippedDuplicate?: boolean;
 };
 
@@ -79,10 +87,11 @@ export type PostOpsToSlackOptions = {
 export async function postOpsToSlack(
   text: string,
   options?: PostOpsToSlackOptions,
-): Promise<boolean> {
+): Promise<OpsSlackPostResult> {
   const token = process.env.MARC_SLACK_USER_TOKEN?.trim();
-  if (!token || !text.trim()) return false;
+  if (!token || !text.trim()) return { sent: false };
 
+  let claimedKey: string | undefined;
   if (options?.dedupeKey) {
     const claimed = await tryClaimMarcSlackDelivery({
       dedupeKey: options.dedupeKey,
@@ -91,12 +100,16 @@ export async function postOpsToSlack(
       bodyPreview: text,
     });
     if (!claimed) {
-      return true;
+      return { sent: false, skippedDuplicate: true };
     }
+    claimedKey = options.dedupeKey;
   }
 
   const channels = await deliveryChannels(token);
-  if (channels.length === 0) return false;
+  if (channels.length === 0) {
+    if (claimedKey) await releaseMarcSlackDelivery(claimedKey);
+    return { sent: false };
+  }
 
   const mrkdwn = toSlackMrkdwn(text);
   let posted = false;
@@ -117,6 +130,11 @@ export async function postOpsToSlack(
     }
   }
 
+  if (!posted && claimedKey) {
+    await releaseMarcSlackDelivery(claimedKey);
+    return { sent: false };
+  }
+
   if (posted && options?.dedupeKey && firstChannel) {
     await recordMarcSlackDeliveryMeta(options.dedupeKey, {
       slackChannelId: firstChannel,
@@ -124,7 +142,7 @@ export async function postOpsToSlack(
     });
   }
 
-  return posted;
+  return { sent: posted };
 }
 
 export async function postSlackMessage(input: {
@@ -136,9 +154,10 @@ export async function postSlackMessage(input: {
   deliveryKind?: string;
   conversationId?: string;
 }): Promise<SlackPostResult> {
-  if (input.dedupeKey) {
+  const dedupeKey = input.dedupeKey;
+  if (dedupeKey) {
     const claimed = await tryClaimMarcSlackDelivery({
-      dedupeKey: input.dedupeKey,
+      dedupeKey,
       deliveryKind: input.deliveryKind ?? "marc_reply",
       bodyPreview: input.text,
       conversationId: input.conversationId,
@@ -154,15 +173,23 @@ export async function postSlackMessage(input: {
     thread_ts: input.threadTs,
   });
 
-  if (result.ok && input.dedupeKey) {
-    await recordMarcSlackDeliveryMeta(input.dedupeKey, {
+  if (!result.ok) {
+    if (dedupeKey) await releaseMarcSlackDelivery(dedupeKey);
+    return {
+      ok: false,
+      error: result.error,
+    };
+  }
+
+  if (dedupeKey) {
+    await recordMarcSlackDeliveryMeta(dedupeKey, {
       slackChannelId: result.channelId ?? input.channel,
       slackMessageTs: result.messageTs,
     });
   }
 
   return {
-    ok: result.ok,
+    ok: true,
     channelId: result.channelId ?? input.channel,
     messageTs: result.messageTs,
     error: result.error,
