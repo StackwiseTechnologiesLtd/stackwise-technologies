@@ -109,6 +109,26 @@ describe("buildAgencyAttentionItems", () => {
     expect(buildAgencyAttentionItems(minimalOverview())).toEqual([]);
   });
 
+  it("flags delivery milestones due soon", () => {
+    const data = minimalOverview({
+      delivery: {
+        dueSoon: [
+          {
+            projectId: "p1",
+            projectTitle: "Acme",
+            milestoneId: "m1",
+            milestoneTitle: "Launch",
+            dueAt: "2026-12-15T00:00:00.000Z",
+          },
+        ],
+      },
+    });
+    const items = buildAgencyAttentionItems(data);
+    expect(items.some((i) => i.href === "/admin/projects" && i.label.includes("milestone"))).toBe(
+      true,
+    );
+  });
+
   it("flags missing ingest secret and expired LinkedIn session", () => {
     const data = minimalOverview({
       integrations: {

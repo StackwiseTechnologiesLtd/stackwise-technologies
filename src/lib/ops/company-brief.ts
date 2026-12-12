@@ -74,6 +74,12 @@ export async function formatMarcCompanyBrief(): Promise<string> {
     if (bits.length > 0) {
       detail.push(`• Revenue: ${bits.join(", ")} — say revenue status or /admin/payment-links`);
     }
+    const due = overview.delivery.dueSoon.length;
+    if (due > 0) {
+      detail.push(
+        `• ${due} delivery milestone${due === 1 ? "" : "s"} due within 14 days — /admin/projects · say complete next milestone for a client`,
+      );
+    }
   }
 
   if (detail.length > 0) {
