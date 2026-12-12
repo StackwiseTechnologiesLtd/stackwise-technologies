@@ -65,7 +65,13 @@ export function buildAgencyAttentionItems(
       tone: "warn",
     });
   }
-  if (data.revenue.openPaymentLinks > 0) {
+  if (data.revenue.openInvoicesStale7d > 0) {
+    items.push({
+      label: `${data.revenue.openInvoicesStale7d} open invoice${data.revenue.openInvoicesStale7d === 1 ? "" : "s"} older than 7 days`,
+      href: "/admin/payment-links?bucket=sent&stale=7",
+      tone: "warn",
+    });
+  } else if (data.revenue.openPaymentLinks > 0) {
     items.push({
       label: `${data.revenue.openPaymentLinks} payment links still open`,
       href: "/admin/payment-links",

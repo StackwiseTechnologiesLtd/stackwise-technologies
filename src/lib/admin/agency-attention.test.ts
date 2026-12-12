@@ -11,6 +11,8 @@ function minimalOverview(
       openPaymentLinks: 0,
       draftPaymentLinks: 0,
       paidLast30Days: 0,
+      openInvoicesStale7d: 0,
+      openInvoicesStale30d: 0,
       pendingAgreements: 0,
       activeSubscriptions: 0,
       recentPaymentLinks: [],

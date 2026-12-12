@@ -38,6 +38,19 @@ function invoiceBucket(status: PaymentLinkStatus): Exclude<Bucket, "all"> {
   return "closed";
 }
 
+function openInvoiceAgeDays(link: PaymentLink): number {
+  const anchor = link.sentAt ?? link.createdAt;
+  const ms = new Date(anchor).getTime();
+  if (Number.isNaN(ms)) return 0;
+  return (Date.now() - ms) / 86_400_000;
+}
+
+function matchesStaleFilter(link: PaymentLink, staleMinDays: number | undefined): boolean {
+  if (!staleMinDays) return true;
+  if (link.status !== "SENT" && link.status !== "PENDING") return false;
+  return openInvoiceAgeDays(link) >= staleMinDays;
+}
+
 function usd(amount: number): string {
   return formatMoney(amount, "USD");
 }
@@ -111,6 +124,8 @@ export function InvoicesWorkspace({
   paystackCurrencies,
   selectedId,
   siteUrl,
+  initialBucket = "all",
+  staleMinDays,
   children,
 }: {
   liveLinks: PaymentLink[];
@@ -121,13 +136,15 @@ export function InvoicesWorkspace({
   paystackCurrencies: string[];
   selectedId?: string | null;
   siteUrl: string;
+  initialBucket?: Bucket;
+  staleMinDays?: number;
   children?: ReactNode;
 }) {
   const router = useRouter();
   const toast = useToast();
   const selectedLive = liveLinks.some((link) => link.id === selectedId);
   const [scope, setScope] = useState<Scope>(selectedId && !selectedLive ? "test" : "live");
-  const [bucket, setBucket] = useState<Bucket>("all");
+  const [bucket, setBucket] = useState<Bucket>(initialBucket);
   const [creating, setCreating] = useState(false);
 
   const links = scope === "test" ? testLinks : liveLinks;
@@ -139,10 +156,13 @@ export function InvoicesWorkspace({
     return tally;
   }, [links]);
 
-  const filtered = useMemo(
-    () => (bucket === "all" ? links : links.filter((link) => invoiceBucket(link.status) === bucket)),
-    [bucket, links],
-  );
+  const filtered = useMemo(() => {
+    let rows = bucket === "all" ? links : links.filter((link) => invoiceBucket(link.status) === bucket);
+    if (staleMinDays) {
+      rows = rows.filter((link) => matchesStaleFilter(link, staleMinDays));
+    }
+    return rows;
+  }, [bucket, links, staleMinDays]);
 
   const open = links.filter((link) => link.status === "SENT" || link.status === "PENDING");
   const paid = links.filter((link) => link.status === "PAID");
@@ -292,6 +312,14 @@ export function InvoicesWorkspace({
 
   return (
     <div>
+      {staleMinDays ? (
+        <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100/90">
+          Showing sent invoices open at least {staleMinDays} days.{" "}
+          <Link href="/admin/payment-links" className="underline underline-offset-2">
+            Clear filter
+          </Link>
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-medium">Invoices</h1>
         <button

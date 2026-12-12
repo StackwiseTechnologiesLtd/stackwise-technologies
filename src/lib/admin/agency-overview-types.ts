@@ -45,6 +45,9 @@ export type AgencyOverviewPayload = {
     openPaymentLinks: number;
     draftPaymentLinks: number;
     paidLast30Days: number;
+    /** Open sent/pending links unpaid for more than 7 days (by sent or created date). */
+    openInvoicesStale7d: number;
+    openInvoicesStale30d: number;
     pendingAgreements: number;
     activeSubscriptions: number;
     recentPaymentLinks: AgencyRecentPaymentLink[];

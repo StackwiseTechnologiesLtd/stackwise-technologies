@@ -71,6 +71,11 @@ export async function formatMarcCompanyBrief(): Promise<string> {
         `${revenue.pendingAgreements} agreement${revenue.pendingAgreements === 1 ? "" : "s"} with client`,
       );
     }
+    if (overview.revenue.openInvoicesStale7d > 0) {
+      detail.push(
+        `• ${overview.revenue.openInvoicesStale7d} open invoice${overview.revenue.openInvoicesStale7d === 1 ? "" : "s"} older than 7 days — /admin/payment-links?bucket=sent&stale=7`,
+      );
+    }
     if (bits.length > 0) {
       detail.push(`• Revenue: ${bits.join(", ")} — say revenue status or /admin/payment-links`);
     }

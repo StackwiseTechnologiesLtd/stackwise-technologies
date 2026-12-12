@@ -335,12 +335,20 @@ export function AgencyOverviewDashboard() {
           label="Open invoices"
           value={data.revenue.openPaymentLinks + data.revenue.draftPaymentLinks}
           hint={
-            data.revenue.draftPaymentLinks > 0
-              ? `${data.revenue.draftPaymentLinks} still in draft`
-              : "Sent or pending checkout"
+            data.revenue.openInvoicesStale7d > 0
+              ? `${data.revenue.openInvoicesStale7d} open >7 days`
+              : data.revenue.draftPaymentLinks > 0
+                ? `${data.revenue.draftPaymentLinks} still in draft`
+                : "Sent or pending checkout"
           }
-          hintWarn={data.revenue.openPaymentLinks > 0}
-          href="/admin/payment-links"
+          hintWarn={
+            data.revenue.openInvoicesStale7d > 0 || data.revenue.openPaymentLinks > 0
+          }
+          href={
+            data.revenue.openInvoicesStale7d > 0
+              ? "/admin/payment-links?bucket=sent&stale=7"
+              : "/admin/payment-links"
+          }
         />
         <KpiCard
           label="Paid last 30 days"

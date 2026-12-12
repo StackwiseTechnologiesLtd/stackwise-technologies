@@ -95,6 +95,8 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       open_count: number;
       draft_count: number;
       paid_30d: number;
+      stale_7d: number;
+      stale_30d: number;
     }>(
       await sql`
         SELECT
@@ -113,7 +115,19 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
               AND COALESCE(kpay_is_test, false) = false
               AND slug NOT ILIKE 'demo-%'
               AND paid_at > NOW() - INTERVAL '30 days'
-          )::int AS paid_30d
+          )::int AS paid_30d,
+          COUNT(*) FILTER (
+            WHERE status IN ('SENT', 'PENDING')
+              AND COALESCE(kpay_is_test, false) = false
+              AND slug NOT ILIKE 'demo-%'
+              AND COALESCE(sent_at, created_at) < NOW() - INTERVAL '7 days'
+          )::int AS stale_7d,
+          COUNT(*) FILTER (
+            WHERE status IN ('SENT', 'PENDING')
+              AND COALESCE(kpay_is_test, false) = false
+              AND slug NOT ILIKE 'demo-%'
+              AND COALESCE(sent_at, created_at) < NOW() - INTERVAL '30 days'
+          )::int AS stale_30d
         FROM payment_links
       `,
     ),
@@ -204,6 +218,8 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       openPaymentLinks: paymentAgg[0]?.open_count ?? 0,
       draftPaymentLinks: paymentAgg[0]?.draft_count ?? 0,
       paidLast30Days: paymentAgg[0]?.paid_30d ?? 0,
+      openInvoicesStale7d: paymentAgg[0]?.stale_7d ?? 0,
+      openInvoicesStale30d: paymentAgg[0]?.stale_30d ?? 0,
       pendingAgreements,
       activeSubscriptions,
       recentPaymentLinks,
