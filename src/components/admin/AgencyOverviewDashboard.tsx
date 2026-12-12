@@ -546,7 +546,15 @@ export function AgencyOverviewDashboard() {
             />
           </Panel>
 
-          <Panel title="Due soon">
+          <Panel
+            title="Due soon"
+            action={
+              <span className="text-[11px] font-normal text-[var(--admin-muted)]">
+                Same list as agency alert email ·{" "}
+                <code className="text-[10px]">npm run agency:alerts:preview</code>
+              </span>
+            }
+          >
             <AdminScrollPaginatedPanel
               items={attention}
               pageSize={4}

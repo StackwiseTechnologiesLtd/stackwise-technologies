@@ -47,6 +47,22 @@ export type AgencyAlertDigestResult =
   | { ok: true; sent: boolean; itemCount: number; recipients: string[] }
   | { ok: false; error: string };
 
+/** Same payload as the daily email, without sending (Phase B.T3 / B.T4). */
+export async function previewAgencyAlertDigest(): Promise<{
+  items: AgencyAttentionItem[];
+  recipients: string[];
+  wouldSend: boolean;
+}> {
+  const recipients = agencyAlertRecipients();
+  const overview = await getAgencyOverview();
+  const items = buildAgencyAttentionItems(overview);
+  return {
+    items,
+    recipients,
+    wouldSend: items.length > 0 && recipients.length > 0,
+  };
+}
+
 export async function runAgencyAlertDigest(): Promise<AgencyAlertDigestResult> {
   const recipients = agencyAlertRecipients();
   if (recipients.length === 0) {

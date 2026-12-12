@@ -17,6 +17,7 @@ function minimalOverview(
       recentAgreements: [],
     },
     growth: { triageLeads: 0 },
+    operations: { pendingApprovals: 0, followUpsDue: 0 },
     brand: { publishedBrands: 0, portalMembers: 0 },
     instagram: {
       status: {
@@ -79,6 +80,16 @@ function minimalOverview(
 }
 
 describe("buildAgencyAttentionItems", () => {
+  it("flags Marc approvals and follow-ups first", () => {
+    const data = minimalOverview({
+      operations: { pendingApprovals: 2, followUpsDue: 1 },
+    });
+    const items = buildAgencyAttentionItems(data);
+    expect(items[0]?.href).toBe("/admin/approvals");
+    expect(items.some((i) => i.label.includes("Marc send"))).toBe(true);
+    expect(items.some((i) => i.label.includes("follow-up"))).toBe(true);
+  });
+
   it("flags triage and urgent IG failures", () => {
     const data = minimalOverview({
       growth: { triageLeads: 3 },

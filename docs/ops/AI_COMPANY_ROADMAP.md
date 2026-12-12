@@ -84,6 +84,7 @@ Do not import CMND/Activepieces connectors in bulk.
 | Daily | Open `/admin` — pulse + attention chips; clear Approvals |
 | Morning | Marc standup/brief in Slack (deduped) |
 | Weekly | Overview → triage, projects due, open invoices |
+| Verify alerts | `npm run agency:alerts:preview` — same items as Overview “Due soon” + email |
 | As needed | `/admin/conversations` — continue in admin or Slack |
 | Connector | Refresh Growth sessions; harvest per [GROWTH_ENGINE.md](../GROWTH_ENGINE.md) |
 

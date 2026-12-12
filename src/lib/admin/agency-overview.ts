@@ -29,6 +29,8 @@ import {
   type JobApplication,
   type JobApplicationStats,
 } from "@/lib/jobs/applications";
+import { listFollowUpsDue } from "@/lib/growth/outreach-run";
+import { listPendingApprovals } from "@/lib/ops/approvals";
 
 export type AgencyCrmStageCount = {
   stage: PipelineStatus;
@@ -71,6 +73,10 @@ export type AgencyOverviewPayload = {
   };
   growth: {
     triageLeads: number;
+  };
+  operations: {
+    pendingApprovals: number;
+    followUpsDue: number;
   };
   brand: {
     publishedBrands: number;
@@ -133,6 +139,8 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     dueMilestones,
     jobAppStats,
     jobAppRecent,
+    pendingApprovals,
+    followUpsDue,
   ] = await Promise.all([
     asRows<{ stage: string; count: number }>(
       await sql`
@@ -197,6 +205,8 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     listDueMilestones({ withinDays: 14, limit: 8 }),
     getJobApplicationStats(),
     listJobApplications({ limit: 6 }),
+    listPendingApprovals(),
+    listFollowUpsDue(50),
   ]);
 
   const byStageMap = new Map(stageRows.map((r) => [r.stage, r.count]));
@@ -251,6 +261,10 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     },
     growth: {
       triageLeads: growthRow[0]?.triage ?? 0,
+    },
+    operations: {
+      pendingApprovals: pendingApprovals.length,
+      followUpsDue: followUpsDue.length,
     },
     brand: {
       publishedBrands: brandRow[0]?.brands ?? 0,

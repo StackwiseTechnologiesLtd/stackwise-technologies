@@ -3,9 +3,8 @@ import { getAdminSession } from "@/lib/auth/session";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { isDatabaseConfigured } from "@/lib/db/postgres";
 import { adminGreetingHeading } from "@/lib/admin/greeting";
-import { buildAgencyAttentionItems } from "@/lib/admin/agency-attention";
 import type { AgencyAttentionItem } from "@/lib/admin/agency-attention";
-import { getAgencyOverview } from "@/lib/admin/agency-overview";
+import { loadAgencyAttentionItems } from "@/lib/admin/agency-attention";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import type { CompanyPulse } from "@/lib/ops/company-pulse";
 import { Suspense } from "react";
@@ -36,8 +35,7 @@ export default async function AdminHomePage() {
       companyPulse = null;
     }
     try {
-      const overview = await getAgencyOverview();
-      attentionItems = buildAgencyAttentionItems(overview).slice(0, 5);
+      attentionItems = await loadAgencyAttentionItems(5);
     } catch {
       attentionItems = [];
     }

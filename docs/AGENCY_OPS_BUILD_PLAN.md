@@ -134,6 +134,7 @@ CRM supports “what do I do today?” and the stack **pushes** attention instea
 | B.T1 | Create task on opportunity; mark done | Persists; visible on record |
 | B.T2 | Switch saved view “High fit” | List matches threshold |
 | B.T3 | Force condition (e.g. 12 triage leads in DB); run alert job | Email received with inbox link |
+| B.T3b | `npm run agency:alerts:preview` or `GET /api/admin/agency/attention` | Item list matches Overview “Due soon” |
 | B.T4 | Overview “Needs review” count matches attention rules | Same numbers as alert payload |
 | B.T5 | Stage change on board (drag or control) | CRM + `growth_leads.pipeline_status` in sync |
 

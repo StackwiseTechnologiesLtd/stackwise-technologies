@@ -15,6 +15,20 @@ export function buildAgencyAttentionItems(
   data: AgencyOverviewPayload,
 ): AgencyAttentionItem[] {
   const items: AgencyAttentionItem[] = [];
+  if (data.operations.pendingApprovals > 0) {
+    items.push({
+      label: `${data.operations.pendingApprovals} Marc send${data.operations.pendingApprovals === 1 ? "" : "s"} waiting on you`,
+      href: "/admin/approvals",
+      tone: "danger",
+    });
+  }
+  if (data.operations.followUpsDue > 0) {
+    items.push({
+      label: `${data.operations.followUpsDue} follow-up${data.operations.followUpsDue === 1 ? "" : "s"} due`,
+      href: "/admin/approvals",
+      tone: "warn",
+    });
+  }
   if (data.growth.triageLeads > 0) {
     items.push({
       label: `${data.growth.triageLeads} leads waiting in the inbox`,
@@ -97,6 +111,16 @@ export function buildAgencyAttentionItems(
   }
   pushPlatformSignIn("linkedin", true);
   pushPlatformSignIn("x", false);
+  return items;
+}
+
+export async function loadAgencyAttentionItems(
+  limit?: number,
+): Promise<AgencyAttentionItem[]> {
+  const { getAgencyOverview } = await import("@/lib/admin/agency-overview");
+  const overview = await getAgencyOverview();
+  const items = buildAgencyAttentionItems(overview);
+  if (limit != null && limit > 0) return items.slice(0, limit);
   return items;
 }
 
