@@ -58,6 +58,15 @@ export function AdminNavIcon({
           <rect width="7" height="5" x="3" y="16" rx="1" />
         </IconSvg>
       );
+    case "marc":
+      return (
+        <IconSvg className={className}>
+          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+          <path d="M8 12h.01" />
+          <path d="M12 12h.01" />
+          <path d="M16 12h.01" />
+        </IconSvg>
+      );
     case "links":
       return (
         <IconSvg className={className}>

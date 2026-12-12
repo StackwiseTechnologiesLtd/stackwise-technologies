@@ -407,6 +407,89 @@ export async function getMarcConversationWithMessages(
   };
 }
 
+export type MarcSlackDeliveryRow = {
+  id: string;
+  dedupeKey: string;
+  deliveryKind: string;
+  dayKey: string | null;
+  slackChannelId: string | null;
+  slackMessageTs: string | null;
+  bodyPreview: string | null;
+  conversationId: string | null;
+  createdAt: string;
+};
+
+export async function listMarcSlackDeliveries(input?: {
+  limit?: number;
+  dayKey?: string | null;
+  deliveryKind?: string | null;
+}): Promise<MarcSlackDeliveryRow[]> {
+  if (!(await ready())) return [];
+  const sql = getSql();
+  const limit = Math.min(Math.max(input?.limit ?? 40, 1), 100);
+  const dayKey = input?.dayKey?.trim() || null;
+  const kind = input?.deliveryKind?.trim() || null;
+
+  const rows = asRows<{
+    id: string;
+    dedupe_key: string;
+    delivery_kind: string;
+    day_key: string | null;
+    slack_channel_id: string | null;
+    slack_message_ts: string | null;
+    body_preview: string | null;
+    conversation_id: string | null;
+    created_at: string;
+  }>(
+    dayKey && kind
+      ? await sql`
+          SELECT id, dedupe_key, delivery_kind, day_key, slack_channel_id,
+            slack_message_ts, body_preview, conversation_id, created_at
+          FROM marc_slack_deliveries
+          WHERE day_key = ${dayKey} AND delivery_kind = ${kind}
+          ORDER BY created_at DESC
+          LIMIT ${limit}
+        `
+      : dayKey
+        ? await sql`
+            SELECT id, dedupe_key, delivery_kind, day_key, slack_channel_id,
+              slack_message_ts, body_preview, conversation_id, created_at
+            FROM marc_slack_deliveries
+            WHERE day_key = ${dayKey}
+            ORDER BY created_at DESC
+            LIMIT ${limit}
+          `
+        : kind
+          ? await sql`
+              SELECT id, dedupe_key, delivery_kind, day_key, slack_channel_id,
+                slack_message_ts, body_preview, conversation_id, created_at
+              FROM marc_slack_deliveries
+              WHERE delivery_kind = ${kind}
+              ORDER BY created_at DESC
+              LIMIT ${limit}
+            `
+          : await sql`
+              SELECT id, dedupe_key, delivery_kind, day_key, slack_channel_id,
+                slack_message_ts, body_preview, conversation_id, created_at
+              FROM marc_slack_deliveries
+              ORDER BY created_at DESC
+              LIMIT ${limit}
+            `,
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    dedupeKey: row.dedupe_key,
+    deliveryKind: row.delivery_kind,
+    dayKey: row.day_key,
+    slackChannelId: row.slack_channel_id,
+    slackMessageTs: row.slack_message_ts,
+    bodyPreview: row.body_preview,
+    conversationId: row.conversation_id,
+    createdAt: row.created_at,
+  }));
+}
+
 export function slackDeepLink(channelId: string): string {
   const team = process.env.MARC_SLACK_TEAM_ID?.trim();
   if (team) {

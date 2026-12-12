@@ -40,7 +40,12 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         label: "Home and overview",
         description: "Marc’s home and the agency dashboard",
         paths: [],
-        exactPaths: ["/admin", "/admin/overview", "/admin/integrations"],
+        exactPaths: [
+          "/admin",
+          "/admin/overview",
+          "/admin/integrations",
+          "/admin/conversations",
+        ],
       },
       {
         id: "agency.projects",
