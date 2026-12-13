@@ -63,7 +63,7 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
     case "deny":
       return "I'll update that approval from your instruction.";
     case "send_followups":
-      return "I'll queue follow-up bumps for your yes.";
+      return "I'll see who's due a bump, draft the follow-ups, and queue them for your yes — nothing sends until you approve.";
     default:
       return "I'm reading that in the context of your live workspace and will answer from what's here.";
   }
@@ -134,7 +134,10 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
         { icon: "search", label: "Listed follow-ups" },
       ];
     case "chat":
-      return [{ icon: "search", label: "Checked workspace records" }];
+      return [
+        { icon: "search", label: "Reading live workspace" },
+        { icon: "doc", label: "Composing reply" },
+      ];
     case "discover":
       return [{ icon: "search", label: "Searched the web for leads" }];
     case "integration_status":
@@ -179,6 +182,12 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
       return [{ icon: "search", label: "Read CRM pipeline" }];
     case "list_tools":
       return [{ icon: "doc", label: "Listed Marc's tools" }];
+    case "send_followups":
+      return [
+        { icon: "search", label: "Checked what's waiting on you" },
+        { icon: "mail", label: "Listed due follow-ups" },
+        { icon: "mail", label: "Drafted bumps for approval" },
+      ];
     default: {
       const label = toolLabelForIntent(intent);
       return label ? [{ icon: "search", label }] : [];

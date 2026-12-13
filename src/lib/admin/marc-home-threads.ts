@@ -7,6 +7,12 @@ export type MarcTurn = {
   good?: boolean;
   trace?: MarcTrace;
   streaming?: boolean;
+  /** Wall-clock ms for the thinking block (admin Marc stream). */
+  thoughtMs?: number;
+  /** How many trace steps finished before / during the reply. */
+  stepsCompleted?: number;
+  /** Latest phase label from the stream (`phase` events). */
+  livePhase?: string;
 };
 
 export type MarcThread = {

@@ -1,13 +1,11 @@
 "use client";
 
+import { MarcThinkingPanel } from "@/components/admin/MarcThinkingPanel";
 import {
   buildMarcTrace,
   buildMarcTraceForText,
-  marcToolCount,
-  processingPreview,
   splitMarcReply,
   type MarcTrace,
-  type MarcToolStep,
 } from "@/lib/ops/marc-trace";
 import {
   classifyMarcIntent,
@@ -222,32 +220,6 @@ function transcriptBlocks(turns: Turn[]): TranscriptBlock[] {
   return blocks;
 }
 
-function MarcStepIcon({ icon }: { icon: MarcToolStep["icon"] }) {
-  const common = "size-4 shrink-0 text-[#737373]";
-  if (icon === "mail") {
-    return (
-      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="m4 7 8 6 8-6" />
-      </svg>
-    );
-  }
-  if (icon === "doc") {
-    return (
-      <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-        <path d="M14 3v5h5" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <circle cx="11" cy="11" r="6" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  );
-}
-
 function MarcPickCard({
   options,
   busy,
@@ -343,147 +315,16 @@ function MarcFeedbackRow({
   );
 }
 
-function MarcReasoningTimeline({
-  trace,
-  isStreaming,
-  answerText,
-  toolsOpen,
-  onToggleTools,
-  workingOpen,
-  onToggleWorking,
-  processingOpen,
-  onToggleProcessing,
-}: {
-  trace: MarcTrace;
-  isStreaming: boolean;
-  answerText: string;
-  toolsOpen: boolean;
-  onToggleTools: () => void;
-  workingOpen: boolean;
-  onToggleWorking: () => void;
-  processingOpen: boolean;
-  onToggleProcessing: () => void;
-}) {
-  const steps = trace.steps ?? [];
-  const count = marcToolCount(trace);
-  const showWorking = workingOpen || isStreaming;
-  const showProcessing = processingOpen || (isStreaming && Boolean(answerText));
-
-  if (count === 0 && !trace.working) return null;
-
-  return (
-    <div className="space-y-2">
-      {count > 0 ? (
-        <button
-          type="button"
-          className="flex items-center gap-2 text-[13px] text-[#fafafa]"
-          aria-expanded={toolsOpen}
-          onClick={onToggleTools}
-        >
-          <MiniSpark />
-          <span>
-            {count} tool{count === 1 ? "" : "s"} used
-          </span>
-          <svg
-            viewBox="0 0 24 24"
-            className={`size-3.5 text-[#737373] transition-transform ${toolsOpen ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-      ) : null}
-
-      {toolsOpen || count === 0 ? (
-        <div className="relative ml-1.5 border-l border-[#2a2a2a] pl-4">
-          <div className="relative pb-3">
-            <span className="absolute top-1 -left-[21px] size-2 rounded-full bg-[#525252]" aria-hidden />
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 text-left text-[13px] font-medium text-[#fafafa]"
-              aria-expanded={showWorking}
-              onClick={onToggleWorking}
-            >
-              Working
-              <svg
-                viewBox="0 0 24 24"
-                className={`ml-auto size-3.5 text-[#737373] transition-transform ${showWorking ? "rotate-180" : ""}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
-            {showWorking ? (
-              <div className="mt-2 rounded-lg border border-white/5 bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#a3a3a3]">
-                {trace.working}
-              </div>
-            ) : null}
-          </div>
-
-          {steps.map((step) => (
-            <div
-              key={step.label}
-              className="relative flex items-center gap-2 pb-3 text-[13px] text-[#8a8a8a]"
-            >
-              <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-[#3a3a3a]" aria-hidden />
-              <MarcStepIcon icon={step.icon} />
-              {step.label}
-            </div>
-          ))}
-
-          {answerText || isStreaming ? (
-            <div className="relative pb-1">
-              <span className="absolute top-1 -left-[21px] size-2 rounded-full bg-[#525252]" aria-hidden />
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 text-left text-[13px] font-medium text-[#fafafa]"
-                aria-expanded={showProcessing}
-                onClick={onToggleProcessing}
-              >
-                Processing
-                <svg
-                  viewBox="0 0 24 24"
-                  className={`ml-auto size-3.5 text-[#737373] transition-transform ${showProcessing ? "rotate-180" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              {showProcessing && answerText ? (
-                <div className="mt-2 rounded-lg border border-white/5 bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#a3a3a3]">
-                  {processingPreview(answerText)}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function MarcBusyTimeline({ intent, userText }: { intent: MarcIntent; userText: string }) {
   const trace = buildMarcTrace(intent, userText);
   return (
-    <MarcReasoningTimeline
+    <MarcThinkingPanel
       trace={trace}
       isStreaming
-      answerText=""
-      toolsOpen
-      onToggleTools={() => {}}
-      workingOpen
-      onToggleWorking={() => {}}
-      processingOpen={false}
-      onToggleProcessing={() => {}}
+      hasAnswer={false}
+      stepsCompleted={0}
+      open
+      onToggle={() => {}}
     />
   );
 }
@@ -520,27 +361,31 @@ function MarcAgentBlock({
   const trace = primary?.trace ?? buildMarcTraceForText(userText, pending);
   const primaryIndex = turns[0]?.index ?? 0;
   const isStreaming = Boolean(primary?.streaming);
-  const [toolsOpen, setToolsOpen] = useState(true);
-  const [workingOpen, setWorkingOpen] = useState(false);
-  const [processingOpen, setProcessingOpen] = useState(false);
+  const fullText = primary.text;
+  const stepTotal = trace.steps?.length ?? 0;
+  const stepsCompleted =
+    primary.stepsCompleted ??
+    (!isStreaming && stepTotal > 0 ? stepTotal : isStreaming && fullText ? stepTotal : 0);
+  const hasAnswer = Boolean(fullText.trim());
+  const defaultThinkingOpen = isStreaming && !hasAnswer;
+  const [thinkingOverride, setThinkingOverride] = useState<boolean | null>(null);
+  const thinkingOpen = thinkingOverride ?? defaultThinkingOpen;
 
   if (!primary) return null;
 
-  const fullText = primary.text;
   const { intro, body, draftTitle } = splitMarcReply(fullText);
 
   return (
     <div className="w-full space-y-3">
-      <MarcReasoningTimeline
+      <MarcThinkingPanel
         trace={trace}
         isStreaming={isStreaming}
-        answerText={fullText}
-        toolsOpen={toolsOpen}
-        onToggleTools={() => setToolsOpen((open) => !open)}
-        workingOpen={workingOpen}
-        onToggleWorking={() => setWorkingOpen((open) => !open)}
-        processingOpen={processingOpen}
-        onToggleProcessing={() => setProcessingOpen((open) => !open)}
+        hasAnswer={hasAnswer}
+        thoughtMs={primary.thoughtMs}
+        stepsCompleted={stepsCompleted}
+        livePhase={primary.livePhase}
+        open={thinkingOpen}
+        onToggle={() => setThinkingOverride(!thinkingOpen)}
       />
 
       {intro ? (
@@ -1126,6 +971,8 @@ export function AdminHome({
     };
     setThread(shell);
 
+    const thoughtStartedAt = Date.now();
+
     try {
       const res = await fetch("/api/admin/marc?stream=1", {
         method: "POST",
@@ -1156,6 +1003,8 @@ export function AdminHome({
       let working = trace.working;
       let toolLabel = trace.toolLabel;
       let steps = trace.steps;
+      let stepsCompleted = 0;
+      let livePhase: string | undefined;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -1169,6 +1018,7 @@ export function AdminHome({
             | { type: "trace"; working: string; toolLabel?: string; steps?: MarcTrace["steps"] }
             | { type: "delta"; text: string }
             | { type: "phase"; label: string }
+            | { type: "step"; index: number; status: "active" | "done" }
             | { type: "done"; asked: PendingQuestion }
             | { type: "error"; message: string };
 
@@ -1177,15 +1027,38 @@ export function AdminHome({
             toolLabel = event.toolLabel;
             if (event.steps) steps = event.steps;
           }
-          if (event.type === "delta") body += event.text;
-          if (event.type === "phase" && event.label) toolLabel = event.label;
+          if (event.type === "delta") {
+            body += event.text;
+            if (body.trim() && steps && steps.length > 0) {
+              stepsCompleted = Math.max(stepsCompleted, steps.length);
+            }
+          }
+          if (event.type === "phase" && event.label) {
+            toolLabel = event.label;
+            livePhase = event.label;
+            const idx =
+              steps?.findIndex(
+                (step) =>
+                  step.label.toLowerCase().includes(event.label.toLowerCase()) ||
+                  event.label.toLowerCase().includes(step.label.toLowerCase().slice(0, 14)),
+              ) ?? -1;
+            if (idx >= 0) stepsCompleted = Math.max(stepsCompleted, idx);
+          }
+          if (event.type === "step") {
+            if (event.status === "done") {
+              stepsCompleted = Math.max(stepsCompleted, event.index + 1);
+            } else {
+              stepsCompleted = Math.max(stepsCompleted, event.index);
+            }
+          }
           if (event.type === "done") asked = event.asked;
           if (event.type === "error") throw new Error(event.message);
 
           if (
             event.type === "trace" ||
             event.type === "delta" ||
-            event.type === "phase"
+            event.type === "phase" ||
+            event.type === "step"
           ) {
             const snapshotBody = body;
             const snapshotTrace = { working, toolLabel, steps };
@@ -1194,6 +1067,8 @@ export function AdminHome({
                 ? patchStreamingTurn(current, snapshotBody, {
                     trace: snapshotTrace,
                     streaming: true,
+                    stepsCompleted,
+                    livePhase,
                   })
                 : current,
             );
@@ -1203,12 +1078,22 @@ export function AdminHome({
 
       const finalBody = body;
       const finalTrace = { working, toolLabel, steps };
+      const thoughtMs = Date.now() - thoughtStartedAt;
+      const finalStepsCompleted = steps?.length ? steps.length : stepsCompleted;
       let nextThread: Thread | null = null;
       setThread((current) => {
         if (!current) return current;
         const turns = current.turns.map((turn, index) =>
           index === current.turns.length - 1 && turn.role === "marc"
-            ? { ...turn, text: finalBody, streaming: false, trace: finalTrace }
+            ? {
+                ...turn,
+                text: finalBody,
+                streaming: false,
+                trace: finalTrace,
+                thoughtMs,
+                stepsCompleted: finalStepsCompleted,
+                livePhase: undefined,
+              }
             : turn,
         );
         const headerId = res.headers.get("X-Marc-Conversation-Id");

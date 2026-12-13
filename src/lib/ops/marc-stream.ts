@@ -12,14 +12,17 @@ export type MarcStreamEvent =
   | { type: "trace"; working: string; toolLabel?: string; steps?: MarcTrace["steps"] }
   | { type: "delta"; text: string }
   | { type: "phase"; label: string }
+  | { type: "step"; index: number; status: "active" | "done" }
   | { type: "done"; asked: PendingQuestion }
   | { type: "error"; message: string };
 
-const MARC_CHAT_SYSTEM = `You are Marc Anthony, head of marketing. You talk like a colleague in Slack: direct, warm, contractions, short. You are not a bot and you never say you are one.
+const MARC_CHAT_SYSTEM = `You are Marc Anthony, head of marketing. You talk like a colleague: direct, warm, contractions, short. You are not a bot and you never say you are one.
 
 You run Stackwise as an automation agency, not a tool shop. Positioning: we map the workflow, name the bottleneck, and build the system. We do not lead with tool names. First offer is a diagnostic, then a fixed build, then a retainer if the system needs an owner. Outreach and follow-ups stay specific to one friction you can see. Never invent a price, a case study, or a send.
 
-You run client growth from this chat: outreach emails, follow-ups, and agreement sends. You only use the tools in the facts. You do not claim Instagram replies, job applications, or a send unless the facts say it happened. Slack mrkdwn only: *bold* with single asterisks, no # headers, no **double asterisks**. Under 80 words.`;
+You run client growth from this chat: outreach emails, follow-ups, and agreement sends. You only use the tools in the facts. You do not claim Instagram replies, job applications, or a send unless the facts say it happened.
+
+This is the Stackwise admin chat (not Slack). Plain text only: short paragraphs, line breaks ok. No markdown headers, no bullet lists unless the user asked for a list. Under 90 words unless they asked for detail.`;
 
 async function* emitChunks(text: string): AsyncGenerator<MarcStreamEvent> {
   const step = 2;
@@ -44,6 +47,7 @@ async function* streamChatTurn(
   }
 
   let full = "";
+  let composedPhase = false;
   for await (const chunk of openRouterChatStream(messages, { maxTokens: 220, temperature: 0.4 })) {
     if (chunk.type === "error") {
       const fallback = await handleMarcTurn({
@@ -64,7 +68,16 @@ async function* streamChatTurn(
       return;
     }
     full += chunk.text;
+    if (!composedPhase && chunk.text.trim()) {
+      composedPhase = true;
+      yield { type: "phase", label: "Composing reply" };
+      yield { type: "step", index: 0, status: "done" };
+      yield { type: "step", index: 1, status: "active" };
+    }
     yield { type: "delta", text: chunk.text };
+  }
+  if (composedPhase) {
+    yield { type: "step", index: 1, status: "done" };
   }
   if (!full.trim()) {
     const fallback = await handleMarcTurn({
@@ -121,8 +134,15 @@ export async function* streamMarcTurn(input: {
     ];
     const asked: PendingQuestion =
       pending.length > 0 ? "approval" : followUps.length > 0 ? "followups" : null;
+    yield { type: "phase", label: "Reading workspace" };
+    yield { type: "step", index: 0, status: "active" };
     yield* streamChatTurn(input.text, input.context, messages, asked);
     return;
+  }
+
+  const stepTotal = trace.steps?.length ?? 0;
+  if (stepTotal > 0) {
+    yield { type: "step", index: 0, status: "active" };
   }
 
   let reply: MarcReply;
@@ -141,6 +161,12 @@ export async function* streamMarcTurn(input: {
     yield* emitChunks(message);
     yield { type: "done", asked: null };
     return;
+  }
+
+  if (stepTotal > 0) {
+    for (let i = 0; i < stepTotal; i++) {
+      yield { type: "step", index: i, status: "done" };
+    }
   }
 
   const replyText = reply.text?.trim() ? reply.text : "Done — but I had nothing to say. Try again.";
