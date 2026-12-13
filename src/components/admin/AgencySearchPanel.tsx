@@ -48,10 +48,6 @@ export function AgencySearchPanel({ initialQuery = "" }: { initialQuery?: string
     return () => clearTimeout(t);
   }, [query, runSearch]);
 
-  useEffect(() => {
-    if (initialQuery) void runSearch(initialQuery);
-  }, [initialQuery, runSearch]);
-
   const grouped = hits.reduce<Record<AgencySearchHitKind, AgencySearchHit[]>>(
     (acc, hit) => {
       acc[hit.kind] = acc[hit.kind] ?? [];
@@ -83,7 +79,17 @@ export function AgencySearchPanel({ initialQuery = "" }: { initialQuery?: string
       {loading ? <p className="text-sm text-muted">Searching…</p> : null}
       {message ? <p className="text-sm text-muted">{message}</p> : null}
 
-      {(Object.keys(grouped) as AgencySearchHitKind[]).map((kind) => (
+      {(
+        [
+          "opportunity",
+          "lead",
+          "payment_link",
+          "project",
+          "agreement",
+        ] as AgencySearchHitKind[]
+      )
+        .filter((kind) => grouped[kind]?.length)
+        .map((kind) => (
         <section key={kind} className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
             {KIND_LABELS[kind]}

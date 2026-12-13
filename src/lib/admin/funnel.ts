@@ -41,7 +41,6 @@ export async function getAgencyFunnelReport(
   if (!isDatabaseConfigured()) return null;
   await ensureSchema();
   const sql = getSql();
-  const interval = `${windowDays} days`;
 
   const activeRows = asRows<{ stage: string; count: string }>(
     await sql`
@@ -53,15 +52,26 @@ export async function getAgencyFunnelReport(
   );
   const activeMap = new Map(activeRows.map((r) => [r.stage, Number(r.count) || 0]));
 
-  const createdRows = asRows<{ stage: string; count: string }>(
-    await sql`
-      SELECT stage, COUNT(*)::text AS count
-      FROM crm_opportunities
-      WHERE created_at >= NOW() - ${interval}::interval
-        AND stage NOT IN ('lost', 'not_a_fit')
-      GROUP BY stage
-    `,
-  );
+  const createdRows =
+    windowDays === 90
+      ? asRows<{ stage: string; count: string }>(
+          await sql`
+            SELECT stage, COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE created_at >= NOW() - INTERVAL '90 days'
+              AND stage NOT IN ('lost', 'not_a_fit')
+            GROUP BY stage
+          `,
+        )
+      : asRows<{ stage: string; count: string }>(
+          await sql`
+            SELECT stage, COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+              AND stage NOT IN ('lost', 'not_a_fit')
+            GROUP BY stage
+          `,
+        );
   const createdMap = new Map(createdRows.map((r) => [r.stage, Number(r.count) || 0]));
 
   const stages: FunnelStageRow[] = pipelineStatuses
@@ -75,26 +85,48 @@ export async function getAgencyFunnelReport(
 
   const activeTotal = stages.reduce((sum, row) => sum + row.activeCount, 0);
 
-  const wonRows = asRows<{ count: string }>(
-    await sql`
-      SELECT COUNT(*)::text AS count
-      FROM crm_opportunities
-      WHERE stage = 'won'
-        AND updated_at >= NOW() - ${interval}::interval
-    `,
-  );
+  const wonRows =
+    windowDays === 90
+      ? asRows<{ count: string }>(
+          await sql`
+            SELECT COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE stage = 'won'
+              AND updated_at >= NOW() - INTERVAL '90 days'
+          `,
+        )
+      : asRows<{ count: string }>(
+          await sql`
+            SELECT COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE stage = 'won'
+              AND updated_at >= NOW() - INTERVAL '30 days'
+          `,
+        );
   const wonInWindow = Number(wonRows[0]?.count ?? 0);
 
-  const sourceRows = asRows<{ source: string; count: string }>(
-    await sql`
-      SELECT COALESCE(lead_source, 'unknown') AS source, COUNT(*)::text AS count
-      FROM crm_opportunities
-      WHERE created_at >= NOW() - ${interval}::interval
-        AND stage NOT IN ('lost', 'not_a_fit')
-      GROUP BY COALESCE(lead_source, 'unknown')
-      ORDER BY count DESC
-    `,
-  );
+  const sourceRows =
+    windowDays === 90
+      ? asRows<{ source: string; count: string }>(
+          await sql`
+            SELECT COALESCE(lead_source, 'unknown') AS source, COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE created_at >= NOW() - INTERVAL '90 days'
+              AND stage NOT IN ('lost', 'not_a_fit')
+            GROUP BY COALESCE(lead_source, 'unknown')
+            ORDER BY count DESC
+          `,
+        )
+      : asRows<{ source: string; count: string }>(
+          await sql`
+            SELECT COALESCE(lead_source, 'unknown') AS source, COUNT(*)::text AS count
+            FROM crm_opportunities
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+              AND stage NOT IN ('lost', 'not_a_fit')
+            GROUP BY COALESCE(lead_source, 'unknown')
+            ORDER BY count DESC
+          `,
+        );
 
   return {
     windowDays,
