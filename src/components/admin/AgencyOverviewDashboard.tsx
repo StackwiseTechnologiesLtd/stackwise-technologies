@@ -16,7 +16,7 @@ import { AdminScrollPaginatedPanel } from "@/components/admin/AdminScrollPaginat
 import { crmStageLabels } from "@/lib/crm/types";
 import type { CrmOpportunity } from "@/lib/crm/types";
 import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
-import { ADMIN_BTN_PRIMARY } from "@/lib/ui/admin";
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
