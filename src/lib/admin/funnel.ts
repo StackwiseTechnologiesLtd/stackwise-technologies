@@ -1,0 +1,135 @@
+import { ensureSchema } from "@/lib/db/ensure-schema";
+import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { crmStageLabels } from "@/lib/crm/types";
+import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
+
+export const FUNNEL_WINDOWS = [30, 90] as const;
+export type FunnelWindowDays = (typeof FUNNEL_WINDOWS)[number];
+
+export type FunnelStageRow = {
+  stage: PipelineStatus;
+  label: string;
+  activeCount: number;
+  createdInWindow: number;
+};
+
+export type FunnelSourceRow = {
+  source: string;
+  count: number;
+};
+
+export type AgencyFunnelReport = {
+  windowDays: FunnelWindowDays;
+  activeTotal: number;
+  stages: FunnelStageRow[];
+  wonInWindow: number;
+  sources: FunnelSourceRow[];
+};
+
+function parseWindowDays(value: string | null | undefined): FunnelWindowDays {
+  const n = value ? Number.parseInt(value, 10) : 30;
+  return n === 90 ? 90 : 30;
+}
+
+export function parseFunnelWindowParam(value: string | null | undefined): FunnelWindowDays {
+  return parseWindowDays(value);
+}
+
+export async function getAgencyFunnelReport(
+  windowDays: FunnelWindowDays = 30,
+): Promise<AgencyFunnelReport | null> {
+  if (!isDatabaseConfigured()) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const interval = `${windowDays} days`;
+
+  const activeRows = asRows<{ stage: string; count: string }>(
+    await sql`
+      SELECT stage, COUNT(*)::text AS count
+      FROM crm_opportunities
+      WHERE stage NOT IN ('lost', 'not_a_fit')
+      GROUP BY stage
+    `,
+  );
+  const activeMap = new Map(activeRows.map((r) => [r.stage, Number(r.count) || 0]));
+
+  const createdRows = asRows<{ stage: string; count: string }>(
+    await sql`
+      SELECT stage, COUNT(*)::text AS count
+      FROM crm_opportunities
+      WHERE created_at >= NOW() - ${interval}::interval
+        AND stage NOT IN ('lost', 'not_a_fit')
+      GROUP BY stage
+    `,
+  );
+  const createdMap = new Map(createdRows.map((r) => [r.stage, Number(r.count) || 0]));
+
+  const stages: FunnelStageRow[] = pipelineStatuses
+    .filter((s) => s !== "lost" && s !== "not_a_fit")
+    .map((stage) => ({
+      stage,
+      label: crmStageLabels[stage],
+      activeCount: activeMap.get(stage) ?? 0,
+      createdInWindow: createdMap.get(stage) ?? 0,
+    }));
+
+  const activeTotal = stages.reduce((sum, row) => sum + row.activeCount, 0);
+
+  const wonRows = asRows<{ count: string }>(
+    await sql`
+      SELECT COUNT(*)::text AS count
+      FROM crm_opportunities
+      WHERE stage = 'won'
+        AND updated_at >= NOW() - ${interval}::interval
+    `,
+  );
+  const wonInWindow = Number(wonRows[0]?.count ?? 0);
+
+  const sourceRows = asRows<{ source: string; count: string }>(
+    await sql`
+      SELECT COALESCE(lead_source, 'unknown') AS source, COUNT(*)::text AS count
+      FROM crm_opportunities
+      WHERE created_at >= NOW() - ${interval}::interval
+        AND stage NOT IN ('lost', 'not_a_fit')
+      GROUP BY COALESCE(lead_source, 'unknown')
+      ORDER BY count DESC
+    `,
+  );
+
+  return {
+    windowDays,
+    activeTotal,
+    stages,
+    wonInWindow,
+    sources: sourceRows.map((r) => ({
+      source: r.source,
+      count: Number(r.count) || 0,
+    })),
+  };
+}
+
+export function funnelReportToCsv(report: AgencyFunnelReport): string {
+  const lines: string[] = [
+    `window_days,${report.windowDays}`,
+    `active_total,${report.activeTotal}`,
+    `won_in_window,${report.wonInWindow}`,
+    "",
+    "stage,label,active_count,created_in_window",
+  ];
+  for (const row of report.stages) {
+    if (row.activeCount === 0 && row.createdInWindow === 0) continue;
+    lines.push(
+      `${row.stage},${csvCell(row.label)},${row.activeCount},${row.createdInWindow}`,
+    );
+  }
+  lines.push("", "source,count");
+  for (const row of report.sources) {
+    lines.push(`${csvCell(row.source)},${row.count}`);
+  }
+  return lines.join("\n");
+}
+
+function csvCell(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+  return value;
+}
