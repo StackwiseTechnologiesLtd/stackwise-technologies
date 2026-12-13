@@ -4,6 +4,7 @@ Single view of **what Marc + admin are for** and **what to do next**. Deep detai
 
 **Posture:** [AGENCY_OPERATING_MODEL.md](./AGENCY_OPERATING_MODEL.md)  
 **Marc setup:** [MARC_AI_COMPANY_SETUP.md](./MARC_AI_COMPANY_SETUP.md)  
+**Operator checklist:** [COMPANY_SETUP_RUNBOOK.md](./COMPANY_SETUP_RUNBOOK.md)  
 **Integrations order:** [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md)  
 **Agency software order:** [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md)
 
@@ -25,7 +26,9 @@ Single view of **what Marc + admin are for** and **what to do next**. Deep detai
 
 **Production trust — Agency Phase A** ([PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md))
 
-1. **Instagram 6.1.T4+** on production host (comment → DM → delivery `sent`).
+**No second IG account for now:** complete **6.1.T1–T3, T5–T9**, ingest, and connector first; defer **6.1.T4** until another IG user can comment on the guide post.
+
+1. **Instagram 6.1.T4** (when a test IG user exists) — comment → DM → delivery `sent`.
 2. **6.2 → 6.3** (triggers, inbox reply in window).
 3. **6.4** when ready (promote IG lead to CRM).
 4. **A.T5** ingest smoke with prod secret.

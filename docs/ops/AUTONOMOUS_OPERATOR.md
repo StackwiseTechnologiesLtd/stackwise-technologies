@@ -46,7 +46,8 @@ Suggested `crontab` on the machine that holds Growth cookies:
 3. `npm run growth:connect` for LinkedIn and X
 4. `SUPER_ADMIN_USER_IDS` Slack member IDs for Marc operators
 5. `AGENCY_ALERT_EMAILS` for digest when queues spike
-6. Second IG account saved for occasional webhook smoke (`GUIDE` on `media_id` from `integrations:instagram:61-setup`)
+6. `npm run db:migrate` through latest (Marc **0039**, reminders **0041**, delivery portal **0042**)
+7. Optional: second IG **user** (not a second business account) for **6.1.T4** when available
 
 ## Verify autonomy
 

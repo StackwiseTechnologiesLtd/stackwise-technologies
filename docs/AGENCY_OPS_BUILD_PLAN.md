@@ -192,10 +192,10 @@ Clients see **project status and milestones** without admin access—same auth p
 
 | ID | Task | Path / artifact |
 | -- | ---- | --------------- |
-| D.1 | `agency_portal_members` or reuse brand portal pattern with `project_id` | migration |
-| D.2 | Routes: `/portal/projects/[token]` or subdomain pattern consistent with brand | new app segment |
-| D.3 | Read-only: project title, milestone list, last updated | no admin chrome |
-| D.4 | Admin: invite client email from project detail | mirror brand-portal invite UX |
+| D.1 | `agency_delivery_portal_invites` (token hash + expiry) | migration **0042** |
+| D.2 | Routes: `/delivery/[token]` | public layout, no admin chrome |
+| D.3 | Read-only: project title, milestone list, last updated | `DeliveryPortalView` |
+| D.4 | Admin: invite from `/admin/projects/[id]` | email or copy link; revoke |
 | D.5 | Branding: Stackwise client tokens or per-client logo from brand guidelines slug | optional FK `brand_slug` |
 
 ### Manual test flow — Phase D

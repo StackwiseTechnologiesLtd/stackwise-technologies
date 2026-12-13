@@ -107,7 +107,7 @@ export function AgencyProjectPortalInvites({ projectId }: { projectId: string })
             type="button"
             disabled={busy || !email.trim()}
             onClick={() => void sendInvite(true)}
-            className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-accent)] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             Email invite
           </button>
