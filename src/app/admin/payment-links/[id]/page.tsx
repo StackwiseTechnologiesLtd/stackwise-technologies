@@ -6,6 +6,7 @@ import { ManualPaymentSummary } from "@/components/admin/ManualPaymentSummary";
 import { PaymentAuditLog } from "@/components/admin/PaymentAuditLog";
 import { RecordManualPaymentForm } from "@/components/admin/RecordManualPaymentForm";
 import { ResendReceiptButton } from "@/components/admin/ResendReceiptButton";
+import { SendLinkButton } from "@/components/admin/SendLinkButton";
 import { loadInvoiceBoard } from "@/lib/admin/invoice-board";
 import { getAdminSession } from "@/lib/auth/session";
 import { getPaymentLinkById } from "@/lib/db/payment-links";
@@ -40,14 +41,18 @@ export default async function PaymentLinkDetailPage({
       siteUrl={siteUrl()}
     >
       <div className="space-y-4">
-        {canAccessReceipt(link) ? (
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/pay/${link.slug}/receipt`} className={`text-sm ${ADMIN_BTN_SECONDARY}`}>
-              View receipt
-            </Link>
-            <ResendReceiptButton id={link.id} />
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canAccessReceipt(link) ? (
+            <>
+              <Link href={`/pay/${link.slug}/receipt`} className={`text-sm ${ADMIN_BTN_SECONDARY}`}>
+                View receipt
+              </Link>
+              <ResendReceiptButton id={link.id} />
+            </>
+          ) : link.status !== "PAID" && link.status !== "CANCELLED" ? (
+            <SendLinkButton id={link.id} status={link.status} />
+          ) : null}
+        </div>
         <GatewayPaymentSummary link={link} />
         <ManualPaymentSummary link={link} />
         <RecordManualPaymentForm link={link} />

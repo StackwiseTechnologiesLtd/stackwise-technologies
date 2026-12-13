@@ -33,6 +33,8 @@ export type AgencyRecentAgreement = {
   status: ContractStatus;
   customerName: string;
   updatedAt: string;
+  sentAt: string | null;
+  daysWithClient: number | null;
 };
 
 export type AgencyOverviewPayload = {

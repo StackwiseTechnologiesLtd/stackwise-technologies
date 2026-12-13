@@ -61,13 +61,13 @@ export function buildAgencyAttentionItems(
   if (data.revenue.agreementsStale14d > 0) {
     items.push({
       label: `${data.revenue.agreementsStale14d} agreement${data.revenue.agreementsStale14d === 1 ? "" : "s"} with client 14+ days`,
-      href: "/admin/contracts",
+      href: "/admin/contracts?bucket=awaiting&stale=14",
       tone: "warn",
     });
   } else if (data.revenue.pendingAgreements > 0) {
     items.push({
       label: `${data.revenue.pendingAgreements} agreements waiting on clients`,
-      href: "/admin/contracts",
+      href: "/admin/contracts?bucket=awaiting",
       tone: "warn",
     });
   }

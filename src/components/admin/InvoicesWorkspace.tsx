@@ -487,6 +487,7 @@ function InvoiceSheet({
                 {link.status !== "PAID" && link.status !== "CANCELLED" ? (
                   <SendLinkButton
                     id={link.id}
+                    status={link.status}
                     className="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--admin-surface-hover)]"
                   />
                 ) : null}

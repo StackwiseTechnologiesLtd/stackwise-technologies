@@ -17,6 +17,8 @@ const EVENT_OPTIONS: Array<PaymentAuditEvent | "ALL"> = [
   "RECEIPT_VIEW",
   "RETURN_CALLBACK",
   "MANUAL_PAYMENT_RECORDED",
+  "INVOICE_EMAIL_SENT",
+  "RECEIPT_EMAIL_SENT",
 ];
 
 type AuditRow = PaymentAuditLog | PaymentAuditLogWithLink;

@@ -224,7 +224,7 @@ Cash collection does not depend on remembering open invoices and unsigned agreem
 | E.2 | Scheduled reminder email (owner-configurable cadence) for `sent` unpaid links | Worker cron + email templates in `src/lib/emails/` |
 | E.3 | Client **invoice status** page: existing public pay flow + “paid on …” receipt | `/pay/[slug]` paid banner + open-invoice note; receipt when `PAID` |
 | E.4 | Agreement status: days with client (`SENT` / `FEEDBACK_RECEIVED`) + 14d attention | `ContractsList` “With client”; overview `agreementsStale14d` |
-| E.5 | Optional: one-click “resend payment email” from admin | audit log entry |
+| E.5 | One-click resend invoice / receipt email from admin | `/send`, menu + detail; `INVOICE_EMAIL_SENT` / `RECEIPT_EMAIL_SENT` audit |
 
 ### Manual test flow — Phase E
 

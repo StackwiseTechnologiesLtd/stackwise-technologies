@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
+import { recordPaymentAudit } from "@/lib/db/payment-audit";
 import { getPaymentLinkById, savePaymentLink } from "@/lib/db/payment-links";
 import { sendPaymentLinkEmail } from "@/lib/emails/payments";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await getAdminSession();
@@ -18,6 +19,8 @@ export async function POST(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const resend = link.status !== "DRAFT" && link.sentAt != null;
+
   try {
     await sendPaymentLinkEmail(link);
     const updated = await savePaymentLink({
@@ -25,6 +28,11 @@ export async function POST(
       status: link.status === "DRAFT" ? "SENT" : link.status,
       sentAt: link.sentAt ?? Date.now(),
       updatedAt: Date.now(),
+    });
+    recordPaymentAudit(link.id, "INVOICE_EMAIL_SENT", request.headers, {
+      adminEmail: session.email,
+      resend,
+      customerEmail: link.customerEmail,
     });
     return NextResponse.json({ link: updated });
   } catch (error) {

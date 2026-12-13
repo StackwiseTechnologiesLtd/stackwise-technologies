@@ -211,14 +211,22 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       updatedAt: new Date(link.updatedAt).toISOString(),
     }));
 
-  const recentAgreements: AgencyRecentAgreement[] = contracts.slice(0, 5).map((c) => ({
-    id: c.id,
-    slug: c.slug,
-    title: c.title,
-    status: c.status,
-    customerName: c.customerName,
-    updatedAt: new Date(c.updatedAt).toISOString(),
-  }));
+  const recentAgreements: AgencyRecentAgreement[] = contracts.slice(0, 5).map((c) => {
+    const daysWithClient =
+      c.sentAt && (c.status === "SENT" || c.status === "FEEDBACK_RECEIVED")
+        ? Math.floor((Date.now() - c.sentAt) / 86_400_000)
+        : null;
+    return {
+      id: c.id,
+      slug: c.slug,
+      title: c.title,
+      status: c.status,
+      customerName: c.customerName,
+      updatedAt: new Date(c.updatedAt).toISOString(),
+      sentAt: c.sentAt ? new Date(c.sentAt).toISOString() : null,
+      daysWithClient,
+    };
+  });
 
   return {
     crm: {

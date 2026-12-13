@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
+import { recordPaymentAudit } from "@/lib/db/payment-audit";
 import { resendPaymentReceipt } from "@/lib/payments/manual-payment";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await getAdminSession();
@@ -15,6 +16,10 @@ export async function POST(
 
   try {
     const link = await resendPaymentReceipt(id);
+    recordPaymentAudit(link.id, "RECEIPT_EMAIL_SENT", request.headers, {
+      adminEmail: session.email,
+      customerEmail: link.customerEmail,
+    });
     return NextResponse.json({ link });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to send receipt";

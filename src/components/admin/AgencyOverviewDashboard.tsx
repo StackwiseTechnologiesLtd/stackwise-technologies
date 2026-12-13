@@ -362,9 +362,16 @@ export function AgencyOverviewDashboard() {
           hint={
             overdueCount > 0
               ? "Open the queue below"
-              : `${ig.metrics.sentThisWeek} Instagram sends this week`
+              : data.revenue.agreementsStale14d > 0
+                ? `${data.revenue.agreementsStale14d} agreements with client 14+ days`
+                : `${ig.metrics.sentThisWeek} Instagram sends this week`
           }
-          hintWarn={overdueCount > 0}
+          hintWarn={overdueCount > 0 || data.revenue.agreementsStale14d > 0}
+          href={
+            data.revenue.agreementsStale14d > 0 && overdueCount === 0
+              ? "/admin/contracts?bucket=awaiting&stale=14"
+              : undefined
+          }
         />
       </Box>
 
@@ -447,7 +454,26 @@ export function AgencyOverviewDashboard() {
             <PipelineStagePanel rows={data.crm.byStage} max={maxStage} onRefresh={load} />
           </Panel>
 
-          <Panel title="Agreements in review">
+          <Panel
+            title="Agreements with client"
+            action={
+              data.revenue.agreementsStale14d > 0 ? (
+                <Link
+                  href="/admin/contracts?bucket=awaiting&stale=14"
+                  className="text-xs font-medium text-[var(--admin-warn)] hover:underline"
+                >
+                  {data.revenue.agreementsStale14d} stale 14d+
+                </Link>
+              ) : (
+                <Link
+                  href="/admin/contracts?bucket=awaiting"
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Awaiting
+                </Link>
+              )
+            }
+          >
             <AdminScrollPaginatedPanel
               items={data.revenue.recentAgreements}
               empty="No agreements yet."
@@ -462,6 +488,9 @@ export function AgencyOverviewDashboard() {
                   </span>
                   <span className="text-xs text-muted">
                     {agreement.customerName} · {agreement.status.replaceAll("_", " ")}
+                    {agreement.daysWithClient != null
+                      ? ` · ${agreement.daysWithClient}d with client`
+                      : ""}
                   </span>
                 </Link>
               )}

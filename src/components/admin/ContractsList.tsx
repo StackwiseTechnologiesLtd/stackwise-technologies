@@ -27,8 +27,16 @@ const FILTERS: Array<{ id: Filter; label: string; dot: string }> = [
   { id: "ended", label: "Ended", dot: "bg-zinc-500" },
 ];
 
-export function ContractsList({ engagements }: { engagements: ContractEngagement[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
+export function ContractsList({
+  engagements,
+  initialFilter = "all",
+  staleMinDays,
+}: {
+  engagements: ContractEngagement[];
+  initialFilter?: Filter;
+  staleMinDays?: number;
+}) {
+  const [filter, setFilter] = useState<Filter>(initialFilter);
 
   const counts = useMemo(() => {
     const base = { all: engagements.length, active: 0, awaiting: 0, draft: 0, ended: 0 };
@@ -39,9 +47,13 @@ export function ContractsList({ engagements }: { engagements: ContractEngagement
   const filtered = useMemo(() => {
     return engagements.filter((engagement) => {
       if (filter !== "all" && contractBucket(engagement.status) !== filter) return false;
+      if (staleMinDays != null) {
+        const days = daysWaitingOnClient(engagement);
+        if (days == null || days < staleMinDays) return false;
+      }
       return true;
     });
-  }, [engagements, filter]);
+  }, [engagements, filter, staleMinDays]);
 
   return (
     <div>

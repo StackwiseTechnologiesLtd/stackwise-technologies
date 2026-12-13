@@ -9,7 +9,9 @@ export type PaymentAuditEvent =
   | "PAYMENT_INIT"
   | "RECEIPT_VIEW"
   | "RETURN_CALLBACK"
-  | "MANUAL_PAYMENT_RECORDED";
+  | "MANUAL_PAYMENT_RECORDED"
+  | "INVOICE_EMAIL_SENT"
+  | "RECEIPT_EMAIL_SENT";
 
 export type PaymentAuditLog = {
   id: string;
