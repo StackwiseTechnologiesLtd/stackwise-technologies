@@ -36,6 +36,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/og-logo.svg", destination: "/og-logo" },
+        { source: "/images/og-logo.svg", destination: "/og-logo" },
+      ],
+    };
+  },
 };
 
 export default nextConfig;
