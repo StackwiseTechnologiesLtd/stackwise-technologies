@@ -124,6 +124,7 @@ export async function POST(request: Request) {
       operatorsConfigured: true,
       pendingQuestion: pending,
       context: context || undefined,
+      via: "admin",
     });
     const follow = reply.later ? await reply.later() : null;
     const marcText = follow ? `${reply.text}\n\n${follow.text}` : reply.text;

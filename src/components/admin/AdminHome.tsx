@@ -1226,14 +1226,19 @@ export function AdminHome({
       });
       if (nextThread) remember(nextThread);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Marc could not do that");
+      const message = err instanceof Error ? err.message : "Marc could not do that";
+      setError(message);
       setThread((current) => {
         if (!current) return current;
-        const turns = current.turns.filter((turn, index) => {
-          if (index !== current.turns.length - 1) return true;
-          return turn.role !== "marc" || turn.text.trim().length > 0;
+        const turns = current.turns.map((turn, index) => {
+          if (index !== current.turns.length - 1 || turn.role !== "marc") return turn;
+          return {
+            ...turn,
+            text: turn.text.trim() ? turn.text : message,
+            streaming: false,
+          };
         });
-        return turns.length === current.turns.length ? current : { ...current, turns };
+        return { ...current, turns };
       });
     } finally {
       setBusy(false);

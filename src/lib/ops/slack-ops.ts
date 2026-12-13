@@ -93,8 +93,9 @@ function statusReply(
 async function settleApproval(
   approval: OperatorApproval,
   decision: "approve" | "deny",
+  via: "slack" | "admin" | "link" = "slack",
 ): Promise<MarcReply> {
-  const claimed = await claimApprovalById(approval.id, decision, "slack");
+  const claimed = await claimApprovalById(approval.id, decision, via === "admin" ? "link" : via);
   if (claimed.outcome === "missing") {
     return { text: "I couldn't find that one anymore.", asked: null };
   }
@@ -189,7 +190,10 @@ export async function handleMarcTurn(input: {
   operatorsConfigured: boolean;
   pendingQuestion: PendingQuestion;
   context?: string;
+  /** Where the operator is acting (admin web vs Slack). */
+  via?: "slack" | "admin";
 }): Promise<MarcReply> {
+  const approvalVia = input.via === "admin" ? "admin" : "slack";
   const intent = classifyMarcIntent(input.text, input.pendingQuestion);
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
 
@@ -358,16 +362,29 @@ export async function handleMarcTurn(input: {
   }
 
   if (intent.type === "send_followups") {
-    const pending = await listPendingApprovals();
-    const followUp = pending.find((item) => item.title.startsWith("Follow up"));
-    if (followUp) return settleApproval(followUp, "approve");
-    const queued = await queueDueFollowUps(8);
-    if (queued.queued === 0) return { text: "Nobody was due a bump.", asked: null };
-    const noun = queued.queued === 1 ? "bump" : "bumps";
-    return {
-      text: `Drafted ${queued.queued} short ${noun}. Nothing has gone out. They're on Approvals — say approve when the copy looks right.`,
-      asked: "followups",
-    };
+    try {
+      const pending = await listPendingApprovals();
+      const followUp = pending.find((item) => item.title.startsWith("Follow up"));
+      if (followUp) return settleApproval(followUp, "approve", approvalVia);
+      const queued = await queueDueFollowUps(8);
+      if (queued.queued === 0) {
+        return {
+          text: "Nobody was due a bump right now. Check /admin/approvals if follow-up drafts are already waiting, or /admin/growth/outreach for due leads.",
+          asked: null,
+        };
+      }
+      const noun = queued.queued === 1 ? "bump" : "bumps";
+      return {
+        text: `Drafted ${queued.queued} short ${noun}. Nothing has gone out. They're on Approvals — approve when the copy looks right.`,
+        asked: "followups",
+      };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "follow-up queue failed";
+      return {
+        text: `I couldn't queue follow-ups: ${detail}. Check DATABASE_URL and /admin/growth/outreach.`,
+        asked: null,
+      };
+    }
   }
 
   if (intent.type === "approve" || intent.type === "deny") {

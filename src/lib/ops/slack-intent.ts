@@ -4,6 +4,11 @@ import {
   parseProjectStatusRequest,
 } from "@/lib/ops/marc-crm-resolve";
 import { parseAgencySearchQuery } from "@/lib/ops/marc-agency-search";
+import {
+  isFollowUpSendPhrase,
+  mentionsFollowUp,
+  normalizeMarcText,
+} from "@/lib/ops/marc-follow-up-intent";
 import { parsePromoteRequest } from "@/lib/ops/marc-promote-crm";
 
 function parseAgencySearchQueryFromText(text: string): string | null {
@@ -56,11 +61,7 @@ export function slackOperatorIds(
 }
 
 function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[’']/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeMarcText(text);
 }
 
 function targetFrom(text: string): ApprovalTarget {
@@ -198,11 +199,10 @@ export function classifyMarcIntent(
     return { type: "deny", target: targetFrom(normalized) };
   }
 
-  const mentionsFollowUp = /\bfollow(?:-| )?ups?\b/.test(normalized);
-  if (mentionsFollowUp && /\b(approve|send|bump|ship|do|run)\b/.test(normalized)) {
+  if (isFollowUpSendPhrase(text)) {
     return { type: "send_followups" };
   }
-  if (mentionsFollowUp) return { type: "list_followups" };
+  if (mentionsFollowUp(normalized)) return { type: "list_followups" };
 
   const bareYes = BARE_YES.test(normalized) && normalized.split(" ").length <= 4;
   if (

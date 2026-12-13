@@ -5,7 +5,8 @@ import {
 } from "@/lib/growth/openrouter";
 import { buildMarcTraceForText, type MarcTrace } from "@/lib/ops/marc-trace";
 import { handleMarcTurn, type MarcReply } from "@/lib/ops/slack-ops";
-import { classifyMarcIntent, type PendingQuestion } from "@/lib/ops/slack-intent";
+import { isFollowUpSendPhrase } from "@/lib/ops/marc-follow-up-intent";
+import { classifyMarcIntent, type MarcIntent, type PendingQuestion } from "@/lib/ops/slack-intent";
 
 export type MarcStreamEvent =
   | { type: "trace"; working: string; toolLabel?: string; steps?: MarcTrace["steps"] }
@@ -84,7 +85,10 @@ export async function* streamMarcTurn(input: {
   pendingQuestion: PendingQuestion;
   context?: string;
 }): AsyncGenerator<MarcStreamEvent> {
-  const intent = classifyMarcIntent(input.text, input.pendingQuestion);
+  let intent: MarcIntent = classifyMarcIntent(input.text, input.pendingQuestion);
+  if (intent.type === "chat" && isFollowUpSendPhrase(input.text)) {
+    intent = { type: "send_followups" };
+  }
   const trace = buildMarcTraceForText(input.text, input.pendingQuestion);
   yield {
     type: "trace",
@@ -130,14 +134,15 @@ export async function* streamMarcTurn(input: {
       context: input.context,
     });
   } catch (error) {
-    yield {
-      type: "error",
-      message: error instanceof Error ? error.message : "Marc could not do that",
-    };
+    const message = error instanceof Error ? error.message : "Marc could not do that";
+    yield { type: "error", message };
+    yield* emitChunks(message);
+    yield { type: "done", asked: null };
     return;
   }
 
-  yield* emitChunks(reply.text);
+  const replyText = reply.text?.trim() ? reply.text : "Done — but I had nothing to say. Try again.";
+  yield* emitChunks(replyText);
   if (reply.later) {
     yield { type: "phase", label: reply.text.includes("Drafting") ? "Drafted outreach" : trace.toolLabel ?? "Processing" };
     const follow = await reply.later();
