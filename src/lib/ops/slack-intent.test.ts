@@ -25,6 +25,15 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("send the follow-ups")).toEqual({
       type: "send_followups",
     });
+    expect(classifyMarcIntent("let's send the follow ups")).toEqual({
+      type: "send_followups",
+    });
+    expect(classifyMarcIntent("let's send the follow-ups")).toEqual({
+      type: "send_followups",
+    });
+    expect(classifyMarcIntent("let's send the follow ups", "approval")).toEqual({
+      type: "send_followups",
+    });
     expect(classifyMarcIntent("approve the follow-ups")).toEqual({
       type: "send_followups",
     });
