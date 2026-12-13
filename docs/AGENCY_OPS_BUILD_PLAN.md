@@ -249,11 +249,11 @@ One search box and one funnel view across Growth, CRM, revenue, and projects.
 
 | ID | Task | Path / artifact |
 | -- | ---- | --------------- |
-| F.1 | `GET /api/admin/search?q=` — opportunities, leads, payment links, projects | Neon full-text or ILIKE v1 |
-| F.2 | Admin CMD+K or header search (debounced) | optional; start with `/admin/search` page |
-| F.3 | Funnel report: counts by stage + conversion rates (30d / 90d) | `src/lib/admin/funnel.ts` |
-| F.4 | Source dimension: `lead_source` / platform on funnel | Growth + CRM join |
-| F.5 | Export CSV for funnel snapshot | download route |
+| F.1 | `GET /api/admin/search?q=` — opportunities, leads, payment links, projects, agreements | `src/lib/admin/agency-search.ts` (ILIKE) |
+| F.2 | `/admin/search` debounced UI | sidebar **Search** |
+| F.3 | Funnel report: active vs new-in-window by stage (30d / 90d) | `src/lib/admin/funnel.ts`, `/admin/funnel` |
+| F.4 | Source dimension: `lead_source` on new opportunities | funnel sources section |
+| F.5 | Export CSV for funnel snapshot | `GET /api/admin/funnel/export` |
 
 ### Manual test flow — Phase F
 

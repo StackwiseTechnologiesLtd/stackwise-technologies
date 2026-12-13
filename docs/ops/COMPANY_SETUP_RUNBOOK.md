@@ -82,7 +82,15 @@ Cron on the Growth Mac: see [AUTONOMOUS_OPERATOR.md](./AUTONOMOUS_OPERATOR.md).
 | **D.T2** | Open `/delivery/[token]` — milestones read-only; complete one in admin → refreshes |
 | **D.T3** | Revoke invite → portal shows inactive message |
 
-## 8. Sign-off tables
+## 8. Search + funnel (Phase F sign-off)
+
+| Step | Action |
+| ---- | ------ |
+| **F.T1** | `/admin/search?q=…` — same customer hits CRM + invoice |
+| **F.T2** | `/admin/funnel` — stage rows sum to active pipeline |
+| **F.T3** | Export CSV from funnel page |
+
+## 9. Sign-off tables
 
 When manual rows pass, update:
 
