@@ -23,7 +23,9 @@ import {
   marcMoveDealStage,
   marcSetProjectStatus,
 } from "@/lib/ops/marc-agency-journey";
+import { formatMarcAgencySearch } from "@/lib/ops/marc-agency-search";
 import { formatMarcRevenueSummary } from "@/lib/ops/marc-revenue-summary";
+import { formatMarcFunnelSummary } from "@/lib/admin/funnel";
 import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
@@ -249,6 +251,14 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "revenue_status") {
     return { text: await formatMarcRevenueSummary(), asked: null };
+  }
+
+  if (intent.type === "funnel_report") {
+    return { text: await formatMarcFunnelSummary(intent.windowDays), asked: null };
+  }
+
+  if (intent.type === "agency_search") {
+    return { text: await formatMarcAgencySearch(intent.query), asked: null };
   }
 
   if (intent.type === "move_stage") {

@@ -165,3 +165,32 @@ function csvCell(value: string): string {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }
+
+export async function formatMarcFunnelSummary(windowDays: FunnelWindowDays = 30): Promise<string> {
+  const report = await getAgencyFunnelReport(windowDays);
+  if (!report) return "I can't load funnel data right now.";
+  const createdSum = report.stages.reduce((sum, row) => sum + row.createdInWindow, 0);
+  const lines = [
+    `*Pipeline funnel* (${windowDays}d window)`,
+    "",
+    `• ${report.activeTotal} active opportunities`,
+    `• ${createdSum} new in ${windowDays} days`,
+    `• ${report.wonInWindow} won in ${windowDays} days`,
+  ];
+  const hot = report.stages.filter((r) => r.activeCount > 0 || r.createdInWindow > 0);
+  if (hot.length > 0) {
+    lines.push("", "*By stage* (active / new):");
+    for (const row of hot) {
+      lines.push(`• ${row.label}: ${row.activeCount} / ${row.createdInWindow}`);
+    }
+  }
+  if (report.sources.length > 0) {
+    const src = report.sources
+      .slice(0, 4)
+      .map((r) => `${r.source} ${r.count}`)
+      .join(", ");
+    lines.push("", `*New by source:* ${src}`);
+  }
+  lines.push("", "Full report: /admin/funnel");
+  return lines.join("\n");
+}

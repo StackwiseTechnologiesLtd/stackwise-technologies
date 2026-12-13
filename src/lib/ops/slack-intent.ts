@@ -3,7 +3,12 @@ import {
   parseMoveStageRequest,
   parseProjectStatusRequest,
 } from "@/lib/ops/marc-crm-resolve";
+import { parseAgencySearchQuery } from "@/lib/ops/marc-agency-search";
 import { parsePromoteRequest } from "@/lib/ops/marc-promote-crm";
+
+function parseAgencySearchQueryFromText(text: string): string | null {
+  return parseAgencySearchQuery(text);
+}
 import type { AgencyProjectStatus } from "@/lib/agency/types";
 import type { PipelineStatus } from "@/lib/growth/types";
 
@@ -28,6 +33,8 @@ export type MarcIntent =
   | { type: "agency_journey" }
   | { type: "delivery_status" }
   | { type: "revenue_status" }
+  | { type: "funnel_report"; windowDays: 30 | 90 }
+  | { type: "agency_search"; query: string }
   | { type: "move_stage"; hint: string | null; stage: PipelineStatus }
   | { type: "project_status"; hint: string | null; status: AgencyProjectStatus }
   | { type: "complete_milestone"; hint: string | null }
@@ -133,6 +140,16 @@ export function classifyMarcIntent(
     !/\b(check integrations)\b/.test(normalized)
   ) {
     return { type: "revenue_status" };
+  }
+
+  if (/\b(funnel report|pipeline funnel|conversion funnel)\b/.test(normalized)) {
+  const windowDays = /\b90\b/.test(normalized) ? 90 : 30;
+    return { type: "funnel_report", windowDays };
+  }
+
+  const agencySearch = parseAgencySearchQueryFromText(text);
+  if (agencySearch) {
+    return { type: "agency_search", query: agencySearch };
   }
 
   if (

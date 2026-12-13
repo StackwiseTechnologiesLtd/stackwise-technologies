@@ -30,6 +30,15 @@ export async function formatMarcRevenueSummary(): Promise<string> {
     `• ${revenue.openPaymentLinks} payment link${revenue.openPaymentLinks === 1 ? "" : "s"} open (sent / pending)`,
     `• ${revenue.draftPaymentLinks} draft invoice${revenue.draftPaymentLinks === 1 ? "" : "s"} not sent`,
     `• ${revenue.paidLast30Days} paid in the last 30 days`,
+    ...(revenue.openInvoicesStale30d > 0
+      ? [`• ${revenue.openInvoicesStale30d} open invoice${revenue.openInvoicesStale30d === 1 ? "" : "s"} older than 30 days`]
+      : []),
+    ...(revenue.openInvoicesStale7d > 0
+      ? [`• ${revenue.openInvoicesStale7d} open invoice${revenue.openInvoicesStale7d === 1 ? "" : "s"} older than 7 days`]
+      : []),
+    ...(revenue.agreementsStale14d > 0
+      ? [`• ${revenue.agreementsStale14d} agreement${revenue.agreementsStale14d === 1 ? "" : "s"} with client 14+ days`]
+      : []),
     `• ${revenue.pendingAgreements} agreement${revenue.pendingAgreements === 1 ? "" : "s"} waiting on client or review`,
     `• ${revenue.activeSubscriptions} active maintenance subscription${revenue.activeSubscriptions === 1 ? "" : "s"}`,
   );
