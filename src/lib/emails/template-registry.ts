@@ -487,6 +487,7 @@ const TEMPLATES: Record<string, Record<string, EmailTemplateParts>> = {
   "contract-feedback": { "0.0.1": contractFeedback001 },
   "contract-accepted": { "0.0.1": contractAccepted001 },
   "growth-outreach": { "0.0.1": growthOutreach001 },
+  "delivery-portal-invite": { "0.0.1": deliveryPortalInvite001 },
 };
 
 export function getEmailTemplate(

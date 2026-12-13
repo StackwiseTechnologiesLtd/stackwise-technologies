@@ -937,5 +937,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(AGENCY_APPROVALS_SQL),
   ...splitStatements(MARC_CONVERSATIONS_SQL),
   ...splitStatements(PAYMENT_LINK_REMINDER_DELIVERIES_SQL),
+  ...splitStatements(AGENCY_DELIVERY_PORTAL_INVITES_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];
