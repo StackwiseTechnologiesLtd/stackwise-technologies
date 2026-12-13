@@ -79,7 +79,9 @@ export function ContentCalendarExpiredBanner({ onRecycled }: { onRecycled?: () =
           disabled={busy}
           onClick={() => void recycleAll()}
         >
-          {busy ? "Rescheduling…" : `Reschedule missed to ${recycleTo || "today"}`}
+          {busy
+            ? "Rescheduling…"
+            : `Reschedule missed from ${recycleTo || "today"} (keeps spacing)`}
         </button>
         <button type="button" className={ADMIN_BTN_SECONDARY} disabled={busy} onClick={() => void load()}>
           Refresh

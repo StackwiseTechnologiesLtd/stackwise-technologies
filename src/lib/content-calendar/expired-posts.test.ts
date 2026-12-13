@@ -3,6 +3,7 @@ import {
   appendRecycleNote,
   daysOverdue,
   isExpiredContentPost,
+  recycleScheduleDates,
   suggestRecycleDate,
 } from "./expired-posts";
 
@@ -31,5 +32,19 @@ describe("expired content posts", () => {
 
   it("suggests today as recycle date", () => {
     expect(suggestRecycleDate(new Date(2026, 11, 7))).toBe("2026-12-07");
+  });
+
+  it("staggers recycle dates from an anchor", () => {
+    const map = recycleScheduleDates(
+      [
+        { id: "b", scheduledOn: "2026-12-03" },
+        { id: "a", scheduledOn: "2026-12-01" },
+        { id: "c", scheduledOn: "2026-12-05" },
+      ],
+      "2026-12-07",
+    );
+    expect(map.get("a")).toBe("2026-12-07");
+    expect(map.get("b")).toBe("2026-12-09");
+    expect(map.get("c")).toBe("2026-12-11");
   });
 });

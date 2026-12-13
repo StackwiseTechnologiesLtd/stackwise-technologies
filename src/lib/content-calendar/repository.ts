@@ -8,7 +8,7 @@ import {
   getContentCalendarBucket,
   isAllowedMediaType,
 } from "@/lib/content-calendar/media-storage";
-import { appendRecycleNote } from "@/lib/content-calendar/expired-posts";
+import { appendRecycleNote, recycleScheduleDates } from "@/lib/content-calendar/expired-posts";
 import {
   contentCalendarChannels,
   contentCalendarStatuses,
@@ -523,23 +523,40 @@ export async function recycleContentCalendarPosts(options: {
     throw new Error("ids or before+from required");
   }
 
-  const updatedIds: string[] = [];
-  for (const post of targets) {
-    if (post.scheduledOn >= options.scheduledOn) continue;
-    const notes = appendRecycleNote(post.notes, post.scheduledOn, options.scheduledOn);
-    await sql`
-      UPDATE content_calendar_posts
-      SET
-        scheduled_on = ${options.scheduledOn}::date,
-        status = 'scheduled',
-        notes = ${notes},
-        updated_at = NOW()
-      WHERE id = ${post.id}::uuid
-    `;
-    updatedIds.push(post.id);
+  const isBulkExpired = Boolean(options.before && options.from);
+  const dateById = isBulkExpired
+    ? recycleScheduleDates(targets, options.scheduledOn)
+    : new Map(targets.map((post) => [post.id, options.scheduledOn]));
+
+  const payload = targets
+    .map((post) => {
+      const scheduledOn = dateById.get(post.id) ?? options.scheduledOn;
+      if (post.scheduledOn >= scheduledOn) return null;
+      return {
+        id: post.id,
+        scheduledOn,
+        notes: appendRecycleNote(post.notes, post.scheduledOn, scheduledOn),
+      };
+    })
+    .filter((row): row is { id: string; scheduledOn: string; notes: string } => row !== null);
+
+  if (payload.length === 0) {
+    return { updated: 0, ids: [] };
   }
 
-  return { updated: updatedIds.length, ids: updatedIds };
+  await sql`
+    UPDATE content_calendar_posts AS p
+    SET
+      scheduled_on = (elem->>'scheduledOn')::date,
+      status = 'scheduled',
+      notes = elem->>'notes',
+      updated_at = NOW()
+    FROM jsonb_array_elements(${JSON.stringify(payload)}::jsonb) AS elem
+    WHERE p.id = (elem->>'id')::uuid
+      AND p.status != 'published'
+  `;
+
+  return { updated: payload.length, ids: payload.map((row) => row.id) };
 }
 
 export async function countUpcomingContentPosts(days = 7): Promise<number> {

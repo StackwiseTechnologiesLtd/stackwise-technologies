@@ -9,6 +9,9 @@ export function formatDbUserError(error: unknown): string {
     return "Could not reach the database (network timeout). Check Wi‑Fi/VPN, then retry. Local check: npm run db:ping";
   }
   const msg = error instanceof Error ? error.message : String(error);
+  if (msg.includes("Too many subrequests")) {
+    return "This action hit Cloudflare’s per-request database limit (50 calls). Retry shortly. If it keeps happening, run npm run db:migrate:prod for schema and avoid bulk actions that loop many DB updates in one request.";
+  }
   if (
     msg.includes("fetch failed") ||
     msg.includes("connecting to database") ||

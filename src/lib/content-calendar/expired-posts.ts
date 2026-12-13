@@ -1,4 +1,4 @@
-import { addDays, isoDateLocal, startOfDay } from "@/lib/content-calendar/dates";
+import { addDays, isoDateLocal, parseIsoDay, startOfDay } from "@/lib/content-calendar/dates";
 import type { ContentCalendarPost } from "@/lib/content-calendar/types";
 
 export function isExpiredContentPost(
@@ -14,14 +14,32 @@ export function daysOverdue(scheduledOn: string, todayIso: string): number {
   return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
 
-function parseIsoDay(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return startOfDay(new Date(y, m - 1, d));
-}
-
-/** Default recycle target: today (republish ASAP). */
+/** Default recycle anchor: today — the oldest missed post moves here; others keep their spacing. */
 export function suggestRecycleDate(today: Date = new Date()): string {
   return isoDateLocal(startOfDay(today));
+}
+
+/**
+ * Shift missed posts forward so the earliest lands on `anchorIso`, preserving gaps between siblings.
+ */
+export function recycleScheduleDates(
+  posts: Pick<ContentCalendarPost, "id" | "scheduledOn">[],
+  anchorIso: string,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  if (posts.length === 0) return map;
+
+  const sorted = [...posts].sort(
+    (a, b) =>
+      a.scheduledOn.localeCompare(b.scheduledOn) || a.id.localeCompare(b.id),
+  );
+  const shiftDays = daysOverdue(sorted[0].scheduledOn, anchorIso);
+
+  for (const post of posts) {
+    const next = isoDateLocal(addDays(parseIsoDay(post.scheduledOn), shiftDays));
+    map.set(post.id, next);
+  }
+  return map;
 }
 
 export function appendRecycleNote(existingNotes: string, fromDate: string, toDate: string): string {
