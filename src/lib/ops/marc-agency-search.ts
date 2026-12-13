@@ -19,14 +19,14 @@ export function parseAgencySearchQuery(text: string): string | null {
 export async function formatMarcAgencySearch(query: string): Promise<string> {
   const hits = await searchAgencyEntities(query);
   if (hits.length === 0) {
-    return `No agency matches for “${query}”. Try /admin/search?q=${encodeURIComponent(query)}`;
+    return `No agency matches for “${query}”. Open /admin/crm or /admin/payment-links if you want to browse manually.`;
   }
   const lines = [`*Search* — “${query}” (${hits.length} hit${hits.length === 1 ? "" : "s"})`];
   for (const hit of hits.slice(0, 8)) {
     lines.push(`• ${hit.title} — ${hit.subtitle} · ${hit.href}`);
   }
   if (hits.length > 8) {
-    lines.push(`…and ${hits.length - 8} more in /admin/search`);
+    lines.push(`…and ${hits.length - 8} more — narrow your query or open the linked records above.`);
   }
   return lines.join("\n");
 }

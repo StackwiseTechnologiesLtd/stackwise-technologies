@@ -86,7 +86,7 @@ Cron on the Growth Mac: see [AUTONOMOUS_OPERATOR.md](./AUTONOMOUS_OPERATOR.md).
 
 | Step | Action |
 | ---- | ------ |
-| **F.T1** | `/admin/search?q=…` — same customer hits CRM + invoice |
+| **F.T1** | Marc: `search agency for <name>` — CRM + invoice links in reply |
 | **F.T2** | `/admin/funnel` — stage rows sum to active pipeline |
 | **F.T3** | Export CSV from funnel page |
 

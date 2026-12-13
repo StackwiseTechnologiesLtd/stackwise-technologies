@@ -307,13 +307,6 @@ export function AdminNavIcon({
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </IconSvg>
       );
-    case "search":
-      return (
-        <IconSvg className={className}>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </IconSvg>
-      );
     case "funnel":
       return (
         <IconSvg className={className}>

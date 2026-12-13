@@ -250,7 +250,7 @@ One search box and one funnel view across Growth, CRM, revenue, and projects.
 | ID | Task | Path / artifact |
 | -- | ---- | --------------- |
 | F.1 | `GET /api/admin/search?q=` — opportunities, leads, payment links, projects, agreements | `src/lib/admin/agency-search.ts` (ILIKE) |
-| F.2 | `/admin/search` debounced UI | sidebar **Search** |
+| F.2 | *(optional)* Admin search UI | deferred — use Marc **search agency for …** or CRM/revenue nav |
 | F.3 | Funnel report: active vs new-in-window by stage (30d / 90d) | `src/lib/admin/funnel.ts`, `/admin/funnel` |
 | F.4 | Source dimension: `lead_source` on new opportunities | funnel sources section |
 | F.5 | Export CSV for funnel snapshot | `GET /api/admin/funnel/export` |
@@ -259,7 +259,7 @@ One search box and one funnel view across Growth, CRM, revenue, and projects.
 
 | Step | Action | Expected |
 | ---- | ------ | -------- |
-| F.T1 | Search customer name | Hits CRM + payment link |
+| F.T1 | Marc or API: `search agency for <customer>` | Hits CRM + payment link with admin URLs |
 | F.T2 | Funnel page loads | Stages sum to active pipeline |
 | F.T3 | CSV export | Opens in spreadsheet |
 

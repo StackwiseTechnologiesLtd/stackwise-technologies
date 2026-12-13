@@ -45,7 +45,6 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
           "/admin/overview",
           "/admin/integrations",
           "/admin/conversations",
-          "/admin/search",
           "/admin/funnel",
         ],
       },

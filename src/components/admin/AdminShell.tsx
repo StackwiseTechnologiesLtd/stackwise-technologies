@@ -1,7 +1,6 @@
 "use client";
 
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
-import { AdminHeaderSearch } from "@/components/admin/AdminHeaderSearch";
 import { AdminNotificationsMenu } from "@/components/admin/AdminNotificationsMenu";
 import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import Mark from "@/components/Mark";
@@ -344,7 +343,6 @@ export function AdminShell({
                 {pageTitle}
               </span>
             </nav>
-            <AdminHeaderSearch />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <AdminNotificationsMenu
@@ -398,7 +396,7 @@ export function AdminShell({
           }}
         >
           <div
-            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/search" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ? "max-w-[88rem]" : "max-w-6xl"}`}
+            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ? "max-w-[88rem]" : "max-w-6xl"}`}
           >
             {children}
           </div>
