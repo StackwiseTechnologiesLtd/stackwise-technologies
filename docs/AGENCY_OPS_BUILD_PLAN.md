@@ -222,8 +222,8 @@ Cash collection does not depend on remembering open invoices and unsigned agreem
 | -- | ---- | --------------- |
 | E.1 | **Aging** panel: open payment links by age buckets | `/admin/payment-links` filter or overview widget |
 | E.2 | Scheduled reminder email (owner-configurable cadence) for `sent` unpaid links | Worker cron + email templates in `src/lib/emails/` |
-| E.3 | Client **invoice status** page: existing public pay flow + “paid on …” receipt | extend payment link public route if missing |
-| E.4 | Agreement status: list `PENDING_REVIEW` with days since send | contracts list + overview |
+| E.3 | Client **invoice status** page: existing public pay flow + “paid on …” receipt | `/pay/[slug]` paid banner + open-invoice note; receipt when `PAID` |
+| E.4 | Agreement status: days with client (`SENT` / `FEEDBACK_RECEIVED`) + 14d attention | `ContractsList` “With client”; overview `agreementsStale14d` |
 | E.5 | Optional: one-click “resend payment email” from admin | audit log entry |
 
 ### Manual test flow — Phase E

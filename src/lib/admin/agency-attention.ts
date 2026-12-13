@@ -58,7 +58,13 @@ export function buildAgencyAttentionItems(
       tone: "warn",
     });
   }
-  if (data.revenue.pendingAgreements > 0) {
+  if (data.revenue.agreementsStale14d > 0) {
+    items.push({
+      label: `${data.revenue.agreementsStale14d} agreement${data.revenue.agreementsStale14d === 1 ? "" : "s"} with client 14+ days`,
+      href: "/admin/contracts",
+      tone: "warn",
+    });
+  } else if (data.revenue.pendingAgreements > 0) {
     items.push({
       label: `${data.revenue.pendingAgreements} agreements waiting on clients`,
       href: "/admin/contracts",

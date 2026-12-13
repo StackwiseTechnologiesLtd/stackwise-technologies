@@ -186,6 +186,18 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     PENDING_CONTRACT_STATUSES.includes(c.status),
   ).length;
 
+  const staleAgreementRows = asRows<{ count: number }>(
+    await sql`
+      SELECT COUNT(*)::int AS count
+      FROM contract_engagements
+      WHERE status IN ('SENT', 'FEEDBACK_RECEIVED')
+        AND sent_at IS NOT NULL
+        AND sent_at < NOW() - INTERVAL '14 days'
+        AND slug NOT ILIKE 'demo-%'
+    `,
+  );
+  const agreementsStale14d = staleAgreementRows[0]?.count ?? 0;
+
   const activeSubscriptions = subscriptions.filter((s) => s.status === "ACTIVE").length;
 
   const recentPaymentLinks: AgencyRecentPaymentLink[] = paymentLinks
@@ -221,6 +233,7 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       openInvoicesStale7d: paymentAgg[0]?.stale_7d ?? 0,
       openInvoicesStale30d: paymentAgg[0]?.stale_30d ?? 0,
       pendingAgreements,
+      agreementsStale14d,
       activeSubscriptions,
       recentPaymentLinks,
       recentAgreements,

@@ -14,6 +14,7 @@ function minimalOverview(
       openInvoicesStale7d: 0,
       openInvoicesStale30d: 0,
       pendingAgreements: 0,
+      agreementsStale14d: 0,
       activeSubscriptions: 0,
       recentPaymentLinks: [],
       recentAgreements: [],
@@ -141,6 +142,26 @@ describe("buildAgencyAttentionItems", () => {
     expect(items.some((i) => i.href === "/admin/projects" && i.label.includes("milestone"))).toBe(
       true,
     );
+  });
+
+  it("prioritises stale agreements over generic pending count", () => {
+    const data = minimalOverview({
+      revenue: {
+        openPaymentLinks: 0,
+        draftPaymentLinks: 0,
+        paidLast30Days: 0,
+        openInvoicesStale7d: 0,
+        openInvoicesStale30d: 0,
+        pendingAgreements: 5,
+        agreementsStale14d: 2,
+        activeSubscriptions: 0,
+        recentPaymentLinks: [],
+        recentAgreements: [],
+      },
+    });
+    const items = buildAgencyAttentionItems(data);
+    expect(items.some((i) => i.label.includes("14+ days"))).toBe(true);
+    expect(items.some((i) => i.label.includes("5 agreements waiting"))).toBe(false);
   });
 
   it("flags missing ingest secret and expired LinkedIn session", () => {

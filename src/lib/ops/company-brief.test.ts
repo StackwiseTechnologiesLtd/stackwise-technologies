@@ -37,6 +37,7 @@ vi.mock("@/lib/admin/agency-overview", () => ({
       openInvoicesStale7d: 0,
       openInvoicesStale30d: 0,
       pendingAgreements: 0,
+      agreementsStale14d: 0,
       activeSubscriptions: 0,
       recentPaymentLinks: [],
       recentAgreements: [],

@@ -66,7 +66,11 @@ export async function formatMarcCompanyBrief(): Promise<string> {
     const bits: string[] = [];
     if (revenue.openPaymentLinks > 0) bits.push(`${revenue.openPaymentLinks} open invoice${revenue.openPaymentLinks === 1 ? "" : "s"}`);
     if (revenue.draftPaymentLinks > 0) bits.push(`${revenue.draftPaymentLinks} draft`);
-    if (revenue.pendingAgreements > 0) {
+    if (revenue.agreementsStale14d > 0) {
+      bits.push(
+        `${revenue.agreementsStale14d} agreement${revenue.agreementsStale14d === 1 ? "" : "s"} with client 14+ days`,
+      );
+    } else if (revenue.pendingAgreements > 0) {
       bits.push(
         `${revenue.pendingAgreements} agreement${revenue.pendingAgreements === 1 ? "" : "s"} with client`,
       );

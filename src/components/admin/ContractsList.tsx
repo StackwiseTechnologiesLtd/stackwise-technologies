@@ -10,6 +10,10 @@ import {
   type ContractBucket,
   type ContractEngagement,
 } from "@/lib/contracts/types";
+import {
+  daysWaitingOnClient,
+  formatDaysWaitingLabel,
+} from "@/lib/contracts/client-wait";
 import { formatDate } from "@/lib/format-datetime";
 import { ADMIN_BTN_PRIMARY } from "@/lib/ui/admin";
 
@@ -122,6 +126,21 @@ export function ContractsList({ engagements }: { engagements: ContractEngagement
               label: "Status",
               sortValue: (engagement) => engagement.status,
               render: (engagement) => <ContractStatusBadge status={engagement.status} />,
+            },
+            {
+              id: "waiting",
+              label: "With client",
+              sortValue: (engagement) => daysWaitingOnClient(engagement) ?? -1,
+              className: "text-muted",
+              render: (engagement) => {
+                const days = daysWaitingOnClient(engagement);
+                if (days == null) return <span>—</span>;
+                return (
+                  <span className={days >= 14 ? "text-[var(--admin-warn)]" : undefined}>
+                    {formatDaysWaitingLabel(days)}
+                  </span>
+                );
+              },
             },
             {
               id: "type",

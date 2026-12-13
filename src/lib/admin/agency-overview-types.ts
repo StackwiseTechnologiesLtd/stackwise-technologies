@@ -49,6 +49,8 @@ export type AgencyOverviewPayload = {
     openInvoicesStale7d: number;
     openInvoicesStale30d: number;
     pendingAgreements: number;
+    /** Sent to client, no acceptance yet — waiting 14+ days. */
+    agreementsStale14d: number;
     activeSubscriptions: number;
     recentPaymentLinks: AgencyRecentPaymentLink[];
     recentAgreements: AgencyRecentAgreement[];

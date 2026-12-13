@@ -16,14 +16,28 @@ Use this after `npm run ops:phase-a-check -- --lint` is green. Parent runbook: [
 
 ## You must do in prod (blockers)
 
-### Instagram — second account required
+### Instagram — without a second account (current)
+
+You can still run everything that does **not** require a second Instagram login:
+
+| ID | Action | Pass when |
+| -- | ------ | --------- |
+| **6.1.T1–T3** | Webhook verify, dry-run admin, delivery log UI | Per `integrations:instagram:61-setup` / runbook |
+| **6.1.T5–T9** | Log filters, duplicate skip, inactive campaign, status panel | Per integrations doc |
+
+**Deferred until a test account exists** (collaborator IG, Meta test user, or borrowed account — not a second business login you maintain long-term):
+
+| ID | Action | Pass when |
+| -- | ------ | --------- |
+| **6.1.T4** | Comment `GUIDE` on live post from **another** IG user (`npm run integrations:instagram:61-setup` prints `media_id`) | Delivery log `queued` → `sent` |
+
+### Instagram — after you have another IG user (optional full 6.1)
 
 Do in order; full steps in [INSTAGRAM_PHASE_6_1_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md) and integrations build plan §6.3–6.4.
 
 | ID | Action | Pass when |
 | -- | ------ | --------- |
-| **6.1.T4** | Comment `GUIDE` on live post from **second** IG account (`npm run integrations:instagram:61-setup` prints `media_id`, e.g. `@trylooial`) | Delivery log `queued` → `sent` |
-| **6.1.T5–T9** | Log filters, duplicate skip, inactive campaign, status panel | Per integrations doc |
+| **6.1.T4** | (See deferred row above) | Delivery log `queued` → `sent` |
 | **6.2.T1–T6** | DM/story triggers, tracked links | Per [6.2 manual](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
 | **6.3.T3** | Manual reply from `/admin/instagram/inbox` inside messaging window | Message shows sent in thread |
 | **6.4.T3** | Promote IG lead to CRM + activity note | Opportunity + note visible in `/admin/crm` *(Phase 6.4 bridge still outstanding in repo — do 6.1–6.3 first)* |
