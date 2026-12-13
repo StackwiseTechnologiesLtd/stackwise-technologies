@@ -26,6 +26,7 @@ vi.mock("@/lib/ops/marc-promote-crm", async (importOriginal) => {
 
 vi.mock("@/lib/growth/outreach-run", () => ({
   listFollowUpsDue: vi.fn(async () => []),
+  queueDueFollowUps: vi.fn(async () => ({ queued: 2, runId: "run-1" })),
   runOutreachCampaign: vi.fn(async () => ({
     items: [{ status: "awaiting_approval" }],
   })),
@@ -58,6 +59,19 @@ describe("handleMarcTurn autonomy intents", () => {
     const { handleMarcTurn } = await import("./slack-ops");
     const reply = await handleMarcTurn({ ...base, text: "what can you do" });
     expect(reply.text).toBe("Tools list");
+  });
+
+  it("send_followups drafts bumps", async () => {
+    const { handleMarcTurn } = await import("./slack-ops");
+    const { queueDueFollowUps } = await import("@/lib/growth/outreach-run");
+    const reply = await handleMarcTurn({
+      ...base,
+      text: "let's send the follow ups",
+      via: "admin",
+    });
+    expect(queueDueFollowUps).toHaveBeenCalled();
+    expect(reply.text).toMatch(/Drafted 2/);
+    expect(reply.asked).toBe("followups");
   });
 
   it("promote_crm without draft", async () => {

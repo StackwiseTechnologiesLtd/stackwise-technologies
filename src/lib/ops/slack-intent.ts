@@ -232,6 +232,10 @@ export function classifyMarcIntent(
     return { type: "status" };
   }
 
+  if (isFollowUpSendPhrase(text)) {
+    return { type: "send_followups" };
+  }
+
   return { type: "chat" };
 }
 

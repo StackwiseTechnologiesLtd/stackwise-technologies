@@ -399,7 +399,11 @@ export async function handleMarcTurn(input: {
             : "anything";
       return { text: `Nothing pending for ${which}.`, asked: null };
     }
-    return settleApproval(approval, intent.type === "approve" ? "approve" : "deny");
+    return settleApproval(
+      approval,
+      intent.type === "approve" ? "approve" : "deny",
+      approvalVia,
+    );
   }
 
   if (intent.type === "run_outreach") {

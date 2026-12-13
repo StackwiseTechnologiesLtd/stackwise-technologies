@@ -52,6 +52,7 @@ async function* streamChatTurn(
         operatorsConfigured: true,
         pendingQuestion: asked,
         context,
+        via: "admin",
       });
       yield* emitChunks(fallback.text);
       if (fallback.later) {
@@ -132,6 +133,7 @@ export async function* streamMarcTurn(input: {
       operatorsConfigured: true,
       pendingQuestion: input.pendingQuestion,
       context: input.context,
+      via: "admin",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Marc could not do that";
