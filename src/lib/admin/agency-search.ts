@@ -2,7 +2,7 @@ import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { crmStageLabels } from "@/lib/crm/types";
 import { agencyProjectStatusLabels } from "@/lib/agency/types";
-import { contractStatusLabel } from "@/lib/contracts/types";
+import { contractStatusLabel, type ContractStatus } from "@/lib/contracts/types";
 import type { PipelineStatus } from "@/lib/growth/types";
 
 export type AgencySearchHitKind =
@@ -173,7 +173,7 @@ export async function searchAgencyEntities(query: string): Promise<AgencySearchH
       kind: "agreement",
       id: row.id,
       title: row.title,
-      subtitle: `${row.company_name ?? row.customer_name} · ${contractStatusLabel(row.status as Parameters<typeof contractStatusLabel>[0])}`,
+      subtitle: `${row.company_name ?? row.customer_name} · ${contractStatusLabel(row.status as ContractStatus)}`,
       href: `/admin/contracts/${row.id}`,
     });
   }
