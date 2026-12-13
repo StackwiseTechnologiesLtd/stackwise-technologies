@@ -834,6 +834,25 @@ CREATE INDEX IF NOT EXISTS idx_marc_slack_deliveries_kind_day
   ON marc_slack_deliveries (delivery_kind, day_key);
 `;
 
+const AGENCY_DELIVERY_PORTAL_INVITES_SQL = `
+CREATE TABLE IF NOT EXISTS agency_delivery_portal_invites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id UUID NOT NULL REFERENCES agency_projects(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  last_viewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (project_id, email)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agency_delivery_portal_token
+  ON agency_delivery_portal_invites (token_hash)
+  WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_agency_delivery_portal_project
+  ON agency_delivery_portal_invites (project_id, created_at DESC);
+`;
+
 const PAYMENT_LINK_REMINDER_DELIVERIES_SQL = `
 CREATE TABLE IF NOT EXISTS payment_link_reminder_deliveries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
