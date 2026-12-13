@@ -67,6 +67,11 @@ const SKILLS = [
     detail: "Open invoices and agreements",
     prompt: "Revenue status",
   },
+  {
+    label: "Funnel",
+    detail: "New opportunities by stage (30d)",
+    prompt: "Funnel report",
+  },
 ];
 
 const ADDS = [

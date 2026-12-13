@@ -143,7 +143,7 @@ export function classifyMarcIntent(
   }
 
   if (/\b(funnel report|pipeline funnel|conversion funnel)\b/.test(normalized)) {
-  const windowDays = /\b90\b/.test(normalized) ? 90 : 30;
+    const windowDays = /\b90\b/.test(normalized) ? 90 : 30;
     return { type: "funnel_report", windowDays };
   }
 
