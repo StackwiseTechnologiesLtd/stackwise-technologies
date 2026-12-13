@@ -16,6 +16,7 @@ import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { AgencyProjectPortalInvites } from "@/components/admin/agency/AgencyProjectPortalInvites";
 
 function formatDue(iso: string | null): string {
   if (!iso) return "No due date";
@@ -256,6 +257,8 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
           </ul>
         )}
       </section>
+
+      <AgencyProjectPortalInvites projectId={project.id} />
     </div>
   );
 }

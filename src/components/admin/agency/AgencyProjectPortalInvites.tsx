@@ -91,7 +91,7 @@ export function AgencyProjectPortalInvites({ projectId }: { projectId: string })
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <motion>
+        <div className="min-w-0 flex-1">
           <label className="text-[10px] font-semibold uppercase text-muted">Client email</label>
           <input
             type="email"
@@ -101,7 +101,7 @@ export function AgencyProjectPortalInvites({ projectId }: { projectId: string })
             placeholder="client@company.com"
             onChange={(e) => setEmail(e.target.value)}
           />
-        </motion>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -156,8 +156,4 @@ export function AgencyProjectPortalInvites({ projectId }: { projectId: string })
       )}
     </section>
   );
-}
-
-function motion({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0 flex-1">{children}</div>;
 }
