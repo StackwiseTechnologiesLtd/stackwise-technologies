@@ -451,9 +451,14 @@ export function AgencyOverviewDashboard() {
           <Panel
             title="Pipeline by stage"
             action={
-              <Link href="/admin/crm" className="text-xs font-medium text-accent hover:underline">
-                CRM
-              </Link>
+              <motion className="flex gap-3">
+                <Link href="/admin/funnel" className="text-xs font-medium text-accent hover:underline">
+                  Funnel
+                </Link>
+                <Link href="/admin/crm" className="text-xs font-medium text-accent hover:underline">
+                  CRM
+                </Link>
+              </motion>
             }
           >
             <PipelineStagePanel rows={data.crm.byStage} max={maxStage} onRefresh={load} />

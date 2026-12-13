@@ -87,6 +87,18 @@ export const MARC_TOOLS: MarcTool[] = [
     does: "Open payment links, drafts, paid-in-last-30-days (say revenue status or open invoices).",
     gate: "reads",
   },
+  {
+    id: "agency_funnel",
+    name: "Pipeline funnel",
+    does: "30/90 day new-by-stage and sources (say funnel report).",
+    gate: "reads",
+  },
+  {
+    id: "agency_search",
+    name: "Agency search",
+    does: "Look up CRM, invoices, projects, agreements (search agency for Acme).",
+    gate: "reads",
+  },
 ];
 
 const GATE_LABEL: Record<MarcToolGate, string> = {

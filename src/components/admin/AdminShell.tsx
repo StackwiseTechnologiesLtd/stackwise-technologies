@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
+import { AdminHeaderSearch } from "@/components/admin/AdminHeaderSearch";
 import { AdminNotificationsMenu } from "@/components/admin/AdminNotificationsMenu";
 import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import Mark from "@/components/Mark";
@@ -343,6 +344,7 @@ export function AdminShell({
                 {pageTitle}
               </span>
             </nav>
+            <AdminHeaderSearch />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <AdminNotificationsMenu
