@@ -2,16 +2,17 @@ import { redirect } from "next/navigation";
 import { ContractsList } from "@/components/admin/ContractsList";
 import { getAdminSession } from "@/lib/auth/session";
 import { isDemoAdminSlug } from "@/lib/admin/demo-admin-slugs";
+import type { ContractBucket } from "@/lib/contracts/types";
 import { listContractEngagements } from "@/lib/db/contracts";
 
-function parseBucket(value: string | undefined): FilterBucket {
+type ContractsFilter = "all" | ContractBucket;
+
+function parseBucket(value: string | undefined): ContractsFilter {
   if (value === "active" || value === "awaiting" || value === "draft" || value === "ended") {
     return value;
   }
   return "all";
 }
-
-type FilterBucket = "all" | "active" | "awaiting" | "draft" | "ended";
 
 export default async function AdminContractsPage({
   searchParams,

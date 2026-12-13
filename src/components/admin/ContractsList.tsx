@@ -63,6 +63,15 @@ export function ContractsList({
         </Link>
       </div>
 
+      {staleMinDays != null ? (
+        <div className="mt-4 rounded-lg border border-[var(--admin-warn)]/40 bg-[var(--admin-warn)]/10 px-4 py-3 text-sm">
+          Agreements with the client <strong>{staleMinDays}+ days</strong> without acceptance.{" "}
+          <Link href="/admin/contracts?bucket=awaiting" className="text-accent hover:underline">
+            Clear stale filter
+          </Link>
+        </div>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap gap-1" role="tablist" aria-label="Agreement status">
         {FILTERS.map((item) => (
           <button

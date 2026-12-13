@@ -71,6 +71,8 @@ Cron on the Growth Mac: see [AUTONOMOUS_OPERATOR.md](./AUTONOMOUS_OPERATOR.md).
 | Aging | `/admin/payment-links?bucket=sent&stale=7` |
 | Reminders | `AGENCY_REMINDER_CRON=1` · migrate **0041** · **E.T2** |
 | Client pay | **E.T3** — paid banner + receipt on `/pay/[slug]` |
+| Resend | Invoice detail → **Resend invoice email**; access log shows `INVOICE_EMAIL_SENT` |
+| Agreements | `/admin/contracts?bucket=awaiting&stale=14` when Overview flags 14d+ |
 
 ## 7. Delivery (Phase D sign-off)
 
