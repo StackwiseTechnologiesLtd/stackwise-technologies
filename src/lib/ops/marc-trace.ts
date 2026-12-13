@@ -33,6 +33,10 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list active projects and milestones that are due soon.";
     case "revenue_status":
       return "I'll read open payment links, drafts, and agreements waiting on clients.";
+    case "funnel_report":
+      return `I'll summarize the pipeline funnel for the last ${intent.windowDays} days.`;
+    case "agency_search":
+      return `I'll search the agency workspace for “${intent.query}”.`;
     case "move_stage":
       return `I'll move that CRM deal to ${intent.stage}.`;
     case "project_status":
@@ -89,6 +93,10 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read delivery queue";
     case "revenue_status":
       return "Read revenue queue";
+    case "funnel_report":
+      return "Read pipeline funnel";
+    case "agency_search":
+      return "Searched agency workspace";
     case "move_stage":
       return "Updated CRM stage";
     case "project_status":
@@ -163,6 +171,12 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
       return [{ icon: "search", label: "Read active projects" }];
     case "revenue_status":
       return [{ icon: "search", label: "Read invoices and agreements" }];
+    case "funnel_report":
+      return [{ icon: "search", label: "Read pipeline funnel" }];
+    case "agency_search":
+      return [{ icon: "search", label: "Searched agency workspace" }];
+    case "pipeline":
+      return [{ icon: "search", label: "Read CRM pipeline" }];
     case "list_tools":
       return [{ icon: "doc", label: "Listed Marc's tools" }];
     default: {

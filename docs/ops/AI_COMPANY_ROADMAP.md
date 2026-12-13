@@ -47,6 +47,7 @@ Nothing new should expand Marc **asks** on Instagram until **6.3** is signed off
 | ----- | ----------- | -------- |
 | **Integrations 1–5** | Ingest, CRM, Huginn, freehire, Jobs | Already ☑ in integrations log |
 | **Agency B** | `crm_tasks`, saved views, `POST /api/cron/agency-alerts`, Marc DO digest | B.T1–B.T5 |
+| **Agency F** | `/admin/search`, `/admin/funnel`, Marc funnel + agency search | F.T1–F.T3 |
 | **Agency C** | `/admin/projects`, auto-project on won, Marc journey/milestones | C.T1–C.T4 + migrate prod |
 | **Marc** | Tools registry, admin + Slack parity, conversations + delivery log | M.11–M.12 in Marc setup doc |
 
