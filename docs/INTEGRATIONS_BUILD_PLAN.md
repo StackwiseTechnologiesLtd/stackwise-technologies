@@ -409,6 +409,7 @@ Discover **remote** LinkedIn Jobs via the existing Growth Connect session, land 
 | 6.1.T4 | From a **second** IG account, comment `GUIDE` on the post | Webhook received; delivery row `queued` → `sent` (or `failed` with Meta error text) |
 | 6.1.T5 | Delivery log: filter by campaign + status | Row shows trigger comment id, recipient, template snippet, timestamps |
 | 6.1.T6 | Comment same keyword again (or duplicate webhook payload) | Second row `skipped` with reason `duplicate` / idempotent constraint |
+| 6.1.T6b | Same user comments keyword again **after** first DM `sent` | `skipped` `duplicate_recipient` (one send per campaign per IGSID) |
 | 6.1.T7 | Comment non-matching text | No send; optional row `skipped` reason `no_keyword_match` |
 | 6.1.T8 | Toggle campaign off; comment keyword again | `skipped` reason `campaign_inactive` |
 | 6.1.T9 | Integrations / Instagram status panel | `lastWebhookAt` and `lastSendAt` updated |

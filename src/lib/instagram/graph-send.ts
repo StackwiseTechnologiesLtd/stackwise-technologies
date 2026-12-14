@@ -6,11 +6,30 @@ type GraphError = {
   code?: number;
 };
 
+function requireGraphIds(input: {
+  commentId?: string;
+  igAccountId?: string;
+  recipientIgsid?: string;
+  message: string;
+}): string | null {
+  const message = input.message.trim();
+  if (!message) return "empty_message";
+  if (input.commentId !== undefined && !input.commentId.trim()) return "missing_comment_id";
+  if (input.igAccountId !== undefined && !input.igAccountId.trim()) return "missing_ig_account_id";
+  if (input.recipientIgsid !== undefined && !/^\d{5,32}$/.test(input.recipientIgsid.trim())) {
+    return "invalid_recipient_igsid";
+  }
+  return null;
+}
+
 export async function sendInstagramPrivateReply(input: {
   commentId: string;
   message: string;
   accessToken: string;
 }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
+  const guard = requireGraphIds({ commentId: input.commentId, message: input.message });
+  if (guard) return { ok: false, error: guard };
+
   const url = new URL(
     `https://graph.instagram.com/${GRAPH_VERSION}/${encodeURIComponent(input.commentId)}/private_replies`,
   );
@@ -38,6 +57,9 @@ export async function sendInstagramPublicCommentReply(input: {
   message: string;
   accessToken: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const guard = requireGraphIds({ commentId: input.commentId, message: input.message });
+  if (guard) return { ok: false, error: guard };
+
   const url = new URL(
     `https://graph.instagram.com/${GRAPH_VERSION}/${encodeURIComponent(input.commentId)}/replies`,
   );
@@ -59,6 +81,13 @@ export async function sendInstagramDirectMessage(input: {
   message: string;
   accessToken: string;
 }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
+  const guard = requireGraphIds({
+    igAccountId: input.igAccountId,
+    recipientIgsid: input.recipientIgsid,
+    message: input.message,
+  });
+  if (guard) return { ok: false, error: guard };
+
   const url = new URL(
     `https://graph.instagram.com/${GRAPH_VERSION}/${encodeURIComponent(input.igAccountId)}/messages`,
   );

@@ -607,6 +607,12 @@ CREATE INDEX IF NOT EXISTS idx_instagram_operator_grants_account
   ON instagram_operator_grants (instagram_account_id);
 `;
 
+const INSTAGRAM_DELIVERY_RECIPIENT_DEDUPE_SQL = `
+CREATE INDEX IF NOT EXISTS idx_instagram_deliveries_campaign_recipient_sent
+  ON instagram_deliveries (campaign_id, recipient_igsid)
+  WHERE status = 'sent' AND campaign_id IS NOT NULL AND recipient_igsid IS NOT NULL;
+`;
+
 const INSTAGRAM_DELIVERY_TRIGGER_ID_SQL = `
 ALTER TABLE instagram_deliveries
   ALTER COLUMN trigger_external_id TYPE TEXT;
@@ -972,6 +978,7 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(INSTAGRAM_OPERATOR_GRANTS_SQL),
   ...splitStatements(INSTAGRAM_INBOX_SQL),
   ...splitStatements(INSTAGRAM_DELIVERY_TRIGGER_ID_SQL),
+  ...splitStatements(INSTAGRAM_DELIVERY_RECIPIENT_DEDUPE_SQL),
   ...splitStatements(INSTAGRAM_PROFILE_SYNCED_AT_SQL),
   ...splitStatements(CRM_TASKS_SQL),
   ...splitStatements(AGENCY_PROJECTS_SQL),

@@ -1,0 +1,36 @@
+# Outbound messages — recipient + dedupe
+
+Every client-visible send (email, Instagram Graph, Slack ops posts) must:
+
+1. **Validate the recipient** before calling the vendor API.
+2. **Avoid duplicate sends** when webhooks retry, operators double-click, or cron overlaps.
+
+Policy stub: `src/lib/outbound/message-guards.ts`.
+
+## By channel
+
+| Channel | Recipient | Dedupe |
+| ------- | --------- | ------ |
+| **Growth email** | `validateRecipientEmail` (syntax + MX) | `growth_outreach_items` — no resend to same lead in batch; prior `sent` rows |
+| **Payment reminders** | Client email on link | `payment_link_reminder_deliveries` UNIQUE `(payment_link_id, day_key)` |
+| **Marc → Slack** | Channel / DM id | `marc_slack_deliveries.dedupe_key` UNIQUE; claim before post |
+| **Instagram campaigns** | `validateInstagramRecipient` (IGSID, not self) | UNIQUE `trigger_external_id`; `duplicate` skip; **one `sent` per `(campaign_id, recipient_igsid)`** → `duplicate_recipient` |
+| **Instagram manual inbox** | Same as DM | Inbound: UNIQUE `external_message_id`; outbound: `hasRecentDuplicateOutboundMessage` (3 min, same body) → HTTP 409 |
+| **Graph send** | Last-line guards in `graph-send.ts` | — |
+
+## Instagram skip reasons (delivery log)
+
+| `skip_reason` | Meaning |
+| ------------- | ------- |
+| `invalid_recipient` | Missing/invalid IGSID or comment author |
+| `duplicate` | Same Meta trigger id already processed |
+| `duplicate_recipient` | Campaign already sent to this IGSID |
+| `invalid_message` | Empty template after render |
+| `campaign_inactive` | Campaign toggled off |
+| `dry_run` | `INSTAGRAM_DRY_RUN=1` |
+
+## Adding a new send path
+
+1. Add recipient validation at the API/worker boundary.
+2. Persist a stable idempotency key (or query for prior `sent`) before the vendor call.
+3. Document the row in this file.

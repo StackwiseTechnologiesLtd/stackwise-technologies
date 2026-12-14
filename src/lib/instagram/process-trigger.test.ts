@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/instagram/repository", () => ({
+  getAccountIgUserId: vi.fn(async () => "999"),
+  getSentCampaignDeliveryForRecipient: vi.fn(async () => null),
   listCampaigns: vi.fn(async () => [
     {
       id: "c1",
@@ -42,7 +44,7 @@ describe("processInstagramKeywordTrigger", () => {
       mediaId: null,
       externalId: "mid-1",
       text: "hello random",
-      recipientIgsid: "123",
+      recipientIgsid: "12345678901",
       recipientUsername: "user",
       deliveryTriggerType: "dm",
       processQueued: () => {},
@@ -64,7 +66,7 @@ describe("processInstagramKeywordTrigger", () => {
       mediaId: null,
       externalId: "mid-2",
       text: "LOOIAL",
-      recipientIgsid: "123",
+      recipientIgsid: "12345678901",
       recipientUsername: "user",
       deliveryTriggerType: "dm",
       processQueued: () => {

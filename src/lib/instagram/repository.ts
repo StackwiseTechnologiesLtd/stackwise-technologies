@@ -575,6 +575,29 @@ export async function getDeliveryByTriggerId(
   return rows[0] ?? null;
 }
 
+/** Prior successful campaign send to this IGSID (one auto-reply per recipient per campaign). */
+export async function getSentCampaignDeliveryForRecipient(input: {
+  campaignId: string;
+  recipientIgsid: string;
+  excludeDeliveryId?: string;
+}): Promise<{ id: string } | null> {
+  await ready();
+  const sql = getSql();
+  const exclude = input.excludeDeliveryId ?? null;
+  const rows = asRows<{ id: string }>(
+    await sql`
+      SELECT id FROM instagram_deliveries
+      WHERE campaign_id = ${input.campaignId}::uuid
+        AND recipient_igsid = ${input.recipientIgsid}
+        AND status = 'sent'
+        AND (${exclude}::uuid IS NULL OR id <> ${exclude}::uuid)
+      ORDER BY sent_at DESC NULLS LAST
+      LIMIT 1
+    `,
+  );
+  return rows[0] ?? null;
+}
+
 export async function insertDelivery(input: {
   campaignId: string | null;
   accountId: string;

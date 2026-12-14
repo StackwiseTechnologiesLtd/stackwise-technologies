@@ -10,8 +10,13 @@ import {
 } from "@/lib/instagram/graph-send";
 import {
   getInstagramConversation,
+  hasRecentDuplicateOutboundMessage,
   recordOutboundInstagramMessage,
 } from "@/lib/instagram/inbox-repository";
+import {
+  validateInstagramOutboundMessage,
+  validateInstagramRecipient,
+} from "@/lib/instagram/recipient";
 import {
   getAccountAccessToken,
   getAccountIgUserId,
@@ -28,11 +33,9 @@ export async function POST(
   const { id } = await context.params;
   const body = (await request.json()) as { message?: string };
   const message = body.message?.trim() ?? "";
-  if (!message) {
-    return NextResponse.json({ error: "Message is required" }, { status: 400 });
-  }
-  if (message.length > 1000) {
-    return NextResponse.json({ error: "Message too long" }, { status: 400 });
+  const messageCheck = validateInstagramOutboundMessage(message);
+  if (!messageCheck.ok) {
+    return NextResponse.json({ error: messageCheck.reason }, { status: 400 });
   }
 
   try {
@@ -42,6 +45,24 @@ export async function POST(
     }
     const denied = requireAccountScope(ctx.access, conversation.accountId);
     if (denied) return denied;
+
+    const igAccountId = await getAccountIgUserId(conversation.accountId);
+    const recipientCheck = validateInstagramRecipient({
+      deliveryTriggerType: "dm",
+      triggerExternalId: `manual:${id}:${Date.now()}`,
+      recipientIgsid: conversation.participantIgsid,
+      accountIgUserId: igAccountId,
+    });
+    if (!recipientCheck.ok) {
+      return NextResponse.json({ error: recipientCheck.reason }, { status: 400 });
+    }
+
+    if (await hasRecentDuplicateOutboundMessage({ conversationId: id, bodyText: message })) {
+      return NextResponse.json(
+        { error: "duplicate_send", hint: "This message was already sent to this thread recently." },
+        { status: 409 },
+      );
+    }
 
     if (isInstagramDryRun()) {
       await recordOutboundInstagramMessage({
@@ -59,7 +80,6 @@ export async function POST(
     if (!token) {
       return NextResponse.json({ error: "No access token on account" }, { status: 400 });
     }
-    const igAccountId = await getAccountIgUserId(conversation.accountId);
     if (!igAccountId) {
       return NextResponse.json({ error: "Instagram account id missing" }, { status: 400 });
     }

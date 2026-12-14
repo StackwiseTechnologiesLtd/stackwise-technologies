@@ -9,9 +9,14 @@ import { renderInstagramTemplate } from "@/lib/instagram/keyword";
 import { appendTrackedButtonsToMessage } from "@/lib/instagram/tracked-links";
 import { bridgeInstagramDeliveryToGrowth } from "@/lib/instagram/growth-bridge";
 import {
+  validateInstagramOutboundMessage,
+  validateInstagramRecipient,
+} from "@/lib/instagram/recipient";
+import {
   getAccountAccessToken,
   getAccountIgUserId,
   getDeliveryWithCampaign,
+  getSentCampaignDeliveryForRecipient,
   updateDeliveryStatus,
 } from "@/lib/instagram/repository";
 
@@ -41,6 +46,38 @@ export async function processInstagramDelivery(deliveryId: string): Promise<void
     return;
   }
 
+  const accountIgUserId = await getAccountIgUserId(delivery.accountId);
+  const recipientCheck = validateInstagramRecipient({
+    deliveryTriggerType: delivery.triggerType,
+    triggerExternalId: delivery.triggerExternalId,
+    recipientIgsid: delivery.recipientIgsid,
+    accountIgUserId,
+  });
+  if (!recipientCheck.ok) {
+    await updateDeliveryStatus(deliveryId, {
+      status: "skipped",
+      skipReason: "invalid_recipient",
+      errorDetail: recipientCheck.reason,
+    });
+    return;
+  }
+
+  const recipientIgsid = delivery.recipientIgsid?.trim() ?? "";
+  if (recipientIgsid) {
+    const prior = await getSentCampaignDeliveryForRecipient({
+      campaignId: campaign.id,
+      recipientIgsid,
+      excludeDeliveryId: deliveryId,
+    });
+    if (prior) {
+      await updateDeliveryStatus(deliveryId, {
+        status: "skipped",
+        skipReason: "duplicate_recipient",
+      });
+      return;
+    }
+  }
+
   let message =
     delivery.privateReplyPreview ??
     renderInstagramTemplate(campaign.privateReplyTemplate, {
@@ -52,6 +89,16 @@ export async function processInstagramDelivery(deliveryId: string): Promise<void
     campaign,
     deliveryId,
   });
+
+  const messageCheck = validateInstagramOutboundMessage(message);
+  if (!messageCheck.ok) {
+    await updateDeliveryStatus(deliveryId, {
+      status: "skipped",
+      skipReason: "invalid_message",
+      errorDetail: messageCheck.reason,
+    });
+    return;
+  }
 
   async function logOutbound(send: {
     externalMessageId: string | null;

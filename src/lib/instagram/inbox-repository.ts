@@ -486,6 +486,29 @@ export async function findInstagramConversationByParticipant(input: {
   };
 }
 
+/** Same body to same thread within window — avoid double-send from double-click / retry. */
+export async function hasRecentDuplicateOutboundMessage(input: {
+  conversationId: string;
+  bodyText: string;
+  withinMinutes?: number;
+}): Promise<boolean> {
+  await ready();
+  const sql = getSql();
+  const minutes = Math.min(Math.max(input.withinMinutes ?? 3, 1), 60);
+  const rows = asRows<{ id: string }>(
+    await sql`
+      SELECT id FROM instagram_messages
+      WHERE conversation_id = ${input.conversationId}::uuid
+        AND direction = 'outbound'
+        AND send_status = 'sent'
+        AND body_text = ${input.bodyText}
+        AND created_at >= NOW() - (${minutes}::int * INTERVAL '1 minute')
+      LIMIT 1
+    `,
+  );
+  return rows.length > 0;
+}
+
 export async function getInstagramConversation(
   conversationId: string,
 ): Promise<InstagramConversation | null> {

@@ -1,8 +1,11 @@
 import { renderInstagramTemplate, triggerMatchesKeyword } from "@/lib/instagram/keyword";
 import { isInstagramAccountRateLimited } from "@/lib/instagram/rate-limit";
 import type { InstagramCampaign, InstagramCampaignTrigger } from "@/lib/instagram/types";
+import { validateInstagramRecipient } from "@/lib/instagram/recipient";
 import {
+  getAccountIgUserId,
   getDeliveryByTriggerId,
+  getSentCampaignDeliveryForRecipient,
   insertDelivery,
   listCampaigns,
 } from "@/lib/instagram/repository";
@@ -18,6 +21,29 @@ export async function processInstagramKeywordTrigger(input: {
   deliveryTriggerType: string;
   processQueued: (deliveryId: string) => void;
 }): Promise<{ handled: boolean; matchedCampaign: boolean }> {
+  const accountIgUserId = await getAccountIgUserId(input.accountId);
+  const recipientCheck = validateInstagramRecipient({
+    deliveryTriggerType: input.deliveryTriggerType,
+    triggerExternalId: input.externalId,
+    recipientIgsid: input.recipientIgsid,
+    accountIgUserId,
+  });
+  if (!recipientCheck.ok) {
+    await insertDelivery({
+      campaignId: null,
+      accountId: input.accountId,
+      status: "skipped",
+      skipReason: "invalid_recipient",
+      triggerType: input.deliveryTriggerType,
+      triggerExternalId: `${input.externalId}:invalid:${recipientCheck.reason}`,
+      recipientIgsid: input.recipientIgsid,
+      recipientUsername: input.recipientUsername,
+      triggerText: input.text,
+      errorDetail: recipientCheck.reason,
+    });
+    return { handled: true, matchedCampaign: false };
+  }
+
   if (await isInstagramAccountRateLimited(input.accountId)) {
     await insertDelivery({
       campaignId: null,
@@ -74,6 +100,28 @@ export async function processInstagramKeywordTrigger(input: {
       status: "skipped",
       skipReason: "duplicate",
       triggerExternalId: `${input.externalId}:dup:${crypto.randomUUID().slice(0, 8)}`,
+      recipientIgsid: input.recipientIgsid,
+      recipientUsername: input.recipientUsername,
+      triggerText: input.text,
+      triggerType: input.deliveryTriggerType,
+    });
+    return { handled: true, matchedCampaign: true };
+  }
+
+  const igsid = input.recipientIgsid?.trim() ?? "";
+  if (
+    igsid &&
+    (await getSentCampaignDeliveryForRecipient({
+      campaignId: keywordMatch.id,
+      recipientIgsid: igsid,
+    }))
+  ) {
+    await insertDelivery({
+      campaignId: keywordMatch.id,
+      accountId: input.accountId,
+      status: "skipped",
+      skipReason: "duplicate_recipient",
+      triggerExternalId: `${input.externalId}:dup_recipient:${crypto.randomUUID().slice(0, 8)}`,
       recipientIgsid: input.recipientIgsid,
       recipientUsername: input.recipientUsername,
       triggerText: input.text,
