@@ -60,7 +60,7 @@ Each contract may include **rules[]** (copied into facts) describing what Marc m
 1. Add `MarcToolDefinition` to `marc-tool-registry.ts` (intents, env, `parameters`, rules, runtime).
 2. If new fields, extend `marcIntentFieldPayload` in `marc-intent-payload.ts`.
 3. Implement or extend handler in `slack-ops.ts` / intent parser in `slack-intent.ts`.
-4. Add `contractIds` on the matching `MARC_TOOLS` row.
+4. Add the action id to `MARC_INTEGRATION_GROUPS` (or create a group).
 5. Add preflight rules in `marc-tool-preflight.ts` when env/runtime is non-obvious.
 6. Tests in `marc-tool-contracts.test.ts`.
 7. Manual row in [MARC_AI_COMPANY_SETUP.md](./MARC_AI_COMPANY_SETUP.md) when signed off.
