@@ -5,26 +5,82 @@ import { CrmPipelineBoard } from "@/components/admin/crm/CrmPipelineBoard";
 import { CrmRecordTable } from "@/components/admin/crm/CrmRecordTable";
 import { CrmSavedViewTabs } from "@/components/admin/crm/CrmSavedViewTabs";
 import {
-  parseCrmSavedView,
-  type CrmSavedViewId,
-} from "@/lib/crm/saved-views";
-import { useCallback, useState } from "react";
+  GrowthLeadSourceFilter,
+  type LeadSourceFilter,
+} from "@/components/admin/growth/GrowthLeadSourceFilter";
+import { crmOpportunitiesQuery, type CrmSavedViewId } from "@/lib/crm/saved-views";
+import type { LeadSource } from "@/lib/growth/types";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 
 type CrmView = "board" | "table";
+
+function leadSourceFromFilter(filter: LeadSourceFilter): LeadSource | null {
+  return filter === "all" ? null : filter;
+}
 
 export function CrmWorkspace({
   initialOpportunityId = null,
   initialSavedView = "all",
+  initialLeadSource = null,
 }: {
   initialOpportunityId?: string | null;
   initialSavedView?: CrmSavedViewId;
+  initialLeadSource?: LeadSource | null;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [view, setView] = useState<CrmView>("board");
   const [savedView, setSavedView] = useState<CrmSavedViewId>(initialSavedView);
+  const [leadSourceFilter, setLeadSourceFilter] = useState<LeadSourceFilter>(
+    initialLeadSource ?? "all",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(
     initialOpportunityId,
   );
   const [listVersion, setListVersion] = useState(0);
+
+  const leadSource = useMemo(
+    () => leadSourceFromFilter(leadSourceFilter),
+    [leadSourceFilter],
+  );
+
+  const listQuery = useMemo(
+    () => crmOpportunitiesQuery(savedView, leadSource),
+    [savedView, leadSource],
+  );
+
+  const syncUrl = useCallback(
+    (nextView: CrmSavedViewId, nextLead: LeadSourceFilter) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextView === "all") params.delete("view");
+      else params.set("view", nextView);
+      const src = leadSourceFromFilter(nextLead);
+      if (src) params.set("leadSource", src);
+      else params.delete("leadSource");
+      const q = params.toString();
+      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const onSavedViewChange = useCallback(
+    (next: CrmSavedViewId) => {
+      setSavedView(next);
+      syncUrl(next, leadSourceFilter);
+    },
+    [leadSourceFilter, syncUrl],
+  );
+
+  const onLeadSourceChange = useCallback(
+    (next: LeadSourceFilter) => {
+      setLeadSourceFilter(next);
+      syncUrl(savedView, next);
+    },
+    [savedView, syncUrl],
+  );
 
   const bumpList = useCallback(() => {
     setListVersion((v) => v + 1);
@@ -32,7 +88,11 @@ export function CrmWorkspace({
 
   return (
     <div className="space-y-4">
-      <CrmSavedViewTabs value={savedView} onChange={setSavedView} />
+      <CrmSavedViewTabs value={savedView} onChange={onSavedViewChange} />
+      <GrowthLeadSourceFilter
+        value={leadSourceFilter}
+        onChange={onLeadSourceChange}
+      />
       <div
         className="inline-flex rounded-lg border border-line bg-black/30 p-0.5"
         role="tablist"
@@ -66,13 +126,16 @@ export function CrmWorkspace({
 
       {view === "board" ? (
         <CrmPipelineBoard
-          key={`board-${listVersion}-${savedView}`}
+          key={`board-${listVersion}-${savedView}-${leadSource ?? ""}`}
+          listQuery={listQuery}
           savedView={savedView}
           onSelectOpportunity={setSelectedId}
+          onStageChanged={bumpList}
         />
       ) : (
         <CrmRecordTable
-          key={`table-${listVersion}-${savedView}`}
+          key={`table-${listVersion}-${savedView}-${leadSource ?? ""}`}
+          listQuery={listQuery}
           savedView={savedView}
           onSelectOpportunity={setSelectedId}
         />

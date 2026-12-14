@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildAgencyAttentionItems, countUrgentAttention } from "@/lib/admin/agency-attention";
 import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview-types";
 
@@ -83,6 +83,13 @@ function minimalOverview(
 }
 
 describe("buildAgencyAttentionItems", () => {
+  const prevThresholds = process.env.AGENCY_ALERT_THRESHOLDS;
+
+  afterEach(() => {
+    if (prevThresholds === undefined) delete process.env.AGENCY_ALERT_THRESHOLDS;
+    else process.env.AGENCY_ALERT_THRESHOLDS = prevThresholds;
+  });
+
   it("flags Marc approvals and follow-ups first", () => {
     const data = minimalOverview({
       operations: { pendingApprovals: 2, followUpsDue: 1 },
@@ -91,6 +98,18 @@ describe("buildAgencyAttentionItems", () => {
     expect(items[0]?.href).toBe("/admin/approvals");
     expect(items.some((i) => i.label.includes("Marc send"))).toBe(true);
     expect(items.some((i) => i.label.includes("follow-up"))).toBe(true);
+  });
+
+  it("honors AGENCY_ALERT_THRESHOLDS for triage backlog", () => {
+    process.env.AGENCY_ALERT_THRESHOLDS = JSON.stringify({ triageLeadsMin: 12 });
+    const data = minimalOverview({ growth: { triageLeads: 3 } });
+    expect(
+      buildAgencyAttentionItems(data).some((i) => i.href === "/admin/growth/inbox"),
+    ).toBe(false);
+    const busy = minimalOverview({ growth: { triageLeads: 12 } });
+    expect(
+      buildAgencyAttentionItems(busy).some((i) => i.label.includes("12 leads")),
+    ).toBe(true);
   });
 
   it("flags triage and urgent IG failures", () => {

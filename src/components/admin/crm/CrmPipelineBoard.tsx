@@ -9,6 +9,7 @@ import { leadSourceBadgeLabel } from "@/components/admin/growth/GrowthLeadSource
 import { formatShortRelativeTime } from "@/lib/format-relative-time";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { crmOpportunitiesQuery, type CrmSavedViewId } from "@/lib/crm/saved-views";
+import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { useCallback, useMemo, useState } from "react";
 
 const boardStages: PipelineStatus[] = [
@@ -23,15 +24,20 @@ const boardStages: PipelineStatus[] = [
 ];
 
 export function CrmPipelineBoard({
+  listQuery,
   savedView = "all",
   onSelectOpportunity,
+  onStageChanged,
 }: {
+  listQuery?: string;
   savedView?: CrmSavedViewId;
   onSelectOpportunity?: (id: string) => void;
+  onStageChanged?: () => void;
 } = {}) {
   const toast = useToast();
   const [items, setItems] = useState<CrmOpportunity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [stageBusyId, setStageBusyId] = useState<string | null>(null);
   const [backfilling, setBackfilling] = useState(false);
   const [pruning, setPruning] = useState(false);
   const [belowThreshold, setBelowThreshold] = useState(0);
@@ -43,7 +49,7 @@ export function CrmPipelineBoard({
     setError(null);
     try {
       const res = await fetch(
-        `/api/admin/crm/opportunities${crmOpportunitiesQuery(savedView)}`,
+        `/api/admin/crm/opportunities${listQuery ?? crmOpportunitiesQuery(savedView)}`,
       );
       if (!res.ok) throw new Error("Could not load pipeline");
       const json = (await res.json()) as {
@@ -59,7 +65,27 @@ export function CrmPipelineBoard({
     } finally {
       setLoading(false);
     }
-  }, [savedView]);
+  }, [listQuery, savedView]);
+
+  async function setOpportunityStage(oppId: string, stage: PipelineStatus) {
+    setStageBusyId(oppId);
+    try {
+      const res = await fetch(`/api/admin/crm/opportunities/${oppId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Could not update stage");
+      toast.success(`Moved to ${crmStageLabels[stage]}`);
+      await load();
+      onStageChanged?.();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Stage update failed");
+    } finally {
+      setStageBusyId(null);
+    }
+  }
 
   useDeferredEffect(() => {
     void load();
@@ -203,29 +229,56 @@ export function CrmPipelineBoard({
             <ul className="flex min-h-0 max-h-[min(70vh,32rem)] flex-col gap-2 overflow-y-auto overflow-x-hidden p-2">
               {cards.map((opp) => (
                 <li key={opp.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onSelectOpportunity?.(opp.id)}
-                    className="block w-full min-w-0 overflow-hidden rounded-lg border border-line bg-black/35 p-2.5 text-left transition-colors hover:border-accent/40 hover:bg-black/50"
-                  >
-                    <p
-                      className="line-clamp-3 break-words text-sm font-medium leading-snug text-foreground"
-                      title={opp.name}
+                  <div className="overflow-hidden rounded-lg border border-line bg-black/35 transition-colors hover:border-accent/40 hover:bg-black/50">
+                    <button
+                      type="button"
+                      onClick={() => onSelectOpportunity?.(opp.id)}
+                      className="block w-full min-w-0 p-2.5 text-left"
                     >
-                      {opp.name}
-                    </p>
-                    <p className="mt-1 truncate text-[10px] text-muted">
-                      {[
-                        formatShortRelativeTime(opp.updatedAt),
-                        opp.leadSource
-                          ? leadSourceBadgeLabel(opp.leadSource)
-                          : null,
-                        `${opp.fitScore}% fit`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </button>
+                      <p
+                        className="line-clamp-3 break-words text-sm font-medium leading-snug text-foreground"
+                        title={opp.name}
+                      >
+                        {opp.name}
+                      </p>
+                      <p className="mt-1 truncate text-[10px] text-muted">
+                        {[
+                          formatShortRelativeTime(opp.updatedAt),
+                          opp.leadSource
+                            ? leadSourceBadgeLabel(opp.leadSource)
+                            : null,
+                          `${opp.fitScore}% fit`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </button>
+                    <div
+                      className="border-t border-line/80 px-2 pb-2 pt-1"
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <label className="sr-only" htmlFor={`stage-${opp.id}`}>
+                        Stage for {opp.name}
+                      </label>
+                      <select
+                        id={`stage-${opp.id}`}
+                        className={`${ADMIN_INPUT} w-full py-1 text-[11px]`}
+                        value={opp.stage}
+                        disabled={stageBusyId === opp.id}
+                        onChange={(e) => {
+                          const next = e.target.value as PipelineStatus;
+                          if (next !== opp.stage) void setOpportunityStage(opp.id, next);
+                        }}
+                      >
+                        {boardStages.map((s) => (
+                          <option key={s} value={s}>
+                            {crmStageLabels[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>

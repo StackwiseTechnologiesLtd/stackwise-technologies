@@ -1,4 +1,5 @@
 import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview-types";
+import { agencyAlertThresholds } from "@/lib/admin/agency-alert-config";
 import { getCalComKeyExpiryAttention } from "@/lib/integrations/cal-com-key-expiry";
 import { isPlatformSessionActive } from "@/lib/growth/platform-session";
 import type { GrowthPlatform } from "@/lib/growth/types";
@@ -17,6 +18,7 @@ export function buildAgencyAttentionItems(
 ): AgencyAttentionItem[] {
   const core: AgencyAttentionItem[] = [];
   const social: AgencyAttentionItem[] = [];
+  const thresholds = agencyAlertThresholds();
 
   if (data.operations.pendingApprovals > 0) {
     core.push({
@@ -82,7 +84,7 @@ export function buildAgencyAttentionItems(
     });
   }
 
-  if (data.growth.triageLeads > 0) {
+  if (data.growth.triageLeads >= thresholds.triageLeadsMin) {
     core.push({
       label: `${data.growth.triageLeads} leads waiting in the inbox`,
       href: "/admin/growth/inbox",
@@ -99,7 +101,7 @@ export function buildAgencyAttentionItems(
   const calKey = getCalComKeyExpiryAttention();
   if (calKey) core.push(calKey);
 
-  if (data.instagram.metrics.failedThisWeek > 0) {
+  if (data.instagram.metrics.failedThisWeek >= thresholds.instagramFailedMin) {
     social.push({
       label: `${data.instagram.metrics.failedThisWeek} Instagram sends failed this week`,
       href: "/admin/instagram/activity?status=failed",

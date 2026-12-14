@@ -10,9 +10,11 @@ import { crmOpportunitiesQuery, type CrmSavedViewId } from "@/lib/crm/saved-view
 import { useCallback, useState } from "react";
 
 export function CrmRecordTable({
+  listQuery,
   savedView = "all",
   onSelectOpportunity,
 }: {
+  listQuery?: string;
   savedView?: CrmSavedViewId;
   onSelectOpportunity?: (id: string) => void;
 } = {}) {
@@ -25,7 +27,7 @@ export function CrmRecordTable({
     setError(null);
     try {
       const res = await fetch(
-        `/api/admin/crm/opportunities${crmOpportunitiesQuery(savedView)}`,
+        `/api/admin/crm/opportunities${listQuery ?? crmOpportunitiesQuery(savedView)}`,
       );
       if (!res.ok) throw new Error("Could not load opportunities");
       const json = (await res.json()) as { opportunities: CrmOpportunity[] };
@@ -35,7 +37,7 @@ export function CrmRecordTable({
     } finally {
       setLoading(false);
     }
-  }, [savedView]);
+  }, [listQuery, savedView]);
 
   useDeferredEffect(() => {
     void load();

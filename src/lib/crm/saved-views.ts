@@ -1,4 +1,8 @@
-import type { GrowthPlatform, LeadSource } from "@/lib/growth/types";
+import {
+  parseLeadSource,
+  type GrowthPlatform,
+  type LeadSource,
+} from "@/lib/growth/types";
 
 export const crmSavedViewIds = [
   "all",
@@ -58,9 +62,20 @@ export function parseCrmSavedView(
   return "all";
 }
 
-export function crmOpportunitiesQuery(view: CrmSavedViewId): string {
+export function crmOpportunitiesQuery(
+  view: CrmSavedViewId,
+  leadSource?: LeadSource | null,
+): string {
   const params = new URLSearchParams();
   if (view !== "all") params.set("view", view);
+  if (leadSource) params.set("leadSource", leadSource);
   const q = params.toString();
   return q ? `?${q}` : "";
+}
+
+export function parseCrmLeadSourceParam(
+  value: string | null | undefined,
+): LeadSource | null {
+  if (!value?.trim()) return null;
+  return parseLeadSource(value.trim());
 }

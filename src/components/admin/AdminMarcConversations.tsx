@@ -65,7 +65,7 @@ function MiniSpark() {
 export function AdminMarcConversations() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [saved] = useState<MarcThread[]>(() => loadMarcThreads());
+  const [saved, setSaved] = useState<MarcThread[]>(() => loadMarcThreads());
   const [server, setServer] = useState<ServerConversation[]>([]);
   const [deliveries, setDeliveries] = useState<SlackDelivery[]>([]);
   const [ready, setReady] = useState(false);

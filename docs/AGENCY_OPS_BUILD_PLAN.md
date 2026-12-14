@@ -357,6 +357,12 @@ Ship Overview changes **with** the phase that owns the data—not ahead of schem
 
 ---
 
+## Code delivery status (manual sign-off still required)
+
+| Phase | Code in repo | Manual tests |
+| ----- | ------------ | ------------ |
+| B | `crm_tasks`, saved views + channel filter, tasks UI, board stage control, `buildAgencyAttentionItems`, `AGENCY_ALERT_THRESHOLDS`, `/api/admin/agency/attention`, `POST /api/cron/agency-alerts` | B.T1–B.T5 — [ops/PHASE_B_MANUAL_CHECKLIST.md](./ops/PHASE_B_MANUAL_CHECKLIST.md) |
+
 ## Code delivery status (planning only)
 
 | Phase | Depends on | Primary new surfaces |

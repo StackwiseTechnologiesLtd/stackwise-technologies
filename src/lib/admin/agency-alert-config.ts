@@ -56,3 +56,36 @@ export function publicSiteBase(): string {
     "https://stackwisetechnologies.com"
   );
 }
+
+export type AgencyAlertThresholds = {
+  /** Min triage inbox leads before surfacing in attention + digest (default 1). */
+  triageLeadsMin?: number;
+  /** Min failed IG sends this week before surfacing (default 1). */
+  instagramFailedMin?: number;
+};
+
+const DEFAULT_THRESHOLDS: Required<AgencyAlertThresholds> = {
+  triageLeadsMin: 1,
+  instagramFailedMin: 1,
+};
+
+/** Optional JSON in `AGENCY_ALERT_THRESHOLDS` — same rules for Overview, `/api/admin/agency/attention`, and cron email. */
+export function agencyAlertThresholds(): Required<AgencyAlertThresholds> {
+  const raw = process.env.AGENCY_ALERT_THRESHOLDS?.trim();
+  if (!raw) return { ...DEFAULT_THRESHOLDS };
+  try {
+    const parsed = JSON.parse(raw) as AgencyAlertThresholds;
+    return {
+      triageLeadsMin:
+        typeof parsed.triageLeadsMin === "number" && parsed.triageLeadsMin >= 0
+          ? Math.floor(parsed.triageLeadsMin)
+          : DEFAULT_THRESHOLDS.triageLeadsMin,
+      instagramFailedMin:
+        typeof parsed.instagramFailedMin === "number" && parsed.instagramFailedMin >= 0
+          ? Math.floor(parsed.instagramFailedMin)
+          : DEFAULT_THRESHOLDS.instagramFailedMin,
+    };
+  } catch {
+    return { ...DEFAULT_THRESHOLDS };
+  }
+}
