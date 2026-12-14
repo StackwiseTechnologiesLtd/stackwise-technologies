@@ -19,6 +19,7 @@ import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { outreachSendMode } from "@/lib/growth/outreach-send-mode";
 import { getIcpConfig } from "@/lib/growth/repository";
 import { requestOperatorApproval } from "@/lib/ops/approvals";
+import { assessOutreachLeadFit, formatMarcFitBlock } from "@/lib/ops/marc-fit";
 
 async function ready() {
   if (!isDatabaseConfigured()) {
@@ -384,6 +385,23 @@ export async function runOutreachCampaign(
       }
 
       if (status !== "no_email" && status !== "invalid_email") {
+        const scoreReasons = parseReasons(lead.score_reasons);
+        const skipScore =
+          lead.lead_source === "firecrawl" || process.env.GROWTH_OUTREACH_SKIP_SCORE === "1";
+        const fit = assessOutreachLeadFit({
+          compositeScore: lead.composite_score,
+          scoreReasons,
+          companyName: lead.company_name,
+          bodyText: lead.body_text,
+          roleTitle: lead.role_title,
+          email: recipientEmail,
+          skipScoreThreshold: skipScore,
+        });
+
+        if (!fit.ok && sendMode === "approval") {
+          status = "low_fit";
+          errorMessage = formatMarcFitBlock(fit);
+        } else {
         const voice = chooseOutreachVoice({
           companyName: lead.company_name,
           authorName: lead.full_name,

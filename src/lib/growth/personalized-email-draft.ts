@@ -8,6 +8,7 @@ import {
   normalizeDiscoveryKeyword,
   type PersonalizedDraftInput,
 } from "@/lib/growth/personalized-draft";
+import { minScoreForOutreachFit } from "@/lib/ops/marc-fit";
 
 export type PersonalizedEmailDraft = {
   subject: string;
@@ -63,9 +64,7 @@ function parseEmailDraft(raw: string, fallback: PersonalizedEmailDraft): Persona
 }
 
 function minScoreForAiDraft(): number {
-  const raw = process.env.GROWTH_MIN_DRAFT_SCORE?.trim();
-  const n = raw ? Number.parseInt(raw, 10) : 42;
-  return Number.isFinite(n) ? n : 42;
+  return minScoreForOutreachFit();
 }
 
 export async function buildPersonalizedEmailDraft(
