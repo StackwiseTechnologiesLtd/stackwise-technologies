@@ -1,5 +1,6 @@
 import { getAdminSession } from "@/lib/auth/session";
 import { listMarcToolCatalog } from "@/lib/ops/marc-tool-contracts";
+import { listMarcLlmFunctionDefinitions } from "@/lib/ops/marc-tool-invoke";
 import { MARC_INTEGRATION_GROUPS } from "@/lib/ops/marc-tool-registry";
 import { NextResponse } from "next/server";
 
@@ -14,7 +15,14 @@ export async function GET() {
 
   return NextResponse.json({
     schema: "marc-tool-registry/v1",
+    registryFile: "src/lib/ops/marc-tool-registry.ts",
+    invoke: {
+      toolPath: "POST /api/admin/marc/tools/invoke",
+      chatText: 'tool:calcom_status or {"name":"calcom_status","arguments":{}}',
+      marcBody: '{ "tool": "calcom_status", "arguments": {} }',
+    },
     groups: MARC_INTEGRATION_GROUPS,
     actions: listMarcToolCatalog(),
+    functions: listMarcLlmFunctionDefinitions(),
   });
 }

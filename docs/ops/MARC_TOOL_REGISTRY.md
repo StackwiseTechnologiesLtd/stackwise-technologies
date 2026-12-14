@@ -13,10 +13,27 @@ Single source of truth for Marc **actions** (CMND `builtInToolSet`). Schema: `sr
 | Routing | `slack-intent.ts` | Natural language → intent |
 | Execution | `slack-ops.ts` | `implementation.intent` switch branch |
 
+## Where tools live
+
+| File | Role |
+| ---- | ---- |
+| **`src/lib/ops/marc-tool-registry.ts`** | **All actions** — edit this to add tools |
+| `marc-tool-definition.ts` | Schema types + JSON Schema export |
+| `marc-tool-invoke.ts` | LLM function parse + intent build |
+| `marc-tool-run.ts` | `invokeMarcTool` / `invokeMarcIntent` |
+| `slack-intent.ts` | Natural language → intent |
+| `slack-ops.ts` | `handleMarcTurn` execution |
+
+## Three ways to run
+
+1. **Natural language (intent)** — `handleMarcTurn({ text: "next slots" })` → `classifyMarcIntent`.
+2. **Mimicked LLM function in chat** — send `tool:calcom_slots` or `{"name":"calcom_slots","arguments":{}}` as `text`.
+3. **Structured API** — `POST /api/admin/marc/tools/invoke` with `{ "action": "calcom_slots", "arguments": {} }`, or `POST /api/admin/marc` with `{ "tool": "calcom_slots", "arguments": {} }`. Raw intent: `{ "intent": { "type": "pipeline" } }` on the invoke route.
+
 ## Inspect the registry
 
-- **Admin API:** `GET /api/admin/marc/tools` (session required) → `{ groups, actions }` with JSON Schema parameters.
-- **Code:** `listMarcToolCatalog()` from `marc-tool-contracts.ts`.
+- **Admin API:** `GET /api/admin/marc/tools` → `groups`, `actions`, `functions` (OpenRouter-style), `registryFile` path.
+- **Code:** `listMarcToolCatalog()` / `listMarcLlmFunctionDefinitions()`.
 
 ## Add an action manually
 

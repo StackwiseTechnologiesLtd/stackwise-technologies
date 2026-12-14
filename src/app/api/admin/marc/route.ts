@@ -4,6 +4,7 @@ import {
   findOrCreateAdminConversation,
 } from "@/lib/ops/marc-conversations-repository";
 import { encodeMarcStreamEvent, streamMarcTurn } from "@/lib/ops/marc-stream";
+import { invokeMarcTool } from "@/lib/ops/marc-tool-run";
 import { handleMarcTurn } from "@/lib/ops/slack-ops";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
 import { NextResponse } from "next/server";
@@ -33,12 +34,25 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
+  const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
   const text =
-    body && typeof body === "object" && "text" in body && typeof body.text === "string"
-      ? body.text.trim().slice(0, 2000)
-      : "";
-  if (!text) {
-    return NextResponse.json({ error: "Say what you want Marc to do" }, { status: 400 });
+    record && typeof record.text === "string" ? record.text.trim().slice(0, 2000) : "";
+  const toolAction =
+    record && typeof record.tool === "string"
+      ? record.tool.trim()
+      : record && typeof record.action === "string"
+        ? record.action.trim()
+        : "";
+  const toolArguments =
+    record && record.arguments && typeof record.arguments === "object" && !Array.isArray(record.arguments)
+      ? (record.arguments as Record<string, unknown>)
+      : undefined;
+
+  if (!text && !toolAction) {
+    return NextResponse.json(
+      { error: "Send text, or tool + arguments for a structured invoke" },
+      { status: 400 },
+    );
   }
 
   const pending =
@@ -62,15 +76,19 @@ export async function POST(request: Request) {
   const conversation = await findOrCreateAdminConversation({
     conversationId: conversationId || null,
     adminEmail: session.email,
-    title: title || text.slice(0, 80),
+    title: title || text.slice(0, 80) || `tool:${toolAction}`,
   });
+
+  const userMessageBody = toolAction
+    ? JSON.stringify({ tool: toolAction, arguments: toolArguments ?? {} })
+    : text;
 
   if (conversation) {
     await appendMarcMessage({
       conversationId: conversation.id,
       role: "user",
       source: "admin",
-      body: text,
+      body: userMessageBody,
       adminEmail: session.email,
     });
   }
@@ -118,14 +136,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const reply = await handleMarcTurn({
-      text,
-      isOperator: true,
-      operatorsConfigured: true,
-      pendingQuestion: pending,
-      context: context || undefined,
-      via: "admin",
-    });
+    const reply = toolAction
+      ? await invokeMarcTool({
+          actionId: toolAction,
+          arguments: toolArguments,
+          text: text || undefined,
+          pendingQuestion: pending,
+          context: context || undefined,
+          via: "admin",
+        })
+      : await handleMarcTurn({
+          text,
+          isOperator: true,
+          operatorsConfigured: true,
+          pendingQuestion: pending,
+          context: context || undefined,
+          via: "admin",
+        });
     const follow = reply.later ? await reply.later() : null;
     const marcText = follow ? `${reply.text}\n\n${follow.text}` : reply.text;
     await persistMarcReply(marcText);
@@ -134,6 +161,8 @@ export async function POST(request: Request) {
       asked: follow?.asked ?? reply.asked,
       follow: follow?.text ?? null,
       conversationId: conversation?.id ?? null,
+      routing: toolAction ? "tool" : "text",
+      ...(toolAction ? { tool: toolAction } : {}),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Marc could not do that";

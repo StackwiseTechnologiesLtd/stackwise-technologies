@@ -234,9 +234,6 @@ export async function handleMarcTurn(input: {
     if (resolved.toolError) {
       return { text: resolved.toolError, asked: null };
     }
-    if (resolved.toolError) {
-      return { text: resolved.toolError, asked: null };
-    }
     intent = resolved.intent;
   }
 
