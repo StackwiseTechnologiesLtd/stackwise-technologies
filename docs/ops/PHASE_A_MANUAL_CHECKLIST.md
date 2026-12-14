@@ -40,7 +40,7 @@ Do in order; full steps in [INSTAGRAM_PHASE_6_1_MANUAL.md](../integrations/INSTA
 | **6.1.T4** | (See deferred row above) | Delivery log `queued` → `sent` |
 | **6.2.T1–T6** | DM/story triggers, tracked links | Per [6.2 manual](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
 | **6.3.T3** | Manual reply from `/admin/instagram/inbox` inside messaging window | Message shows sent in thread |
-| **6.4.T3** | Promote IG lead to CRM + activity note | Opportunity + note visible in `/admin/crm` *(Phase 6.4 bridge still outstanding in repo — do 6.1–6.3 first)* |
+| **6.4.T3** | **Promote to CRM** on `/admin/instagram/inbox` (thread header) | New tab opens `/admin/crm/opportunities/:id`; activity note *IG inbox: operator promoted thread to CRM* |
 
 Maps to agency **A.T1–A.T2** once 6.1–6.3 pass; **A.T3** aligns with **6.4** when that milestone ships.
 

@@ -74,9 +74,9 @@ If a CMND tool is `dangerous` or sends external email/DM, default to **`asks`** 
 
 Order by **agency** need, not alphabetically. Revisit when a phase ships.
 
-| Priority | Integration / capability | Marc start | Notes |
-| -------- | ------------------------ | ---------- | ----- |
-| 1 | **Instagram 6.1–6.4** (in-repo) | reads → asks for reply | [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md) §6 |
+| Priority | Integration / capability | Marc start | Manual test IDs (sign-off) |
+| -------- | ------------------------ | ---------- | -------------------------- |
+| 1 | **Instagram 6.1–6.4** (in-repo) | `instagram_status`, `instagram_inbox` (**reads**); DM reply stays admin UI until **6.3** | **6.1.T1–T9** (T4 needs 2nd IG user); **6.2.T1–T6**; **6.3.T3** inbox reply; **6.4.T3** Promote to CRM on `/admin/instagram/inbox` → `/admin/crm/opportunities/:id` — [PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md) |
 | 2 | **LinkedIn** (harvest + inbox cache) | reads → asks | Harvest via Growth Connect. **DMs/notifications:** sync on dev (`npm run growth:linkedin-inbox` or Marc *sync linkedin inbox*); Marc reads Neon on Worker. Draft reply → revise in chat → *queue linkedin reply* → Approvals; operator pastes send (no auto-DM yet). |
 | 3 | **Huginn / freehire** | reads (done); optional act | Ingest only unless a defined auto-action is approved |
 | 4 | **Paystack / payment links** | reads (**shipped**) | Marc: `revenue status` / `open invoices` · brief + Overview parity; no charge without human |

@@ -49,6 +49,7 @@ export type MarcIntent =
   | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
   | { type: "inbox_triage" }
   | { type: "instagram_status" }
+  | { type: "instagram_inbox" }
   | { type: "linkedin_status" }
   | { type: "linkedin_inbox" }
   | { type: "linkedin_sync" }
@@ -224,8 +225,15 @@ export function classifyMarcIntent(
     return { type: "inbox_triage" };
   }
   if (
+    /\b(instagram|ig)\b/.test(normalized) &&
+    /\b(inbox|dms?|threads?)\b/.test(normalized) &&
+    !/\b(check integrations|integration status)\b/.test(normalized)
+  ) {
+    return { type: "instagram_inbox" };
+  }
+  if (
     /\binstagram\b/.test(normalized) &&
-    /\b(status|fail|failed|delivery|deliveries|dm|inbox|connected)\b/.test(normalized) &&
+    /\b(status|fail|failed|delivery|deliveries|connected)\b/.test(normalized) &&
     !/\b(check integrations|integration status)\b/.test(normalized)
   ) {
     return { type: "instagram_status" };

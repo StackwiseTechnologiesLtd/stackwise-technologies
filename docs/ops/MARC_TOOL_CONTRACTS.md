@@ -49,6 +49,7 @@ Pattern borrowed from **cmnd-ai-api** `CMNDTool`: `argumentSchema`, `dangerous`,
 | `ingest_summary` | ingest_summary | reads | source | huginn \| freehire \| all |
 | `integration_status` | integration_status | reads | — | |
 | `instagram_status` | instagram_status | reads | — | No DM send |
+| `instagram_inbox` | instagram_inbox | reads | — | Reply/promote in admin only |
 | `operator_context` | operator_context | does | action, focus?, … | max lengths enforced |
 
 Intents without a row (`status`, `standup`, `list_tools`, `work_plan`, `list_followups`, `inbox_triage`, `chat`) are operator UX only or pure LLM — no external contract.

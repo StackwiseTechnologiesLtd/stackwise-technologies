@@ -70,6 +70,9 @@ describe("Marc intent", () => {
       source: "all",
     });
     expect(classifyMarcIntent("what needs triage")).toEqual({ type: "inbox_triage" });
+    expect(classifyMarcIntent("instagram inbox")).toEqual({
+      type: "instagram_inbox",
+    });
     expect(classifyMarcIntent("instagram delivery status")).toEqual({
       type: "instagram_status",
     });

@@ -69,4 +69,20 @@ describe("bridgeInstagramDeliveryToGrowth", () => {
     );
     expect(sqlMock).toHaveBeenCalledTimes(4);
   });
+
+  it("reuses existing instagram lead by igsid for inbox bridge", async () => {
+    sqlMock.mockResolvedValueOnce([{ id: "lead-igsid" }]);
+
+    const { bridgeInstagramConversationToGrowth } = await import("./growth-bridge");
+    const id = await bridgeInstagramConversationToGrowth({
+      conversationId: "conv-1",
+      accountId: "5642a058-c854-4209-9978-7eebc15bf723",
+      participantUsername: "fan1",
+      participantIgsid: "igsid-known",
+      lastMessagePreview: "Thanks!",
+    });
+
+    expect(id).toBe("lead-igsid");
+    expect(sqlMock).toHaveBeenCalledTimes(1);
+  });
 });

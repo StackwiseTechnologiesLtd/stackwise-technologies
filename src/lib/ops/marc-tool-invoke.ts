@@ -84,6 +84,7 @@ export function marcIntentFromToolAction(
     case "outreach_funnel":
     case "integration_status":
     case "instagram_status":
+    case "instagram_inbox":
       return { type: primary };
     case "linkedin_draft":
       return {

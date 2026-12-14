@@ -577,7 +577,7 @@ Each sprint ends only when the **Manual test flow** for that phase is signed off
 | 5 | LinkedIn Jobs harvest, `linkedin_jobs`, assisted apply notes | 5.T1–5.T6 |
 | 6.1 | Webhook, `after()` delivery worker, campaigns UI, delivery log | 6.1.T1–6.1.T9 (manual Meta still required) |
 | 6.2 | DM/story webhooks, buttons, /r/ig tracking, rate limit | 6.2.T1–6.2.T6 |
-| 6.3 | (planned) Inbox tables + manual reply UI | 6.3.T1–6.3.T5 |
-| 6.4 | (planned) Growth/CRM bridge, tags, follow-up | 6.4.T1–6.4.T7 |
+| 6.3 | Inbox tables + `/admin/instagram/inbox` manual reply | 6.3.T1–6.3.T5 |
+| 6.4 | Auto bridge on send + inbox **Promote to CRM** (`growth-bridge.ts`) | 6.4.T1–6.4.T7 (tags/follow-up still optional) |
 
 **Next for operators:** run each phase’s manual test flow; check boxes in the Progress log above when green. **Instagram:** complete 6.1 before 6.2, etc.; migrations start only after Phase 6 review.

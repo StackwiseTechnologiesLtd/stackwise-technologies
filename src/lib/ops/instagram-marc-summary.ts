@@ -1,6 +1,7 @@
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
+import { listInstagramConversations } from "@/lib/instagram/inbox-repository";
 
 function formatTimestampChip(iso: string | Date | null | undefined): string {
   if (!iso) return "none logged yet";
@@ -42,4 +43,34 @@ export async function formatMarcInstagramStatus(): Promise<string> {
   }
   lines.push("", "Marc can see threads; manual reply is in /admin/instagram/inbox (still asks before any new automation).");
   return lines.join("\n").trim();
+}
+
+export async function formatMarcInstagramInboxSummary(): Promise<string> {
+  if (!isDatabaseConfigured()) {
+    return "I can't reach the database for Instagram inbox.";
+  }
+
+  const { conversations, total } = await listInstagramConversations({
+    accountIds: null,
+    limit: 6,
+    offset: 0,
+  });
+
+  const lines = ["*Instagram inbox* (campaign threads only)"];
+  if (total === 0) {
+    lines.push(
+      "No threads yet — need a campaign DM and synced messages.",
+      "Open /admin/instagram/inbox",
+    );
+    return lines.join("\n");
+  }
+
+  lines.push(`${total} conversation${total === 1 ? "" : "s"} total. Recent:`);
+  for (const c of conversations) {
+    const who = c.participantUsername ? `@${c.participantUsername}` : c.participantIgsid;
+    const preview = (c.lastMessagePreview ?? "—").slice(0, 72);
+    lines.push(`• ${who} — ${preview}`);
+  }
+  lines.push("", "Reply and promote to CRM in /admin/instagram/inbox.");
+  return lines.join("\n");
 }

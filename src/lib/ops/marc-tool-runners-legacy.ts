@@ -3,7 +3,6 @@ import { formatMarcPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { queueDueFollowUps, runOutreachCampaign } from "@/lib/growth/outreach-run";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
-import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
 import {
   formatMarcAgencyJourney,
   formatMarcDeliveryStatus,
@@ -252,10 +251,6 @@ export const LEGACY_MARC_TOOL_RUNNERS: MarcToolRunnerMap = {
   },
   integration_status: async () => ({
     text: await reportIntegrations(),
-    asked: null,
-  }),
-  instagram_status: async () => ({
-    text: await formatMarcInstagramStatus(),
     asked: null,
   }),
   operator_context: async ({ intent }) => {

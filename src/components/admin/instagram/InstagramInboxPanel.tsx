@@ -39,6 +39,7 @@ export function InstagramInboxPanel() {
   const [messageTotal, setMessageTotal] = useState(0);
   const [messageTotalPages, setMessageTotalPages] = useState(1);
   const [contactSearch, setContactSearch] = useState("");
+  const [promoting, setPromoting] = useState(false);
 
   const loadList = useCallback(async () => {
     setLoadingList(true);
@@ -236,13 +237,46 @@ export function InstagramInboxPanel() {
         <section className="flex min-h-[28rem] flex-col rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]">
           {selected ? (
             <>
-              <div className="border-b border-[var(--admin-border)] px-4 py-3">
-                <p className="text-sm font-semibold">
-                  {selected.participantUsername
-                    ? `@${selected.participantUsername}`
-                    : selected.participantIgsid}
-                </p>
-                <p className="text-xs text-muted">IGSID {selected.participantIgsid}</p>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--admin-border)] px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold">
+                    {selected.participantUsername
+                      ? `@${selected.participantUsername}`
+                      : selected.participantIgsid}
+                  </p>
+                  <p className="text-xs text-muted">IGSID {selected.participantIgsid}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={promoting}
+                  className={ADMIN_BTN_PRIMARY}
+                  onClick={() => {
+                    void (async () => {
+                      setPromoting(true);
+                      try {
+                        const res = await fetch(
+                          `/api/admin/instagram/conversations/${selected.id}/promote-crm`,
+                          { method: "POST" },
+                        );
+                        const data = (await res.json()) as {
+                          error?: string;
+                          crmHref?: string;
+                        };
+                        if (!res.ok) throw new Error(data.error ?? "Promote failed");
+                        toast.success("Promoted to CRM");
+                        if (data.crmHref) {
+                          window.open(data.crmHref, "_blank", "noopener,noreferrer");
+                        }
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : "Promote failed");
+                      } finally {
+                        setPromoting(false);
+                      }
+                    })();
+                  }}
+                >
+                  {promoting ? "Promoting…" : "Promote to CRM"}
+                </button>
               </div>
               <ul className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-4">
                 {loadingThread ? (

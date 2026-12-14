@@ -36,6 +36,15 @@ Legacy rows not yet moved to a piece folder: `marc-tool-registry-legacy.ts` + `m
 
 Assembled catalog: `marc-tool-registry.ts` + `marc-tool-runners.ts`.
 
+## Instagram (in-repo — not Activepieces `instagram-business`)
+
+Piece: `community/instagram/`. Meta webhooks + Graph on the Worker; Marc **reads** only until Phase A + **6.3** sign-off.
+
+| Action | Gate | Notes |
+| ------ | ---- | ----- |
+| `instagram_status` | reads | Deliveries + connection |
+| `instagram_inbox` | reads | Cached threads; reply/promote in admin |
+
 ## LinkedIn (shipped — not the official API)
 
 Piece: `community/linkedin/`. This is **not** the Activepieces LinkedIn OAuth piece.

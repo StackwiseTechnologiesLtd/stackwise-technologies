@@ -27,6 +27,8 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list Growth leads that still need triage.";
     case "instagram_status":
       return "I'll check Instagram connection and recent delivery health.";
+    case "instagram_inbox":
+      return "I'll summarize recent Instagram DM threads from the inbox cache.";
     case "linkedin_status":
       return "I'll check LinkedIn sign-in and what's synced into the inbox cache.";
     case "linkedin_inbox":
@@ -109,6 +111,8 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read Growth triage";
     case "instagram_status":
       return "Checked Instagram";
+    case "instagram_inbox":
+      return "Read Instagram inbox";
     case "linkedin_status":
       return "Checked LinkedIn";
     case "linkedin_inbox":
