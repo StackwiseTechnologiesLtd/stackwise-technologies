@@ -13,7 +13,10 @@ const envFile = process.argv[2] ?? ".env.prod";
 const envPath = path.join(process.cwd(), envFile);
 
 /** Plain Worker vars (dashboard / wrangler.jsonc) — not `wrangler secret bulk`. */
-const WORKER_VAR_KEYS = new Set(["DEFAULT_PAYMENT_CURRENCY"]);
+const WORKER_VAR_KEYS = new Set([
+  "DEFAULT_PAYMENT_CURRENCY",
+  "CAL_COM_API_KEY_EXPIRES_AT",
+]);
 
 function shouldUploadAsSecret(key) {
   if (WORKER_VAR_KEYS.has(key)) return false;

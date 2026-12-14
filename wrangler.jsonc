@@ -18,7 +18,9 @@
   },
   // Secrets live in Cloudflare only — never commit keys here.
   // Deploy: node scripts/sync-cloudflare-env.mjs .env.prod
-  "vars": {},
+  "vars": {
+    "CAL_COM_API_KEY_EXPIRES_AT": "2027-12-14",
+  },
   "triggers": {
     "crons": ["*/2 * * * *"]
   },

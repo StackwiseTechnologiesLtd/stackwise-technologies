@@ -10,7 +10,7 @@ Marc and outreach use that link by default. With an API key, Marc can **list eve
 | -------- | ----- | ------- |
 | `NEXT_PUBLIC_CAL_COM_BOOKING_URL` | Worker var / `.env` | Public event link (e.g. `https://cal.com/stackwise-technologies/30min`) |
 | `CAL_COM_API_KEY` | **Secret** (`cf:secrets` / `.env.prod`) | Cal.com API v2 — Settings → Security → API keys (`cal_live_…`) |
-| `CAL_COM_API_KEY_EXPIRES_AT` | Var (not secret) | `YYYY-MM-DD` — Marc + Overview remind at 30 / 14 / 7 days (Cal.com also emails the key owner) |
+| `CAL_COM_API_KEY_EXPIRES_AT` | Var (not secret) | `YYYY-MM-DD` — in `wrangler.jsonc` `vars`, `.env.local`, `.env.prod`; **not** uploaded via `cf:secrets` |
 | `CAL_COM_EVENT_TYPE_ID` | Optional secret/var | Force slots by ID instead of slug + username from the public URL |
 | `TIMEZONE` | Worker | Slot display (default `Africa/Nairobi`) |
 
@@ -21,6 +21,8 @@ Set expiry beside the key (comment in `.env.local` is fine for you; the app read
 ```bash
 CAL_COM_API_KEY_EXPIRES_AT=2027-12-14
 ```
+
+Production: keep the same date in `wrangler.jsonc` → `vars.CAL_COM_API_KEY_EXPIRES_AT` (deployed with `npm run deploy:live`). Rotate key: update `CAL_COM_API_KEY` in `.env.prod` + `npm run cf:secrets`, bump expiry in all three places, redeploy.
 
 After rotation: new `CAL_COM_API_KEY`, update expiry, re-run `sync-cloudflare-env.mjs`. Reminders show on **Overview → Due soon**, the morning brief, `cal.com status`, and agency alert email when within 30 days.
 
