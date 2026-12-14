@@ -64,7 +64,7 @@ Record **date + initials** when all manual tests for a phase pass.
 | C — Projects | ☑ | agent | 2026-12-14 | C.T1–C.T4 — browser + seed script; payment link FK to existing invoice |
 | D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
 | E — Revenue automation | ☑ | agent | 2026-12-14 | E.T1 aging on `/admin/payment-links`; E.T2b dry cron OK (`eligible` 0 without live stale invoices); E.T3 paid pay URL + View receipt — [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
-| F — Search + reporting | ☐ | | | Cross-entity search + funnel |
+| F — Search + reporting | ☑ | agent | 2026-12-14 | F.T1 agency search API (CRM + invoice hits); F.T2 funnel activeTotal = stage sum; F.T3 CSV export — [ops/PHASE_F_MANUAL_CHECKLIST.md](./ops/PHASE_F_MANUAL_CHECKLIST.md) |
 | G — Team / RBAC | ☐ | | | Optional |
 
 ---
