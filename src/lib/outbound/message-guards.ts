@@ -8,6 +8,9 @@
  * - Email: `validateRecipientEmail` in growth/recipient-email.ts; outreach dedupes in growth_outreach_items.
  * - Slack (Marc): `claimMarcSlackDelivery` dedupe_key in marc-conversations-repository.ts.
  * - Instagram: `validateInstagramRecipient` + delivery dedupe in lib/instagram/recipient.ts + repository.
+ * - Payments: `payment-email-send.ts` + `claimPaymentEmailSend`.
+ * - Subscriptions: `subscription-email-send.ts` (atomic `sent_at` on row).
+ * - Contracts: `contract-client-send.ts` (atomic `sent_at` + status before client SMTP).
  */
 
 export type OutboundGuardResult =

@@ -8,10 +8,8 @@ import {
 } from "@/lib/db/contracts";
 import {
   sendContractAdminReviewEmail,
-  sendContractClientEmail,
   sendContractFeedbackNotifyEmail,
 } from "@/lib/emails/contracts";
-import { defaultMilestonesFromBrief } from "@/lib/contracts/milestones";
 import type {
   ContractDeliveryPhase,
   ContractEngagement,
@@ -23,7 +21,6 @@ import { sendValidatedPaymentLinkInvoice } from "@/lib/payments/payment-email-se
 import { savePaymentLink } from "@/lib/db/payment-links";
 import type { LineItem } from "@/lib/payments/types";
 import { sendContractAcceptedNotifyEmail } from "@/lib/emails/contracts";
-import { validateRecipientEmail } from "@/lib/growth/recipient-email";
 
 export type CreateContractInput = CreateContractEngagementSeed & {
   companyName?: string | null;
@@ -74,42 +71,10 @@ export async function createAndGenerateContract(
 export async function approveAndSendContractToClient(
   id: string,
 ): Promise<ContractEngagement> {
-  const engagement = await getContractEngagementById(id);
-  if (!engagement) {
-    throw new Error("Contract not found");
-  }
-  if (engagement.status === "SENT" || engagement.sentAt) {
-    return engagement;
-  }
-  if (engagement.status !== "PENDING_REVIEW" && engagement.status !== "FEEDBACK_RECEIVED") {
-    throw new Error("Contract is not ready to send");
-  }
-  if (!engagement.bodyMarkdown.trim()) {
-    throw new Error("Contract body is empty");
-  }
-
-  const deliverable = await validateRecipientEmail(engagement.customerEmail);
-  if (!deliverable.ok) {
-    throw new Error(deliverable.reason ?? "Invalid client email");
-  }
-
-  await sendContractClientEmail(engagement);
-
-  const updated: ContractEngagement = {
-    ...engagement,
-    status: "SENT",
-    sentAt: Date.now(),
-    milestones:
-      engagement.milestones.length > 0
-        ? engagement.milestones
-        : defaultMilestonesFromBrief(engagement.servicesBrief),
-    progressHeadline:
-      engagement.progressHeadline ??
-      `Review and accept your ${engagement.reference} agreement`,
-    updatedAt: Date.now(),
-  };
-  await saveContractEngagement(updated);
-  return updated;
+  const { sendValidatedContractToClient } = await import(
+    "@/lib/contracts/contract-client-send"
+  );
+  return sendValidatedContractToClient(id);
 }
 
 export async function saveContractDraftEdits(

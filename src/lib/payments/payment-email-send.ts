@@ -101,9 +101,10 @@ export async function sendValidatedPaymentReceipts(
     metadata: { forceResend: Boolean(options?.forceResend) },
   });
   if (!claimed) {
+    const recentOnly = Boolean(link.receiptSentAt || options?.forceResend);
     return {
       outcome: "duplicate_skipped",
-      reason: options?.forceResend
+      reason: recentOnly
         ? "Receipt email already sent in the last few minutes"
         : "Receipt already sent for this payment",
     };

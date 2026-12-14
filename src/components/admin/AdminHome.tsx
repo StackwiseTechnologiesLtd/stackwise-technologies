@@ -1,6 +1,30 @@
 "use client";
 
 import { MarcThinkingPanel } from "@/components/admin/MarcThinkingPanel";
+import { useToast } from "@/components/ToastProvider";
+import type { AgencyAttentionItem } from "@/lib/admin/agency-attention";
+import {
+  APP_INTEGRATION_SERVICE_ID,
+  appIntegrationChip,
+  findIntegrationService,
+} from "@/lib/admin/integration-app-status";
+import {
+  loadMarcThreads,
+  MARC_CHAT_STARTS,
+  mergeMarcThreadCatalog,
+  saveMarcThreads,
+  upsertMarcThread,
+  type MarcThread as Thread,
+  type MarcTurn as Turn,
+} from "@/lib/admin/marc-home-threads";
+import {
+  isServerConversationId,
+  marcThreadFromServer,
+} from "@/lib/admin/marc-server-sync";
+import type { PlatformCredentialStatus } from "@/lib/growth/types";
+import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
+import type { CompanyPulse } from "@/lib/ops/company-pulse";
+import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
 import {
   buildMarcTrace,
   buildMarcTraceForText,
@@ -12,30 +36,6 @@ import {
   type MarcIntent,
   type PendingQuestion,
 } from "@/lib/ops/slack-intent";
-import {
-  APP_INTEGRATION_SERVICE_ID,
-  appIntegrationChip,
-  findIntegrationService,
-} from "@/lib/admin/integration-app-status";
-import {
-  loadMarcThreads,
-  mergeMarcThreadCatalog,
-  saveMarcThreads,
-  upsertMarcThread,
-  MARC_CHAT_STARTS,
-  type MarcThread as Thread,
-  type MarcTurn as Turn,
-} from "@/lib/admin/marc-home-threads";
-import {
-  isServerConversationId,
-  marcThreadFromServer,
-} from "@/lib/admin/marc-server-sync";
-import type { MarcMessageRow } from "@/lib/ops/marc-conversations-repository";
-import type { PlatformCredentialStatus } from "@/lib/growth/types";
-import type { IntegrationServiceStatus } from "@/lib/integrations/repository";
-import type { AgencyAttentionItem } from "@/lib/admin/agency-attention";
-import type { CompanyPulse } from "@/lib/ops/company-pulse";
-import { useToast } from "@/components/ToastProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -331,7 +331,7 @@ function MarcBusyTimeline({ intent, userText }: { intent: MarcIntent; userText: 
       hasAnswer={false}
       stepsCompleted={0}
       open
-      onToggle={() => {}}
+      onToggle={() => { }}
     />
   );
 }
@@ -712,9 +712,9 @@ export function AdminHome({
     const q = query.trim().toLowerCase();
     const matched = q
       ? APPS.filter(
-          (item) =>
-            item.name.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
-        )
+        (item) =>
+          item.name.toLowerCase().includes(q) || item.detail.toLowerCase().includes(q),
+      )
       : APPS;
     return q ? matched : matched.slice(0, 4);
   }, [query]);
@@ -1072,11 +1072,11 @@ export function AdminHome({
             setThread((current) =>
               current
                 ? patchStreamingTurn(current, snapshotBody, {
-                    trace: snapshotTrace,
-                    streaming: true,
-                    stepsCompleted,
-                    livePhase,
-                  })
+                  trace: snapshotTrace,
+                  streaming: true,
+                  stepsCompleted,
+                  livePhase,
+                })
                 : current,
             );
           }
@@ -1093,14 +1093,14 @@ export function AdminHome({
         const turns = current.turns.map((turn, index) =>
           index === current.turns.length - 1 && turn.role === "marc"
             ? {
-                ...turn,
-                text: finalBody,
-                streaming: false,
-                trace: finalTrace,
-                thoughtMs,
-                stepsCompleted: finalStepsCompleted,
-                livePhase: undefined,
-              }
+              ...turn,
+              text: finalBody,
+              streaming: false,
+              trace: finalTrace,
+              thoughtMs,
+              stepsCompleted: finalStepsCompleted,
+              livePhase: undefined,
+            }
             : turn,
         );
         const headerId = res.headers.get("X-Marc-Conversation-Id");
@@ -1270,13 +1270,12 @@ export function AdminHome({
               <li key={item.href + item.label}>
                 <Link
                   href={item.href}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] leading-snug hover:bg-white/5 ${
-                    item.tone === "danger"
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] leading-snug hover:bg-white/5 ${item.tone === "danger"
                       ? "border-[#7f1d1d]/60 text-[#fca5a5]"
                       : item.tone === "warn"
                         ? "border-amber-500/30 text-amber-100/90"
                         : "border-white/15 text-[#a3a3a3]"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -1295,216 +1294,216 @@ export function AdminHome({
       </header>
 
       <div className="mx-auto mt-9 flex w-full max-w-[672px] flex-col items-center gap-6">
-      <form
-        className="relative flex w-full flex-col justify-between gap-3 p-2.5"
-        style={CHATBOX_STYLE}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send(draft);
-        }}
-      >
-        <label htmlFor="marc-prompt" className="sr-only">
-          Tell Marc what to do
-        </label>
-        <div className="relative flex min-h-11 items-start px-1 pt-1">
-          {draft.length === 0 ? (
-            <span className="pointer-events-none absolute top-1 right-1 left-1 overflow-hidden pl-1 text-sm leading-[22px] text-[#8a8a8a] opacity-80">
-              Example: {example}
-              <kbd className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded border border-white/10 px-1 align-middle font-sans text-[10px] leading-none text-[#8a8a8a]">
-                Tab
-              </kbd>
-            </span>
-          ) : null}
-          <textarea
-            id="marc-prompt"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Tab" && !draft.trim()) {
-                event.preventDefault();
-                setDraft(example);
-                return;
-              }
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void send(draft);
-              }
-            }}
-            rows={2}
-            className="marc-prompt min-h-11 w-full resize-none bg-transparent pl-1 text-sm leading-[22px] text-[#fafafa] outline-none"
-          />
-        </div>
-        <div className="flex w-full items-center">
-          <div className="relative">
-          <button
-            type="button"
-            className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
-            aria-label="Add to the message"
-            aria-expanded={addsOpen}
-            onClick={() => {
-              setAddsOpen((open) => !open);
-              setSkillsOpen(false);
-              setMentionsOpen(false);
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          {addsOpen ? (
-            <ul className="absolute bottom-10 left-0 z-20 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
-              {ADDS.map((item) => (
-                <li key={item.label}>
-                  <button
-                    type="button"
-                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                    onClick={() => fillDraft(item.prompt)}
-                  >
-                    {item.label}
-                  </button>
-                </li>
-              ))}
-              <li>
-                <button
-                  type="button"
-                  className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                  onClick={() => {
-                    setAddsOpen(false);
-                    setMentionsOpen(true);
-                  }}
-                >
-                  Mention an application
-                </button>
-              </li>
-            </ul>
-          ) : null}
-          </div>
-          <div className="relative">
-            <button
-              type="button"
-              className={`${iconBtn} ${mentionsOpen ? iconBtnOn : ""}`}
-              aria-label="Mention an application"
-              aria-expanded={mentionsOpen}
-              onClick={() => {
-                setMentionsOpen((open) => !open);
-                setSkillsOpen(false);
-                setAddsOpen(false);
+        <form
+          className="relative flex w-full flex-col justify-between gap-3 p-2.5"
+          style={CHATBOX_STYLE}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send(draft);
+          }}
+        >
+          <label htmlFor="marc-prompt" className="sr-only">
+            Tell Marc what to do
+          </label>
+          <div className="relative flex min-h-11 items-start px-1 pt-1">
+            {draft.length === 0 ? (
+              <span className="pointer-events-none absolute top-1 right-1 left-1 overflow-hidden pl-1 text-sm leading-[22px] text-[#8a8a8a] opacity-80">
+                Example: {example}
+                <kbd className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded border border-white/10 px-1 align-middle font-sans text-[10px] leading-none text-[#8a8a8a]">
+                  Tab
+                </kbd>
+              </span>
+            ) : null}
+            <textarea
+              id="marc-prompt"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Tab" && !draft.trim()) {
+                  event.preventDefault();
+                  setDraft(example);
+                  return;
+                }
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void send(draft);
+                }
               }}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <circle cx="12" cy="12" r="4" />
-                <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
-              </svg>
-            </button>
-            {mentionsOpen ? (
-              <ul className="absolute bottom-10 left-0 z-20 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
-                {APPS.map((app) => (
-                  <li key={app.name}>
+              rows={2}
+              className="marc-prompt min-h-11 w-full resize-none bg-transparent pl-1 text-sm leading-[22px] text-[#fafafa] outline-none"
+            />
+          </div>
+          <div className="flex w-full items-center">
+            <div className="relative">
+              <button
+                type="button"
+                className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
+                aria-label="Add to the message"
+                aria-expanded={addsOpen}
+                onClick={() => {
+                  setAddsOpen((open) => !open);
+                  setSkillsOpen(false);
+                  setMentionsOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+              {addsOpen ? (
+                <ul className="absolute bottom-10 left-0 z-20 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                  {ADDS.map((item) => (
+                    <li key={item.label}>
+                      <button
+                        type="button"
+                        className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                        onClick={() => fillDraft(item.prompt)}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                  <li>
                     <button
                       type="button"
-                      className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                      onClick={() => mention(app.name)}
+                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                      onClick={() => {
+                        setAddsOpen(false);
+                        setMentionsOpen(true);
+                      }}
                     >
-                      {app.name}
+                      Mention an application
                     </button>
                   </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
-          <div className="relative">
-            <button
-              type="button"
-              className={`inline-flex h-[30px] items-center gap-1.5 rounded-md px-2 text-sm text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
-              aria-expanded={skillsOpen}
-              onClick={() => {
-                setSkillsOpen((open) => !open);
-                setMentionsOpen(false);
-                setAddsOpen(false);
-              }}
-            >
-              <svg viewBox="0 0 24 24" className="size-4 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m10 9-3 3 3 3" />
-                <path d="m14 15 3-3-3-3" />
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-              </svg>
-              Skills
-            </button>
-            {skillsOpen ? (
-              <div className="absolute bottom-10 left-0 z-20 w-72 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
-                <input
-                  value={skillQuery}
-                  onChange={(event) => setSkillQuery(event.target.value)}
-                  placeholder="Search skills"
-                  aria-label="Search skills"
-                  className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
-                />
-                <ul>
-                  {visibleSkills.length === 0 ? (
-                    <li className="px-2 py-1.5 text-sm text-[#8a8a8a]">No skill matches that.</li>
-                  ) : (
-                    visibleSkills.map((skill) => (
-                      <li key={skill.label}>
-                        <button
-                          type="button"
-                          className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
-                          onClick={() => fillDraft(skill.prompt)}
-                        >
-                          <span className="block text-sm text-white">{skill.label}</span>
-                          <span className="block text-xs text-[#8a8a8a]">{skill.detail}</span>
-                        </button>
-                      </li>
-                    ))
-                  )}
                 </ul>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                className={`${iconBtn} ${mentionsOpen ? iconBtnOn : ""}`}
+                aria-label="Mention an application"
+                aria-expanded={mentionsOpen}
+                onClick={() => {
+                  setMentionsOpen((open) => !open);
+                  setSkillsOpen(false);
+                  setAddsOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+                </svg>
+              </button>
+              {mentionsOpen ? (
+                <ul className="absolute bottom-10 left-0 z-20 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                  {APPS.map((app) => (
+                    <li key={app.name}>
+                      <button
+                        type="button"
+                        className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                        onClick={() => mention(app.name)}
+                      >
+                        {app.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
+            <div className="relative">
+              <button
+                type="button"
+                className={`inline-flex h-[30px] items-center gap-1.5 rounded-md px-2 text-sm text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
+                aria-expanded={skillsOpen}
+                onClick={() => {
+                  setSkillsOpen((open) => !open);
+                  setMentionsOpen(false);
+                  setAddsOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="size-4 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="m10 9-3 3 3 3" />
+                  <path d="m14 15 3-3-3-3" />
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                </svg>
+                Skills
+              </button>
+              {skillsOpen ? (
+                <div className="absolute bottom-10 left-0 z-20 w-72 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                  <input
+                    value={skillQuery}
+                    onChange={(event) => setSkillQuery(event.target.value)}
+                    placeholder="Search skills"
+                    aria-label="Search skills"
+                    className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
+                  />
+                  <ul>
+                    {visibleSkills.length === 0 ? (
+                      <li className="px-2 py-1.5 text-sm text-[#8a8a8a]">No skill matches that.</li>
+                    ) : (
+                      visibleSkills.map((skill) => (
+                        <li key={skill.label}>
+                          <button
+                            type="button"
+                            className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                            onClick={() => fillDraft(skill.prompt)}
+                          >
+                            <span className="block text-sm text-white">{skill.label}</span>
+                            <span className="block text-xs text-[#8a8a8a]">{skill.detail}</span>
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
+                aria-label={listening ? "Listening" : "Speak"}
+                aria-pressed={listening}
+                onClick={listen}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M12 19v3" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <rect x="9" y="2" width="6" height="13" rx="3" />
+                </svg>
+              </button>
+              <button
+                type="submit"
+                aria-label={busy ? "Working" : "Send"}
+                aria-disabled={busy || !draft.trim()}
+                className="grid size-8 place-items-center bg-[#fafafa] text-[#0a0a0a]"
+                style={{ borderRadius: 8 }}
+              >
+                <svg viewBox="0 0 24 24" className="size-4 -translate-x-px translate-y-px" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                  <path d="m21.854 2.147-10.94 10.939" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
-            aria-label={listening ? "Listening" : "Speak"}
-            aria-pressed={listening}
-            onClick={listen}
-          >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M12 19v3" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <rect x="9" y="2" width="6" height="13" rx="3" />
-            </svg>
-          </button>
-          <button
-            type="submit"
-            aria-label={busy ? "Working" : "Send"}
-            aria-disabled={busy || !draft.trim()}
-            className="grid size-8 place-items-center bg-[#fafafa] text-[#0a0a0a]"
-            style={{ borderRadius: 8 }}
-          >
-            <svg viewBox="0 0 24 24" className="size-4 -translate-x-px translate-y-px" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
-              <path d="m21.854 2.147-10.94 10.939" />
-            </svg>
-          </button>
-          </div>
-        </div>
-      </form>
+        </form>
 
-      <div className="flex flex-wrap justify-center gap-2">
-        {ACTIONS.map((action) => (
-          <button
-            key={action.label}
-            type="button"
-            disabled={busy}
-            onClick={() => fillDraft(action.prompt)}
-            className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-white/10 bg-[#171717] py-1 pr-2.5 pl-2 text-sm text-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#222] disabled:opacity-50"
-          >
-            <ToolIcon name={action.icon} />
-            {action.label}
-          </button>
-        ))}
-      </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {ACTIONS.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              disabled={busy}
+              onClick={() => fillDraft(action.prompt)}
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-white/10 bg-[#171717] py-1 pr-2.5 pl-2 text-sm text-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#222] disabled:opacity-50"
+            >
+              <ToolIcon name={action.icon} />
+              {action.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error ? (
@@ -1635,288 +1634,288 @@ export function AdminHome({
 
       {drawerOpen && thread ? (
         <>
-        <button
-          type="button"
-          className="fixed inset-0 top-14 z-20 bg-black/50 sm:bg-black/40"
-          aria-label="Close chat"
-          onClick={closeChat}
-        />
-        <aside
-          className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0a0a0a] text-[#fafafa] shadow-2xl"
-          aria-label="Chat with Marc"
-        >
-          <header className="flex h-11 shrink-0 items-center gap-1 border-b border-white/10 px-3">
-            <p className="min-w-0 flex-1 truncate text-[11px] leading-none text-[#737373]">
-              Agent <span className="text-[#404040]">/</span> Marc{" "}
-              <span className="text-[#404040]">/</span>{" "}
-              <span className="text-[#e5e5e5]">{thread.title}</span>
-            </p>
-            <button
-              type="button"
-              className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#737373]"}`}
-              aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
-              aria-pressed={Boolean(thread.favorite)}
-              onClick={toggleFavorite}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
-              </svg>
-            </button>
-            {thread.slackContinueUrl ? (
-              <a
-                href={thread.slackContinueUrl}
-                target="_blank"
-                rel="noreferrer"
+          <button
+            type="button"
+            className="fixed inset-0 top-14 z-20 bg-black/50 sm:bg-black/40"
+            aria-label="Close chat"
+            onClick={closeChat}
+          />
+          <aside
+            className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,420px)] flex-col border-l border-white/10 bg-[#0a0a0a] text-[#fafafa] shadow-2xl"
+            aria-label="Chat with Marc"
+          >
+            <header className="flex h-11 shrink-0 items-center gap-1 border-b border-white/10 px-3">
+              <p className="min-w-0 flex-1 truncate text-[11px] leading-none text-[#737373]">
+                Agent <span className="text-[#404040]">/</span> Marc{" "}
+                <span className="text-[#404040]">/</span>{" "}
+                <span className="text-[#e5e5e5]">{thread.title}</span>
+              </p>
+              <button
+                type="button"
+                className={`grid size-8 place-items-center rounded-md hover:bg-white/5 ${thread.favorite ? "text-[#f5d76e]" : "text-[#737373]"}`}
+                aria-label={thread.favorite ? "Unfavorite chat" : "Favorite chat"}
+                aria-pressed={Boolean(thread.favorite)}
+                onClick={toggleFavorite}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill={thread.favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+                </svg>
+              </button>
+              {thread.slackContinueUrl ? (
+                <a
+                  href={thread.slackContinueUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+                  aria-label="Continue in Slack"
+                  title="Continue in Slack"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M15 3h6v6" />
+                    <path d="M10 14 21 3" />
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  </svg>
+                </a>
+              ) : null}
+              <Link
+                href="/admin/conversations"
                 className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
-                aria-label="Continue in Slack"
-                title="Continue in Slack"
+                aria-label="All conversations"
+                onClick={persistOpenThread}
               >
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M15 3h6v6" />
-                  <path d="M10 14 21 3" />
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M15 3v18" />
                 </svg>
-              </a>
-            ) : null}
-            <Link
-              href="/admin/conversations"
-              className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
-              aria-label="All conversations"
-              onClick={persistOpenThread}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M15 3v18" />
-              </svg>
-            </Link>
-            <button
-              type="button"
-              className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
-              aria-label="Close chat"
-              onClick={closeChat}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
-          </header>
-          <ol ref={transcriptRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            {blocks.map((block, blockIndex) => {
-              if (block.kind === "you") {
+              </Link>
+              <button
+                type="button"
+                className="grid size-8 place-items-center rounded-md text-[#737373] hover:bg-white/5 hover:text-[#fafafa]"
+                aria-label="Close chat"
+                onClick={closeChat}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </header>
+            <ol ref={transcriptRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
+              {blocks.map((block, blockIndex) => {
+                if (block.kind === "you") {
+                  return (
+                    <li key={`you-${block.index}`} className="flex justify-end">
+                      <p className="max-w-[92%] rounded-lg bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#f5f5f5]">
+                        {block.text}
+                      </p>
+                    </li>
+                  );
+                }
+                const isLastMarc = lastMarcBlock === block;
+                const streaming = Boolean(block.turns[0]?.turn.streaming);
                 return (
-                  <li key={`you-${block.index}`} className="flex justify-end">
-                    <p className="max-w-[92%] rounded-lg bg-[#1a1a1a] px-3 py-2.5 text-[13px] leading-relaxed text-[#f5f5f5]">
-                      {block.text}
-                    </p>
+                  <li key={`marc-${block.turns[0]?.index ?? blockIndex}`} className="w-full">
+                    <MarcAgentBlock
+                      userText={block.userText}
+                      turns={block.turns}
+                      showPicker={isLastMarc && !busy && !streaming}
+                      pickerOptions={nextPickOptions(thread.asked, thread.title)}
+                      pending={thread.asked}
+                      onPick={handlePick}
+                      copiedIndex={copied}
+                      onCopy={copyTurn}
+                      onGood={markGood}
+                      onRegenerate={regenerate}
+                      onOpenComposer={openInComposer}
+                      busy={busy}
+                    />
                   </li>
                 );
-              }
-              const isLastMarc = lastMarcBlock === block;
-              const streaming = Boolean(block.turns[0]?.turn.streaming);
-              return (
-                <li key={`marc-${block.turns[0]?.index ?? blockIndex}`} className="w-full">
-                  <MarcAgentBlock
-                    userText={block.userText}
-                    turns={block.turns}
-                    showPicker={isLastMarc && !busy && !streaming}
-                    pickerOptions={nextPickOptions(thread.asked, thread.title)}
-                    pending={thread.asked}
-                    onPick={handlePick}
-                    copiedIndex={copied}
-                    onCopy={copyTurn}
-                    onGood={markGood}
-                    onRegenerate={regenerate}
-                    onOpenComposer={openInComposer}
-                    busy={busy}
-                  />
+              })}
+              {busy &&
+                thread.turns[thread.turns.length - 1]?.role === "marc" &&
+                !thread.turns[thread.turns.length - 1]?.text &&
+                busyUserText ? (
+                <li>
+                  <MarcBusyTimeline intent={busyIntent} userText={busyUserText} />
                 </li>
-              );
-            })}
-            {busy &&
-            thread.turns[thread.turns.length - 1]?.role === "marc" &&
-            !thread.turns[thread.turns.length - 1]?.text &&
-            busyUserText ? (
-              <li>
-                <MarcBusyTimeline intent={busyIntent} userText={busyUserText} />
-              </li>
-            ) : null}
-          </ol>
-          <form
-            className="relative shrink-0 border-t border-white/10 bg-[#0a0a0a] p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send(draft);
-            }}
-          >
-            {addsOpen ? (
-              <ul className="absolute bottom-[7.5rem] left-3 z-50 w-56 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
-                {ADDS.map((item) => (
-                  <li key={item.label}>
-                    <button
-                      type="button"
-                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                      onClick={() => {
-                        fillDraft(item.prompt);
-                        document.getElementById("marc-panel-prompt")?.focus();
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {mentionsOpen ? (
-              <ul className="absolute bottom-[7.5rem] left-12 z-50 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
-                {APPS.map((app) => (
-                  <li key={app.name}>
-                    <button
-                      type="button"
-                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
-                      onClick={() => mention(app.name)}
-                    >
-                      {app.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {skillsOpen ? (
-              <div className="absolute bottom-[7.5rem] left-3 z-50 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 shadow-lg">
-                <input
-                  value={skillQuery}
-                  onChange={(event) => setSkillQuery(event.target.value)}
-                  placeholder="Search skills"
-                  aria-label="Search skills"
-                  className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
-                />
-                <ul>
-                  {visibleSkills.map((skill) => (
-                    <li key={skill.label}>
+              ) : null}
+            </ol>
+            <form
+              className="relative shrink-0 border-t border-white/10 bg-[#0a0a0a] p-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send(draft);
+              }}
+            >
+              {addsOpen ? (
+                <ul className="absolute bottom-[7.5rem] left-3 z-50 w-56 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                  {ADDS.map((item) => (
+                    <li key={item.label}>
                       <button
                         type="button"
-                        className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                        className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
                         onClick={() => {
-                          fillDraft(skill.prompt);
+                          fillDraft(item.prompt);
                           document.getElementById("marc-panel-prompt")?.focus();
                         }}
                       >
-                        <span className="block text-sm text-white">{skill.label}</span>
+                        {item.label}
                       </button>
                     </li>
                   ))}
                 </ul>
-              </div>
-            ) : null}
-            <div className="relative flex flex-col justify-between gap-2 p-2" style={DRAWER_CHATBOX_STYLE}>
-              <label htmlFor="marc-panel-prompt" className="sr-only">
-                Continue with Marc
-              </label>
-              <div className="relative flex min-h-9 items-start px-0.5 pt-0.5">
-                {draft.length === 0 ? (
-                  <span className="pointer-events-none absolute top-0.5 right-0.5 left-0.5 overflow-hidden text-[13px] leading-[20px] text-[#737373]">
-                    Example: {example}
-                  </span>
-                ) : null}
-                <textarea
-                  id="marc-panel-prompt"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Tab" && !draft.trim()) {
-                      event.preventDefault();
-                      setDraft(example);
-                      return;
-                    }
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      void send(draft);
-                    }
-                  }}
-                  rows={2}
-                  className="marc-prompt min-h-9 w-full resize-none bg-transparent text-[13px] leading-[20px] text-[#fafafa] outline-none"
-                />
-              </div>
-              <div className="flex w-full items-center">
-                <button
-                  type="button"
-                  className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
-                  aria-label="Add to the message"
-                  aria-expanded={addsOpen}
-                  onClick={() => {
-                    setAddsOpen((open) => !open);
-                    setSkillsOpen(false);
-                    setMentionsOpen(false);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className={`${iconBtn} ml-1 ${mentionsOpen ? iconBtnOn : ""}`}
-                  aria-label="Mention an application"
-                  aria-expanded={mentionsOpen}
-                  onClick={() => {
-                    setMentionsOpen((open) => !open);
-                    setSkillsOpen(false);
-                    setAddsOpen(false);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
-                  </svg>
-                </button>
-                <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
-                <button
-                  type="button"
-                  className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
-                  aria-expanded={skillsOpen}
-                  onClick={() => {
-                    setSkillsOpen((open) => !open);
-                    setMentionsOpen(false);
-                    setAddsOpen(false);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" className="size-3.5 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                    <path d="m10 9-3 3 3 3" />
-                    <path d="m14 15 3-3-3-3" />
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                  </svg>
-                  Skills
-                </button>
-                <div className="ml-auto flex items-center gap-1.5">
+              ) : null}
+              {mentionsOpen ? (
+                <ul className="absolute bottom-[7.5rem] left-12 z-50 w-44 rounded-lg border border-white/10 bg-[#171717] p-1 text-left shadow-lg">
+                  {APPS.map((app) => (
+                    <li key={app.name}>
+                      <button
+                        type="button"
+                        className="w-full rounded-md px-2 py-1.5 text-left text-sm text-white hover:bg-white/5"
+                        onClick={() => mention(app.name)}
+                      >
+                        {app.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {skillsOpen ? (
+                <div className="absolute bottom-[7.5rem] left-3 z-50 w-64 rounded-lg border border-white/10 bg-[#171717] p-1 shadow-lg">
+                  <input
+                    value={skillQuery}
+                    onChange={(event) => setSkillQuery(event.target.value)}
+                    placeholder="Search skills"
+                    aria-label="Search skills"
+                    className="mb-1 h-8 w-full rounded-md bg-transparent px-2 text-sm text-white outline-none placeholder:text-[#6f6f6f]"
+                  />
+                  <ul>
+                    {visibleSkills.map((skill) => (
+                      <li key={skill.label}>
+                        <button
+                          type="button"
+                          className="w-full rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                          onClick={() => {
+                            fillDraft(skill.prompt);
+                            document.getElementById("marc-panel-prompt")?.focus();
+                          }}
+                        >
+                          <span className="block text-sm text-white">{skill.label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <div className="relative flex flex-col justify-between gap-2 p-2" style={DRAWER_CHATBOX_STYLE}>
+                <label htmlFor="marc-panel-prompt" className="sr-only">
+                  Continue with Marc
+                </label>
+                <div className="relative flex min-h-9 items-start px-0.5 pt-0.5">
+                  {draft.length === 0 ? (
+                    <span className="pointer-events-none absolute top-0.5 right-0.5 left-0.5 overflow-hidden text-[13px] leading-[20px] text-[#737373]">
+                      Example: {example}
+                    </span>
+                  ) : null}
+                  <textarea
+                    id="marc-panel-prompt"
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Tab" && !draft.trim()) {
+                        event.preventDefault();
+                        setDraft(example);
+                        return;
+                      }
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        void send(draft);
+                      }
+                    }}
+                    rows={2}
+                    className="marc-prompt min-h-9 w-full resize-none bg-transparent text-[13px] leading-[20px] text-[#fafafa] outline-none"
+                  />
+                </div>
+                <div className="flex w-full items-center">
                   <button
                     type="button"
-                    className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
-                    aria-label={listening ? "Listening" : "Speak"}
-                    aria-pressed={listening}
-                    onClick={listen}
+                    className={`${iconBtn} ${addsOpen ? iconBtnOn : ""}`}
+                    aria-label="Add to the message"
+                    aria-expanded={addsOpen}
+                    onClick={() => {
+                      setAddsOpen((open) => !open);
+                      setSkillsOpen(false);
+                      setMentionsOpen(false);
+                    }}
                   >
-                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                      <path d="M12 19v3" />
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                      <rect x="9" y="2" width="6" height="13" rx="3" />
+                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M12 5v14M5 12h14" />
                     </svg>
                   </button>
                   <button
-                    type="submit"
-                    aria-label={busy ? "Working" : "Send"}
-                    disabled={busy || !draft.trim()}
-                    className="grid size-8 place-items-center rounded-md bg-[#fafafa] text-[#0a0a0a] disabled:opacity-40"
+                    type="button"
+                    className={`${iconBtn} ml-1 ${mentionsOpen ? iconBtnOn : ""}`}
+                    aria-label="Mention an application"
+                    aria-expanded={mentionsOpen}
+                    onClick={() => {
+                      setMentionsOpen((open) => !open);
+                      setSkillsOpen(false);
+                      setAddsOpen(false);
+                    }}
                   >
-                    <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
-                      <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
                     </svg>
                   </button>
+                  <span className="mx-1.5 h-4 w-px bg-[#3a3a3a]" aria-hidden />
+                  <button
+                    type="button"
+                    className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] text-[#fafafa] hover:bg-white/5 ${skillsOpen ? iconBtnOn : ""}`}
+                    aria-expanded={skillsOpen}
+                    onClick={() => {
+                      setSkillsOpen((open) => !open);
+                      setMentionsOpen(false);
+                      setAddsOpen(false);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" className="size-3.5 text-[#a3a3a3]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                      <path d="m10 9-3 3 3 3" />
+                      <path d="m14 15 3-3-3-3" />
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                    </svg>
+                    Skills
+                  </button>
+                  <div className="ml-auto flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      className={`${iconBtn} ${listening ? iconBtnOn : ""}`}
+                      aria-label={listening ? "Listening" : "Speak"}
+                      aria-pressed={listening}
+                      onClick={listen}
+                    >
+                      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                        <path d="M12 19v3" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <rect x="9" y="2" width="6" height="13" rx="3" />
+                      </svg>
+                    </button>
+                    <button
+                      type="submit"
+                      aria-label={busy ? "Working" : "Send"}
+                      disabled={busy || !draft.trim()}
+                      className="grid size-8 place-items-center rounded-md bg-[#fafafa] text-[#0a0a0a] disabled:opacity-40"
+                    >
+                      <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" stroke="currentColor" strokeWidth="2" aria-hidden>
+                        <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </form>
-        </aside>
+            </form>
+          </aside>
         </>
       ) : null}
     </div>

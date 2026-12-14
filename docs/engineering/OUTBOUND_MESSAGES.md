@@ -20,7 +20,7 @@ Policy stub: `src/lib/outbound/message-guards.ts`.
 | **Instagram manual inbox** | Same as DM | Inbound: UNIQUE `external_message_id`; outbound: `hasRecentDuplicateOutboundMessage` (3 min, same body) → HTTP 409 |
 | **Graph send** | Last-line guards in `graph-send.ts` | — |
 | **Approvals → outreach email** | `validateRecipientEmail` at send | `claimOutreachItemForSend` (`awaiting_approval` → `sending`); `hasDuplicateOutreachEmailSent` (14d, same to/subject/body) → `duplicate_skipped` |
-| **Approvals → contract** | `validateRecipientEmail` + idempotent if already `SENT` | `claimApprovalById` pending→running; no second client email if status `SENT` |
+| **Approvals → contract** | `sendValidatedContractToClient` → `validateRecipientEmail` | Atomic `sent_at` claim before SMTP; idempotent if already `SENT`; rollback on SMTP failure |
 | **Approvals → LinkedIn reply** | Non-empty draft + `awaiting_approval` | `approveLinkedInReplyDraftOnce` (paste-only; no second approve) |
 
 ## Instagram skip reasons (delivery log)

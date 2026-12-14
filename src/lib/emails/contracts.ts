@@ -60,6 +60,7 @@ export async function sendContractAdminReviewEmail(
   });
 }
 
+/** Low-level SMTP — use `sendValidatedContractToClient` from `@/lib/contracts/contract-client-send`. */
 export async function sendContractClientEmail(
   engagement: ContractEngagement,
 ): Promise<void> {
