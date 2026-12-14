@@ -34,7 +34,17 @@ import { formatMarcAgencySearch } from "@/lib/ops/marc-agency-search";
 import { formatMarcRevenueSummary } from "@/lib/ops/marc-revenue-summary";
 import { formatMarcFunnelSummary } from "@/lib/admin/funnel";
 import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
+import { buildMarcChatFacts } from "@/lib/ops/marc-chat-facts";
 import { summarizeOutreachBatch } from "@/lib/ops/marc-fit";
+import {
+  applyMarcOperatorContextPatch,
+  formatMarcOperatorContextReply,
+} from "@/lib/ops/marc-operator-marc";
+import {
+  formatMarcOutcomeFunnel,
+  loadMarcOutcomeFunnel,
+} from "@/lib/ops/marc-outcome-funnel";
+import { tryCaptureFocusFromChat } from "@/lib/ops/marc-operator-context";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,

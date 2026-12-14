@@ -19,6 +19,8 @@ This doc maps what to borrow from Boardy and what we already ship.
 | Approve before send | `/admin/approvals`, Slack yes/no |
 | Draft → revise → queue | Outreach, follow-ups, `linkedin_reply` + `PendingQuestion` |
 | Explain fit | `src/lib/ops/marc-fit.ts` — Fit / Friction / Risk on LinkedIn drafts; outreach skips `low_fit` in approval mode |
+| Operator memory | `marc_operator_context` — focus / tone / never-say; `save focus to …`; auto-capture from chat; injected via `marc-chat-facts.ts` |
+| Outcome funnel | `outreach stats` → `marc-outcome-funnel.ts` (drafted → sent → replied → booked) |
 | Operator brief | `formatMarcCompanyBrief`, company pulse |
 | Cross-channel parity | Admin chat + Slack + `marc_conversations` |
 

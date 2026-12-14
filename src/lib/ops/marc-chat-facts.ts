@@ -1,0 +1,32 @@
+import type { OperatorApproval } from "@/lib/ops/approvals";
+import type { CompanyPulse } from "@/lib/ops/company-pulse";
+import {
+  formatMarcOperatorContextForFacts,
+  getMarcOperatorContext,
+} from "@/lib/ops/marc-operator-context";
+
+type BuildMarcChatFactsInput = {
+  pulse: CompanyPulse | null;
+  pending: OperatorApproval[];
+  followUpCount: number;
+};
+
+export async function buildMarcChatFacts(input: BuildMarcChatFactsInput): Promise<string> {
+  const ctx = await getMarcOperatorContext();
+  const operator = formatMarcOperatorContextForFacts(ctx);
+
+  return [
+    input.pulse?.headline ?? "Company pulse unavailable.",
+    input.pending.length
+      ? `Waiting sends: ${input.pending.map((item) => item.title).join("; ")}`
+      : "No sends waiting.",
+    input.followUpCount
+      ? `${input.followUpCount} follow-ups due.`
+      : "No follow-ups due.",
+    input.pulse?.crmActive
+      ? `${input.pulse.crmActive} active CRM opportunities.`
+      : "CRM counts unavailable.",
+    operator,
+    "Tools: web search, Slack notes, integration status, CRM, outreach funnel (say outreach stats), save focus to …. Email/agreements/LinkedIn paste wait on Approvals.",
+  ].join(" ");
+}

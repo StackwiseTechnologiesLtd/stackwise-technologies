@@ -18,6 +18,12 @@ import {
   parseLinkedInDraftHint,
   parseLinkedInRevisionInstruction,
 } from "@/lib/ops/marc-linkedin-intent";
+import {
+  isOutreachFunnelPhrase,
+  parseOperatorContextPatch,
+  wantsOperatorContextStatus,
+  type OperatorContextPatch,
+} from "@/lib/ops/marc-operator-intent";
 
 function parseAgencySearchQueryFromText(text: string): string | null {
   return parseAgencySearchQuery(text);
@@ -56,6 +62,8 @@ export type MarcIntent =
   | { type: "move_stage"; hint: string | null; stage: PipelineStatus }
   | { type: "project_status"; hint: string | null; status: AgencyProjectStatus }
   | { type: "complete_milestone"; hint: string | null }
+  | { type: "operator_context"; action: "show" | "patch"; patch: import("@/lib/ops/marc-operator-intent").OperatorContextPatch }
+  | { type: "outreach_funnel" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -155,6 +163,19 @@ export function classifyMarcIntent(
     !/\b(check integrations)\b/.test(normalized)
   ) {
     return { type: "revenue_status" };
+  }
+
+  if (isOutreachFunnelPhrase(text)) {
+    return { type: "outreach_funnel" };
+  }
+
+  if (wantsOperatorContextStatus(text)) {
+    return { type: "operator_context", action: "show", patch: {} };
+  }
+
+  const operatorPatch = parseOperatorContextPatch(text);
+  if (operatorPatch) {
+    return { type: "operator_context", action: "patch", patch: operatorPatch };
   }
 
   if (/\b(funnel report|pipeline funnel|conversion funnel)\b/.test(normalized)) {

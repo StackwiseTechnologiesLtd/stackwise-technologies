@@ -836,6 +836,51 @@ CREATE INDEX IF NOT EXISTS idx_marc_slack_deliveries_kind_day
   ON marc_slack_deliveries (delivery_kind, day_key);
 `;
 
+const GROWTH_LINKEDIN_INBOX_SQL = `
+CREATE TABLE IF NOT EXISTS growth_linkedin_sync_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_kind VARCHAR(24) NOT NULL,
+  external_key TEXT NOT NULL UNIQUE,
+  sender_label TEXT,
+  title TEXT,
+  preview TEXT,
+  thread_url TEXT,
+  occurred_at TIMESTAMPTZ,
+  synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  raw_json JSONB NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS growth_linkedin_sync_items_kind_synced
+  ON growth_linkedin_sync_items (item_kind, synced_at DESC);
+CREATE TABLE IF NOT EXISTS growth_linkedin_reply_drafts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id UUID NOT NULL REFERENCES growth_linkedin_sync_items(id) ON DELETE CASCADE,
+  body_text TEXT NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'pending_review',
+  revision_notes TEXT,
+  approval_id UUID REFERENCES agency_approvals(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS growth_linkedin_reply_drafts_status
+  ON growth_linkedin_reply_drafts (status, updated_at DESC);
+`;
+
+const MARC_OPERATOR_CONTEXT_SQL = `
+CREATE TABLE IF NOT EXISTS marc_operator_context (
+  id TEXT PRIMARY KEY DEFAULT 'default',
+  focus TEXT,
+  tone_notes TEXT,
+  never_say TEXT,
+  notes TEXT,
+  onboarding_complete BOOLEAN NOT NULL DEFAULT false,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_by TEXT
+);
+INSERT INTO marc_operator_context (id, onboarding_complete)
+VALUES ('default', false)
+ON CONFLICT (id) DO NOTHING;
+`;
+
 const AGENCY_DELIVERY_PORTAL_INVITES_SQL = `
 CREATE TABLE IF NOT EXISTS agency_delivery_portal_invites (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -940,5 +985,7 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(MARC_CONVERSATIONS_SQL),
   ...splitStatements(PAYMENT_LINK_REMINDER_DELIVERIES_SQL),
   ...splitStatements(AGENCY_DELIVERY_PORTAL_INVITES_SQL),
+  ...splitStatements(GROWTH_LINKEDIN_INBOX_SQL),
+  ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

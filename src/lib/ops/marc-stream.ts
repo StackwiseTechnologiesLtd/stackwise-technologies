@@ -114,17 +114,16 @@ export async function* streamMarcTurn(input: {
   if (intent.type === "chat" && isOpenRouterConfigured()) {
     const { listPendingApprovals } = await import("@/lib/ops/approvals");
     const { listFollowUpsDue } = await import("@/lib/growth/outreach-run");
+    const { getCompanyPulse } = await import("@/lib/ops/company-pulse");
+    const { buildMarcChatFacts } = await import("@/lib/ops/marc-chat-facts");
     const pending = await listPendingApprovals();
     const followUps = await listFollowUpsDue(5);
-    const facts = [
-      pending.length
-        ? `Waiting sends: ${pending.map((item) => item.title).join("; ")}`
-        : "No sends waiting.",
-      followUps.length
-        ? `${followUps.length} follow-ups due.`
-        : "No follow-ups due.",
-      "Tools he can run: web search, Slack notes, integration status, LinkedIn inbox reads (cached), and LinkedIn DM drafts queued for approval (manual paste to send). Email and agreements wait for a yes. He cannot auto-send Instagram, Huginn, or freehire.",
-    ].join(" ");
+    const pulse = await getCompanyPulse();
+    const facts = await buildMarcChatFacts({
+      pulse,
+      pending,
+      followUpCount: followUps.length,
+    });
     const messages: OpenRouterMessage[] = [
       { role: "system", content: MARC_CHAT_SYSTEM },
       {

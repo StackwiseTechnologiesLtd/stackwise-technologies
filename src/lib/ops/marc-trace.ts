@@ -45,6 +45,12 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list active projects and milestones that are due soon.";
     case "revenue_status":
       return "I'll read open payment links, drafts, and agreements waiting on clients.";
+    case "outreach_funnel":
+      return "I'll read drafted → sent → replied outreach for the last 30 days.";
+    case "operator_context":
+      return intent.action === "show"
+        ? "I'll read your saved Marc focus."
+        : "I'll save that operator context for future drafts.";
     case "funnel_report":
       return `I'll summarize the pipeline funnel for the last ${intent.windowDays} days.`;
     case "agency_search":

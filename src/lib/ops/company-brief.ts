@@ -2,6 +2,7 @@ import { getAgencyOverview } from "@/lib/admin/agency-overview";
 import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { listPendingApprovals } from "@/lib/ops/approvals";
+import { getMarcOperatorContext } from "@/lib/ops/marc-operator-context";
 import { triageBriefLines } from "@/lib/ops/growth-triage-summary";
 import type { PipelineStatus } from "@/lib/growth/types";
 
