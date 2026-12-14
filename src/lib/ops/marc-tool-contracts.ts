@@ -1,5 +1,7 @@
 import type { MarcIntent } from "@/lib/ops/slack-intent";
 import type { MarcToolGate } from "@/lib/ops/marc-tools";
+import { marcIntentFieldPayload } from "@/lib/ops/marc-intent-payload";
+import { MARC_TOOL_CONTRACT_REGISTRY } from "@/lib/ops/marc-tool-contract-registry";
 
 /** CMND-style field spec for Marc intents (documentation + validation). */
 export type MarcFieldSpec = {
@@ -10,6 +12,8 @@ export type MarcFieldSpec = {
   enum?: readonly string[];
   minLength?: number;
   maxLength?: number;
+  minInteger?: number;
+  maxInteger?: number;
   pattern?: RegExp;
 };
 
@@ -20,99 +24,24 @@ export type MarcEnvRequirement = {
   required?: boolean;
 };
 
+export type MarcToolRuntime = "any" | "local_only";
+
 export type MarcToolContract = {
   id: string;
+  /** Rows in marc-tools.ts this contract implements. */
+  marcToolIds?: readonly string[];
   intents: readonly MarcIntent["type"][];
   gate: MarcToolGate;
   description: string;
+  /** Hard rules for operators and LLM facts (production safety). */
+  rules?: readonly string[];
+  runtime?: MarcToolRuntime;
   env?: readonly MarcEnvRequirement[];
   requiresDatabase?: boolean;
   fields: readonly MarcFieldSpec[];
 };
 
-export const MARC_TOOL_CONTRACTS: MarcToolContract[] = [
-  {
-    id: "calcom_status",
-    intents: ["calcom_status"],
-    gate: "reads",
-    description: "Cal.com connection and event types (link-only without API key).",
-    env: [
-      { key: "NEXT_PUBLIC_CAL_COM_BOOKING_URL", label: "Public booking URL", required: false },
-      { key: "CAL_COM_API_KEY", label: "Cal.com API key", required: false },
-      { key: "CAL_COM_API_KEY_EXPIRES_AT", label: "Key expiry YYYY-MM-DD", required: false },
-    ],
-    fields: [],
-  },
-  {
-    id: "calcom_slots",
-    intents: ["calcom_slots"],
-    gate: "reads",
-    description: "List next bookable slots from Cal.com (Google calendar sync).",
-    env: [
-      { key: "CAL_COM_API_KEY", label: "Cal.com API key", required: true },
-      { key: "NEXT_PUBLIC_CAL_COM_BOOKING_URL", label: "Public booking URL", required: true },
-      { key: "CAL_COM_API_KEY_EXPIRES_AT", label: "Key expiry YYYY-MM-DD", required: false },
-      { key: "TIMEZONE", label: "Display timezone", required: false },
-    ],
-    requiresDatabase: false,
-    fields: [
-      {
-        name: "daysAhead",
-        type: "integer",
-        required: false,
-        description: "Implicit 7; API allows 3–14",
-      },
-    ],
-  },
-  {
-    id: "linkedin_inbox_sync",
-    intents: ["linkedin_sync"],
-    gate: "reads",
-    description: "Playwright pull of LinkedIn DMs (dev machine, not production Worker).",
-    env: [{ key: "DATABASE_URL", label: "Neon", required: true }],
-    requiresDatabase: true,
-    fields: [],
-  },
-  {
-    id: "linkedin_draft",
-    intents: ["linkedin_draft"],
-    gate: "asks",
-    description: "Draft a LinkedIn DM from synced inbox rows.",
-    requiresDatabase: true,
-    env: [{ key: "OPENROUTER_API_KEY", label: "OpenRouter (AI draft)", required: false }],
-    fields: [
-      {
-        name: "hint",
-        type: "string",
-        required: false,
-        maxLength: 120,
-        description: "Sender name or thread hint; empty uses latest thread on revision.",
-      },
-      {
-        name: "revision",
-        type: "string",
-        required: false,
-        maxLength: 500,
-        description: "Operator edit instruction when pending linkedin_reply.",
-      },
-    ],
-  },
-  {
-    id: "run_outreach",
-    intents: ["run_outreach"],
-    gate: "asks",
-    description: "Draft outreach batch onto Approvals.",
-    requiresDatabase: true,
-    fields: [
-      {
-        name: "limit",
-        type: "integer",
-        required: false,
-        description: "Implicit 8; max 500 in engine.",
-      },
-    ],
-  },
-];
+export const MARC_TOOL_CONTRACTS: MarcToolContract[] = MARC_TOOL_CONTRACT_REGISTRY;
 
 const BY_INTENT = new Map<MarcIntent["type"], MarcToolContract>();
 for (const contract of MARC_TOOL_CONTRACTS) {
@@ -125,12 +54,16 @@ export function marcContractForIntent(intent: MarcIntent): MarcToolContract | nu
   return BY_INTENT.get(intent.type) ?? null;
 }
 
+export function marcContractById(id: string): MarcToolContract | undefined {
+  return MARC_TOOL_CONTRACTS.find((row) => row.id === id);
+}
+
 export type MarcFieldValidationIssue = {
   field: string;
   message: string;
 };
 
-function validateStringField(
+function validateScalarField(
   spec: MarcFieldSpec,
   value: unknown,
 ): MarcFieldValidationIssue | null {
@@ -140,6 +73,42 @@ function validateStringField(
     }
     return null;
   }
+
+  if (spec.type === "boolean") {
+    if (typeof value !== "boolean") {
+      return { field: spec.name, message: `${spec.name} must be true or false` };
+    }
+    return null;
+  }
+
+  if (spec.type === "integer" || spec.type === "number") {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return { field: spec.name, message: `${spec.name} must be a number` };
+    }
+    if (spec.type === "integer" && !Number.isInteger(value)) {
+      return { field: spec.name, message: `${spec.name} must be an integer` };
+    }
+    if (spec.minInteger !== undefined && value < spec.minInteger) {
+      return {
+        field: spec.name,
+        message: `${spec.name} must be at least ${spec.minInteger}`,
+      };
+    }
+    if (spec.maxInteger !== undefined && value > spec.maxInteger) {
+      return {
+        field: spec.name,
+        message: `${spec.name} must be at most ${spec.maxInteger}`,
+      };
+    }
+    if (spec.enum) {
+      const asString = String(value);
+      if (!spec.enum.includes(asString)) {
+        return { field: spec.name, message: `${spec.name} must be one of: ${spec.enum.join(", ")}` };
+      }
+    }
+    return null;
+  }
+
   if (typeof value !== "string") {
     return { field: spec.name, message: `${spec.name} must be a string` };
   }
@@ -180,16 +149,14 @@ export function validateMarcIntentFields(
   const contract = marcContractForIntent(intent);
   if (!contract || contract.fields.length === 0) return { ok: true };
 
-  const payload: Record<string, unknown> = {};
-  if (intent.type === "linkedin_draft") {
-    payload.hint = intent.hint;
-    payload.revision = intent.revision;
-  }
-
+  const payload = marcIntentFieldPayload(intent);
   const issues: MarcFieldValidationIssue[] = [];
   for (const spec of contract.fields) {
-    const issue = validateStringField(spec, payload[spec.name]);
+    const issue = validateScalarField(spec, payload[spec.name]);
     if (issue) issues.push(issue);
+  }
+  if (intent.type === "funnel_report" && intent.windowDays !== 30 && intent.windowDays !== 90) {
+    issues.push({ field: "windowDays", message: "windowDays must be 30 or 90" });
   }
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true };
@@ -211,7 +178,13 @@ export function formatMarcContractSpec(contract: MarcToolContract): string {
               }`,
           )
           .join("; ");
-  return `${contract.id} [${contract.gate}]: ${contract.description} Env: ${env}. Fields: ${fields}.`;
+  const rules =
+    contract.rules && contract.rules.length > 0
+      ? ` Rules: ${contract.rules.join(" ")}`
+      : "";
+  const runtime =
+    contract.runtime === "local_only" ? " Runtime: local/dev only unless env override." : "";
+  return `${contract.id} [${contract.gate}]: ${contract.description} Env: ${env}. Fields: ${fields}.${runtime}${rules}`;
 }
 
 export function formatMarcContractsForFacts(intentTypes?: MarcIntent["type"][]): string {
@@ -220,4 +193,17 @@ export function formatMarcContractsForFacts(intentTypes?: MarcIntent["type"][]):
       ? MARC_TOOL_CONTRACTS.filter((c) => c.intents.some((t) => intentTypes.includes(t)))
       : MARC_TOOL_CONTRACTS;
   return list.map(formatMarcContractSpec).join(" ");
+}
+
+/** Compact operator reference (admin docs / list_tools supplement). */
+export function formatMarcContractCatalog(): string {
+  const lines = ["*Marc tool contracts*"];
+  for (const contract of MARC_TOOL_CONTRACTS) {
+    const params =
+      contract.fields.length === 0
+        ? "—"
+        : contract.fields.map((f) => `${f.name}${f.required ? "" : "?"}`).join(", ");
+    lines.push(`• ${contract.id} (${contract.gate}) — ${params}`);
+  }
+  return lines.join("\n");
 }

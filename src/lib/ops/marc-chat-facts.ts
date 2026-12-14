@@ -29,12 +29,6 @@ export async function buildMarcChatFacts(input: BuildMarcChatFactsInput): Promis
       : "CRM counts unavailable.",
     operator,
     "Tools: web search, Slack notes, integration status, CRM, Cal.com slots (next slots), outreach stats, save focus to …. Email/agreements/LinkedIn paste wait on Approvals.",
-    `Tool contracts (do not call without prerequisites): ${formatMarcContractsForFacts([
-      "calcom_status",
-      "calcom_slots",
-      "linkedin_sync",
-      "linkedin_draft",
-      "run_outreach",
-    ])}`,
+    `Tool contracts (never invent parameters; prerequisites enforced): ${formatMarcContractsForFacts()}`,
   ].join(" ");
 }

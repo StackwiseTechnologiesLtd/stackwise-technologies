@@ -10,6 +10,8 @@ export type MarcTool = {
   name: string;
   does: string;
   gate: MarcToolGate;
+  /** marc-tool-contract-registry ids (params + env + rules). */
+  contractIds?: readonly string[];
 };
 
 /**
@@ -22,90 +24,117 @@ export const MARC_TOOLS: MarcTool[] = [
     name: "Web search",
     does: "Find companies with one visible friction and a real email.",
     gate: "does",
+    contractIds: ["discover_leads"],
   },
   {
     id: "slack",
     name: "Slack",
     does: "Send you the morning note and ask before a client send.",
     gate: "does",
+    contractIds: ["integration_status", "operator_context"],
   },
   {
     id: "email",
     name: "Email",
     does: "Draft outreach and follow-ups from the company address.",
     gate: "asks",
+    contractIds: ["run_outreach", "send_followups", "approval_decide"],
   },
   {
     id: "agreements",
     name: "Agreements",
     does: "Send a finished agreement to the client.",
     gate: "asks",
+    contractIds: ["approval_decide", "agency_journey"],
   },
   {
     id: "huginn",
     name: "Huginn",
     does: "See leads that arrived by webhook (say what came from Huginn).",
     gate: "reads",
+    contractIds: ["ingest_summary"],
   },
   {
     id: "freehire",
     name: "freehire",
     does: "See job posts that were ingested (recent freehire ingests).",
     gate: "reads",
+    contractIds: ["ingest_summary"],
   },
   {
     id: "linkedin",
     name: "LinkedIn",
     does: "LinkedIn status, synced messages/notifications (after dev sync), draft DMs, queue reply for approval (you paste send).",
     gate: "asks",
+    contractIds: [
+      "linkedin_status",
+      "linkedin_inbox",
+      "linkedin_inbox_sync",
+      "linkedin_draft",
+      "linkedin_queue",
+      "approval_decide",
+    ],
   },
   {
     id: "instagram",
     name: "Instagram",
     does: "See connection, delivery health, and inbox (say instagram status).",
     gate: "reads",
+    contractIds: ["instagram_status"],
   },
   {
     id: "calcom",
     name: "Cal.com",
     does: "Discovery scheduling (Google-backed): cal.com status, next slots; booking link in outreach.",
     gate: "reads",
+    contractIds: ["calcom_status", "calcom_slots"],
   },
   {
     id: "crm",
     name: "CRM",
     does: "Read pipeline counts; promote top fits; move deal stages (e.g. move Acme to booked, mark Acme as won).",
     gate: "does",
+    contractIds: ["pipeline_summary", "promote_crm", "move_deal_stage"],
   },
   {
     id: "projects",
     name: "Delivery projects",
     does: "Agency journey summary, active projects, complete milestones, set project status.",
     gate: "does",
+    contractIds: [
+      "agency_journey",
+      "delivery_status",
+      "project_status",
+      "complete_milestone",
+    ],
   },
   {
     id: "contracts",
     name: "Agreement queue",
     does: "See agreements awaiting signature in the journey brief; sends still wait on Approvals.",
     gate: "reads",
+    contractIds: ["agency_journey"],
   },
   {
     id: "payments",
     name: "Invoices & Paystack",
     does: "Open payment links, drafts, paid-in-last-30-days (say revenue status or open invoices).",
     gate: "reads",
+    contractIds: ["revenue_status"],
   },
   {
     id: "agency_funnel",
     name: "Pipeline funnel",
     does: "30/90 day new-by-stage and sources (say funnel report).",
     gate: "reads",
+    contractIds: ["funnel_report", "outreach_funnel"],
   },
   {
     id: "agency_search",
     name: "Agency search",
     does: "Look up CRM, invoices, projects, agreements (search agency for Acme).",
     gate: "reads",
+    contractIds: ["agency_search"],
   },
 ];
 

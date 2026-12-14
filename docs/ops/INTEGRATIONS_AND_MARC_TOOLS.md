@@ -48,10 +48,11 @@ Add capacity only when there is a **concrete agency need** (revenue, delivery, o
 1. **Name the job** — e.g. “reply to IG leads in window”, “pull job posts from X”, “sync invoice paid event”.
 2. **Check build plan phase** — finish prerequisites in [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md) / Phase A before expanding **asks** on a new channel.
 3. **Implement the smallest path** — ingest or read API → Neon → admin UI if needed → **one** Marc read intent, then **one** act intent if warranted.
-4. **Register the tool** — `src/lib/ops/marc-tools.ts` with gate `reads` | `does` | `asks`.
-5. **Wire Marc** — `slack-intent.ts`, `slack-ops.ts`, `marc-trace.ts`; same behavior on **Slack** and **`POST /api/admin/marc`**.
-6. **Manual test + sign-off** — phase table in integrations or agency ops doc; do not flip gate to `does`/`asks` without passing the flow.
-7. **Then** pick the next integration.
+4. **Register the tool** — `src/lib/ops/marc-tools.ts` with gate `reads` | `does` | `asks` and `contractIds`.
+5. **Add a contract** — `marc-tool-contract-registry.ts` (fields, env, rules, runtime); see [MARC_TOOL_CONTRACTS.md](./MARC_TOOL_CONTRACTS.md).
+6. **Wire Marc** — `slack-intent.ts`, `slack-ops.ts`, `marc-trace.ts`; same behavior on **Slack** and **`POST /api/admin/marc`**.
+7. **Manual test + sign-off** — phase table in integrations or agency ops doc; do not flip gate to `does`/`asks` without passing the flow.
+8. **Then** pick the next integration.
 
 Do not batch-import Discord/Notion/Shopify/etc. from CMND Activepieces folders.
 

@@ -1,4 +1,5 @@
 import { parseCalComPublicEvent } from "@/lib/booking";
+import { firecrawlApiBase } from "@/lib/integrations/firecrawl-client";
 import { isDatabaseConfigured } from "@/lib/db/postgres";
 import { isCalComApiConfigured } from "@/lib/integrations/cal-com";
 import { getCalComKeyExpiryState } from "@/lib/integrations/cal-com-key-expiry";
@@ -41,6 +42,23 @@ async function checkCalComSlots(): Promise<string | null> {
   return null;
 }
 
+function checkRuntime(contract: MarcToolContract, intent: MarcIntent): string | null {
+  if (contract.runtime !== "local_only") return null;
+  if (process.env.NODE_ENV !== "production") return null;
+  if (intent.type === "linkedin_sync" && process.env.GROWTH_LINKEDIN_SYNC === "1") {
+    return null;
+  }
+  return "This tool is not enabled on the production Worker (local/dev only).";
+}
+
+function checkDiscover(): string | null {
+  if (process.env.NODE_ENV !== "production") return null;
+  if (!firecrawlApiBase()) {
+    return "Lead discover on production needs FIRECRAWL_API_BASE (see docs/growth/TEDDY_WEBDEV_FIRECRAWL.md).";
+  }
+  return null;
+}
+
 /** Prerequisites + field types before any external Marc tool runs (CMND argumentSchema gate). */
 export async function marcIntentPreflight(intent: MarcIntent): Promise<MarcPreflightResult> {
   const fieldCheck = validateMarcIntentFields(intent);
@@ -61,6 +79,14 @@ export async function marcIntentPreflight(intent: MarcIntent): Promise<MarcPrefl
     return { ok: false, message: "DATABASE_URL is required for this action." };
   }
 
+  const runtimeError = checkRuntime(contract, intent);
+  if (runtimeError) {
+    return {
+      ok: false,
+      message: `${runtimeError}\n\nTool: ${formatMarcContractSpec(contract)}`,
+    };
+  }
+
   const envError = checkEnv(contract);
   if (envError) {
     return {
@@ -76,13 +102,10 @@ export async function marcIntentPreflight(intent: MarcIntent): Promise<MarcPrefl
     }
   }
 
-  if (intent.type === "linkedin_sync" && process.env.NODE_ENV === "production") {
-    if (process.env.GROWTH_LINKEDIN_SYNC !== "1") {
-      return {
-        ok: false,
-        message:
-          "LinkedIn inbox sync runs on your Mac (npm run growth:linkedin-inbox), not on production.",
-      };
+  if (intent.type === "discover") {
+    const discoverError = checkDiscover();
+    if (discoverError) {
+      return { ok: false, message: `${discoverError}\n\n${formatMarcContractSpec(contract)}` };
     }
   }
 
