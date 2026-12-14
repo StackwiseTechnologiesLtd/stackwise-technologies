@@ -93,6 +93,12 @@ describe("Marc intent", () => {
       type: "approve",
       target: "linkedin_reply",
     });
+    expect(classifyMarcIntent("outreach stats")).toEqual({ type: "outreach_funnel" });
+    expect(classifyMarcIntent("save focus to fixed builds")).toEqual({
+      type: "operator_context",
+      action: "patch",
+      patch: { focus: "fixed builds" },
+    });
     expect(classifyMarcIntent("promote the top fit to CRM")).toEqual({
       type: "promote_crm",
       hint: "top",

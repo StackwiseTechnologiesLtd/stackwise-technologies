@@ -29,7 +29,13 @@ export async function formatMarcCompanyBrief(): Promise<string> {
     getAgencyOverview().catch(() => null),
   ]);
 
+  const operatorCtx = await getMarcOperatorContext();
   const lines: string[] = ["*Today's brief*", pulse.headline];
+  if (operatorCtx.focus?.trim()) {
+    lines.push(`Focus: ${operatorCtx.focus.trim()}`);
+  } else {
+    lines.push("Focus not set — tell Marc *save focus to …* when you know this week's priority.");
+  }
 
   const detail: string[] = [];
   if (pending.length > 0) {

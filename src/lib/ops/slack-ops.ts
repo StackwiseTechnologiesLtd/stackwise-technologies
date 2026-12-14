@@ -149,22 +149,20 @@ async function settleApproval(
 }
 
 async function chatReply(text: string, context?: string): Promise<MarcReply> {
+  if (await tryCaptureFocusFromChat(text)) {
+    return {
+      text: "Got it — I'll weigh the brief and drafts against that focus.",
+      asked: null,
+    };
+  }
   const pending = await listPendingApprovals();
   const followUps = await listFollowUpsDue(5);
   const pulse = await getCompanyPulse();
-  const facts = [
-    pulse?.headline ?? "Company pulse unavailable.",
-    pending.length
-      ? `Waiting sends: ${pending.map((item) => item.title).join("; ")}`
-      : "No sends waiting.",
-    followUps.length
-      ? `${followUps.length} follow-ups due.`
-      : "No follow-ups due.",
-    pulse?.crmActive
-      ? `${pulse.crmActive} active CRM opportunities.`
-      : "CRM counts unavailable.",
-    "Tools he can run: web search, Slack notes, integration status, CRM pipeline, and today's brief. Email and agreements wait for a yes. He reads Instagram, Huginn, freehire, and LinkedIn; he does not act there without an approval path.",
-  ].join(" ");
+  const facts = await buildMarcChatFacts({
+    pulse,
+    pending,
+    followUpCount: followUps.length,
+  });
 
   if (!isOpenRouterConfigured()) {
     return {
@@ -294,6 +292,21 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "revenue_status") {
     return { text: await formatMarcRevenueSummary(), asked: null };
+  }
+
+  if (intent.type === "outreach_funnel") {
+    const funnel = await loadMarcOutcomeFunnel(30);
+    return {
+      text: funnel ? formatMarcOutcomeFunnel(funnel) : "I need the database to read outreach outcomes.",
+      asked: null,
+    };
+  }
+
+  if (intent.type === "operator_context") {
+    if (intent.action === "show") {
+      return { text: await formatMarcOperatorContextReply(), asked: null };
+    }
+    return { text: await applyMarcOperatorContextPatch(intent.patch), asked: null };
   }
 
   if (intent.type === "funnel_report") {

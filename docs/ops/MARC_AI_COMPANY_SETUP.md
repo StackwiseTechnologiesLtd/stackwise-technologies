@@ -71,3 +71,5 @@ CRM pipeline, agency journey, delivery projects, promote/outreach (outreach **as
 | M.10 | “Complete next milestone for \<client\>” | Milestone `completed_at` set; visible on `/admin/projects` |
 | M.11 | DM Marc on Slack, then open `/admin/conversations` | Same thread listed with **Slack** badge; **Open Slack** deep link works |
 | M.12 | After 8:00 standup window, trigger `/marc/standup` twice | Only one standup in Slack (dedupe + DO day flag) |
+| M.13 | `save focus to diagnostics this month` then *What should I work on today?* | Brief includes Focus; Marc chat facts reference it |
+| M.14 | `outreach stats` | 30-day drafted / sent / replied / booked summary |

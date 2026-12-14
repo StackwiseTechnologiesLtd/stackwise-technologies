@@ -121,6 +121,10 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read delivery queue";
     case "revenue_status":
       return "Read revenue queue";
+    case "outreach_funnel":
+      return "Read outreach funnel";
+    case "operator_context":
+      return "Updated operator context";
     case "funnel_report":
       return "Read pipeline funnel";
     case "agency_search":

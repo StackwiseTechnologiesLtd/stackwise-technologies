@@ -26,8 +26,8 @@ This doc maps what to borrow from Boardy and what we already ship.
 
 ## Priority backlog
 
-1. **Operator + ICP profile** — durable memory (tone, focus, “never say”) injected into chat facts, not only per-turn pulse.
-2. **Outcome funnel** — drafted → approved → sent → replied → booked → won; weekly Marc stats.
+1. **Richer operator profile** — UI on admin home; tie focus to ICP config edits.
+2. **Weekly funnel in standup** — append 30-day outreach stats to morning Slack automatically.
 3. **Google Calendar** — propose slots in drafts; CC-Marc booking after approval (diagnostic CTA).
 4. **Handoff ingest** — external AI drafts → Approvals (Boardy “ChatGPT emails Boardy” pattern).
 5. **First-run onboarding** — 3–4 discovery turns on first Slack/admin thread.

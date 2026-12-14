@@ -62,7 +62,7 @@ export type MarcIntent =
   | { type: "move_stage"; hint: string | null; stage: PipelineStatus }
   | { type: "project_status"; hint: string | null; status: AgencyProjectStatus }
   | { type: "complete_milestone"; hint: string | null }
-  | { type: "operator_context"; action: "show" | "patch"; patch: import("@/lib/ops/marc-operator-intent").OperatorContextPatch }
+  | { type: "operator_context"; action: "show" | "patch"; patch: OperatorContextPatch }
   | { type: "outreach_funnel" }
   | { type: "status" }
   | { type: "chat" };
