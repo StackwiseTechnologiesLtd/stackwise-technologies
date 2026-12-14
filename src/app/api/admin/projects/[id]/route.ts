@@ -4,15 +4,13 @@ import {
   updateAgencyProject,
 } from "@/lib/agency/projects";
 import { agencyProjectStatuses, type AgencyProjectStatus } from "@/lib/agency/types";
-import { getAdminSession } from "@/lib/auth/session";
+import { isPortalApiError, requirePortalScopes } from "@/lib/admin/portal-api-auth";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requirePortalScopes("agency.projects");
+  if (isPortalApiError(session)) return session;
 
   const { id } = await params;
   try {
@@ -28,10 +26,8 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function PATCH(request: Request, { params }: Params) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requirePortalScopes("agency.projects");
+  if (isPortalApiError(session)) return session;
 
   const { id } = await params;
   const body = (await request.json()) as {
@@ -39,6 +35,8 @@ export async function PATCH(request: Request, { params }: Params) {
     title?: string;
     contractEngagementId?: string | null;
     paymentLinkId?: string | null;
+    assigneeEmail?: string | null;
+    assignToMe?: boolean;
   };
 
   if (
@@ -49,7 +47,16 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   try {
-    const project = await updateAgencyProject(id, body);
+    const assigneeEmail = body.assignToMe
+      ? session.email
+      : body.assigneeEmail;
+    const project = await updateAgencyProject(id, {
+      status: body.status,
+      title: body.title,
+      contractEngagementId: body.contractEngagementId,
+      paymentLinkId: body.paymentLinkId,
+      assigneeEmail,
+    });
     if (!project) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }

@@ -137,6 +137,7 @@ function mapOpportunity(row: OpportunityRow): CrmOpportunity {
     personId: row.person_id,
     companyId: row.company_id,
     growthLeadId: row.growth_lead_id,
+    assigneeEmail: row.assignee_email,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -163,6 +164,7 @@ function mapActivity(row: ActivityRow): CrmActivity {
     opportunityId: row.opportunity_id,
     activityType,
     body: row.body,
+    actorEmail: row.actor_email,
     createdAt: row.created_at,
   };
 }
@@ -188,6 +190,7 @@ export async function listOpportunities(options?: {
   leadSource?: LeadSource | null;
   platform?: GrowthPlatform | null;
   limit?: number;
+  assigneeEmail?: string | null;
   /** When true, include opportunities below the CRM fit bar (default false). */
   includeBelowFitThreshold?: boolean;
 }): Promise<CrmOpportunity[]> {
@@ -277,6 +280,21 @@ export async function listOpportunities(options?: {
         LIMIT ${limit}
       `,
     );
+  } else if (view === "mine") {
+    const assignee = options?.assigneeEmail?.trim().toLowerCase();
+  if (!assignee) {
+      rows = [];
+    } else {
+      rows = asRows<OpportunityRow>(
+        await sql`
+          SELECT * FROM crm_opportunities
+          WHERE fit_score >= ${minFit}
+            AND LOWER(assignee_email) = ${assignee}
+          ORDER BY updated_at DESC
+          LIMIT ${limit}
+        `,
+      );
+    }
   } else if (view === "linkedin" || platform) {
     const plat = platform ?? "linkedin";
     rows = asRows<OpportunityRow>(
@@ -528,6 +546,7 @@ export async function promoteGrowthLeadToCrm(
 export async function updateOpportunityStage(
   opportunityId: string,
   stage: PipelineStatus,
+  actorEmail?: string | null,
 ): Promise<CrmOpportunityDetail | null> {
   if (!pipelineStatuses.includes(stage)) {
     throw new Error("Invalid stage");
@@ -549,13 +568,15 @@ export async function updateOpportunityStage(
   if (!opp) return null;
 
   const label = crmStageLabels[stage];
+  const actor = actorEmail?.trim().toLowerCase() || null;
   await sql`
-    INSERT INTO crm_activities (id, opportunity_id, activity_type, body, created_at)
+    INSERT INTO crm_activities (id, opportunity_id, activity_type, body, actor_email, created_at)
     VALUES (
       ${crypto.randomUUID()}::uuid,
       ${opportunityId}::uuid,
       'stage_change',
       ${`Stage → ${label}`},
+      ${actor},
       ${now}::timestamptz
     )
   `;
@@ -576,6 +597,45 @@ export async function updateOpportunityStage(
       // Stage change still succeeds if project bootstrap fails.
     }
   }
+
+  return getOpportunityDetail(opportunityId);
+}
+
+export async function updateOpportunityAssignee(
+  opportunityId: string,
+  assigneeEmail: string | null,
+  actorEmail?: string | null,
+): Promise<CrmOpportunityDetail | null> {
+  await ready();
+  const sql = getSql();
+  const now = new Date().toISOString();
+  const assignee = assigneeEmail?.trim().toLowerCase() || null;
+  const actor = actorEmail?.trim().toLowerCase() || null;
+
+  const oppRows = asRows<OpportunityRow>(
+    await sql`
+      UPDATE crm_opportunities
+      SET assignee_email = ${assignee}, updated_at = ${now}::timestamptz
+      WHERE id = ${opportunityId}::uuid
+      RETURNING *
+    `,
+  );
+  if (!oppRows[0]) return null;
+
+  const note = assignee
+    ? `Assignee → ${assignee}`
+    : "Assignee cleared";
+  await sql`
+    INSERT INTO crm_activities (id, opportunity_id, activity_type, body, actor_email, created_at)
+    VALUES (
+      ${crypto.randomUUID()}::uuid,
+      ${opportunityId}::uuid,
+      'system',
+      ${note},
+      ${actor},
+      ${now}::timestamptz
+    )
+  `;
 
   return getOpportunityDetail(opportunityId);
 }

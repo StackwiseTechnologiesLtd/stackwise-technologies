@@ -5,6 +5,7 @@ import { StackwiseSelect } from "@/components/stackwise";
 import { ADMIN_INPUT } from "@/lib/ui/admin";
 import type { PortalScopeGroup } from "@/lib/admin/portal-scopes";
 import type { PortalScopeId } from "@/lib/admin/portal-scopes";
+import { ADMIN_MEMBER_ROLE_PRESETS } from "@/lib/admin/admin-role-presets";
 import { PORTAL_SCOPE_INSTAGRAM } from "@/lib/admin/portal-scopes";
 import { useEffect } from "react";
 
@@ -153,6 +154,33 @@ export function MemberAccessModal({
                 ]}
               />
             </label>
+          </div>
+
+          <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Quick role presets
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Fills portal scopes below — owners stay on{" "}
+              <code className="text-[11px]">ADMIN_EMAILS</code>.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {ADMIN_MEMBER_ROLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="rounded-md border border-[var(--admin-border)] px-2.5 py-1 text-xs hover:border-white/25"
+                  onClick={() =>
+                    onChange({
+                      ...form,
+                      scopes: [...preset.scopes],
+                    })
+                  }
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-4">

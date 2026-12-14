@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { ensureProjectFromOpportunity, listAgencyProjects } from "@/lib/agency/projects";
 import { agencyProjectStatuses, type AgencyProjectStatus } from "@/lib/agency/types";
-import { getAdminSession } from "@/lib/auth/session";
+import { isPortalApiError, requirePortalScopes } from "@/lib/admin/portal-api-auth";
 
 export async function GET(request: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requirePortalScopes("agency.projects");
+  if (isPortalApiError(session)) return session;
 
   const { searchParams } = new URL(request.url);
   const statusParam = searchParams.get("status");
@@ -15,9 +13,13 @@ export async function GET(request: Request) {
     statusParam && agencyProjectStatuses.includes(statusParam as AgencyProjectStatus)
       ? (statusParam as AgencyProjectStatus)
       : null;
+  const mine = searchParams.get("mine") === "1";
 
   try {
-    const projects = await listAgencyProjects({ status });
+    const projects = await listAgencyProjects({
+      status,
+      assigneeEmail: mine ? session.email : null,
+    });
     return NextResponse.json({ projects });
   } catch (error) {
     const message = error instanceof Error ? error.message : "List failed";
@@ -26,10 +28,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requirePortalScopes("agency.projects");
+  if (isPortalApiError(session)) return session;
 
   const body = (await request.json()) as { opportunityId?: string };
   if (!body.opportunityId?.trim()) {

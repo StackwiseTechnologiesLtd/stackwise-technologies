@@ -38,6 +38,8 @@ Get `<post-id>` from the post in Meta/IG (or admin after reconnecting OAuth). Us
 
 ## Sign-off
 
+- **2026-12-14 (agent + operator):** 6.1.T1–T9 production; local `integrations:instagram:smoke` green.
+
 When all pass, update the progress table in `INTEGRATIONS_BUILD_PLAN.md`:
 
 ```markdown

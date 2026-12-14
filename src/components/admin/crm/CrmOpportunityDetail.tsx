@@ -75,6 +75,21 @@ export function CrmOpportunityDetailPanel({
     }
   }
 
+  async function assignToMe() {
+    setStageBusy(true);
+    try {
+      const res = await fetch(`/api/admin/crm/opportunities/${opportunityId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignToMe: true }),
+      });
+      if (!res.ok) throw new Error("Update failed");
+      setDetail((await res.json()) as CrmOpportunityDetail);
+    } finally {
+      setStageBusy(false);
+    }
+  }
+
   async function setStage(stage: PipelineStatus) {
     setStageBusy(true);
     try {
@@ -144,6 +159,18 @@ export function CrmOpportunityDetailPanel({
               label: crmStageLabels[s],
             }))}
           />
+          <p className="mt-2 text-[10px] font-semibold uppercase text-muted">Assignee</p>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            {opportunity.assigneeEmail ?? "Unassigned"}
+          </p>
+          <button
+            type="button"
+            disabled={stageBusy}
+            className="mt-2 text-xs text-accent hover:underline disabled:opacity-50"
+            onClick={() => void assignToMe()}
+          >
+            Assign to me
+          </button>
           <p className="mt-2 truncate text-xs text-muted">
             {[
               formatShortRelativeTime(opportunity.updatedAt),

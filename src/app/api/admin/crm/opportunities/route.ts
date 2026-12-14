@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth/session";
+import { isPortalApiError, requirePortalScopes } from "@/lib/admin/portal-api-auth";
 import { crmAutoPipelineMinScore } from "@/lib/crm/auto-sync";
 import {
   countOpportunitiesBelowFitThreshold,
@@ -10,10 +10,8 @@ import { parseLeadSource } from "@/lib/growth/types";
 import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
 
 export async function GET(request: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requirePortalScopes("pipeline.crm");
+  if (isPortalApiError(session)) return session;
 
   const { searchParams } = new URL(request.url);
   const stageParam = searchParams.get("stage");
@@ -42,6 +40,7 @@ export async function GET(request: Request) {
         view,
         leadSource,
         platform,
+        assigneeEmail: view === "mine" ? session.email : null,
         includeBelowFitThreshold: includeBelow,
       }),
       countOpportunitiesBelowFitThreshold(),

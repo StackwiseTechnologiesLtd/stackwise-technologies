@@ -29,6 +29,8 @@ Covers comment + DM simulate, `{username}`, tracked `/r/ig/:token` click count �
 
 ## Sign-off
 
+- **2026-12-14 (agent + operator):** 6.2.T1–T6 production; smoke covers DM, `{username}`, tracked link.
+
 ```markdown
 | 6.2 IG triggers/links | ☑ | <initials> | YYYY-MM-DD | 6.2.T1–T6 prod |
 ```

@@ -11,7 +11,8 @@ Instagram **Team access** and content-calendar **Team access** are consolidated 
 1. **+ Invite member** opens the **access modal** (grouped like the Roles & access tab).
 2. Work email, optional **display name** (Inkfolk avatar seed) and **avatar gender**, then check every **Agency / Revenue / Brand / Pipeline** area they should see (at least one).
 3. If **Instagram DM** is checked, optional account scope (one connected account or all).
-4. No invite email — member uses `/admin/login` OTP with that exact email. Sidebar only shows granted sections.
+4. **Quick role presets** (Phase G): Sales, Delivery, Finance, Instagram operator — fill scopes; owners remain on `ADMIN_EMAILS` only.
+5. No invite email — member uses `/admin/login` OTP with that exact email. Sidebar only shows granted sections.
 
 ## Data
 

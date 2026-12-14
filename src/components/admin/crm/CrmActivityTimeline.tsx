@@ -75,6 +75,7 @@ export function CrmActivityTimeline({
               <p className="text-[10px] uppercase text-muted">
                 {a.activityType.replace("_", " ")} ·{" "}
                 {new Date(a.createdAt).toLocaleString()}
+                {a.actorEmail ? ` · ${a.actorEmail}` : ""}
               </p>
               <p className="mt-1 break-words text-foreground">{a.body}</p>
             </li>

@@ -12,6 +12,7 @@ import { useCallback, useState } from "react";
 
 export function AgencyProjectsList() {
   const [projects, setProjects] = useState<AgencyProject[]>([]);
+  const [mineOnly, setMineOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +20,9 @@ export function AgencyProjectsList() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/projects");
+      const res = await fetch(
+        `/api/admin/projects${mineOnly ? "?mine=1" : ""}`,
+      );
       if (!res.ok) throw new Error("Could not load projects");
       const json = (await res.json()) as { projects: AgencyProject[] };
       setProjects(json.projects);
@@ -28,7 +31,7 @@ export function AgencyProjectsList() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mineOnly]);
 
   useDeferredEffect(() => {
     void load();
@@ -53,7 +56,16 @@ export function AgencyProjectsList() {
   }
 
   return (
-    <AdminDataTable
+    <div className="space-y-3">
+      <label className="inline-flex items-center gap-2 text-sm text-muted">
+        <input
+          type="checkbox"
+          checked={mineOnly}
+          onChange={(e) => setMineOnly(e.target.checked)}
+        />
+        Assigned to me
+      </label>
+      <AdminDataTable
       rows={projects}
       rowKey={(project) => project.id}
       searchPlaceholder="Search projects"
@@ -95,5 +107,6 @@ export function AgencyProjectsList() {
         },
       ]}
     />
+    </div>
   );
 }

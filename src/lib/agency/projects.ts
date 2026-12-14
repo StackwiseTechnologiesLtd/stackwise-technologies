@@ -24,6 +24,7 @@ type ProjectRow = {
   crm_opportunity_id: string | null;
   contract_engagement_id: string | null;
   payment_link_id: string | null;
+  assignee_email: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -55,6 +56,7 @@ function mapProject(row: ProjectRow): AgencyProject {
     crmOpportunityId: row.crm_opportunity_id,
     contractEngagementId: row.contract_engagement_id,
     paymentLinkId: row.payment_link_id,
+    assigneeEmail: row.assignee_email,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -75,27 +77,45 @@ function mapMilestone(row: MilestoneRow): AgencyProjectMilestone {
 
 export async function listAgencyProjects(options?: {
   status?: AgencyProjectStatus | null;
+  assigneeEmail?: string | null;
   limit?: number;
 }): Promise<AgencyProject[]> {
   await ready();
   const sql = getSql();
   const limit = options?.limit ?? 100;
   const status = options?.status ?? null;
+  const assignee = options?.assigneeEmail?.trim().toLowerCase() || null;
 
   const rows = asRows<ProjectRow>(
-    status
-      ? await sql`
-          SELECT * FROM agency_projects
-          WHERE status = ${status}
-          ORDER BY updated_at DESC
-          LIMIT ${limit}
-        `
-      : await sql`
-          SELECT * FROM agency_projects
-          WHERE status != 'archived'
-          ORDER BY updated_at DESC
-          LIMIT ${limit}
-        `,
+    assignee
+      ? status
+        ? await sql`
+            SELECT * FROM agency_projects
+            WHERE status = ${status}
+              AND LOWER(assignee_email) = ${assignee}
+            ORDER BY updated_at DESC
+            LIMIT ${limit}
+          `
+        : await sql`
+            SELECT * FROM agency_projects
+            WHERE status != 'archived'
+              AND LOWER(assignee_email) = ${assignee}
+            ORDER BY updated_at DESC
+            LIMIT ${limit}
+          `
+      : status
+        ? await sql`
+            SELECT * FROM agency_projects
+            WHERE status = ${status}
+            ORDER BY updated_at DESC
+            LIMIT ${limit}
+          `
+        : await sql`
+            SELECT * FROM agency_projects
+            WHERE status != 'archived'
+            ORDER BY updated_at DESC
+            LIMIT ${limit}
+          `,
   );
   return rows.map(mapProject);
 }
@@ -188,6 +208,7 @@ export async function updateAgencyProject(
     title?: string;
     contractEngagementId?: string | null;
     paymentLinkId?: string | null;
+    assigneeEmail?: string | null;
   },
 ): Promise<AgencyProject | null> {
   await ready();
@@ -211,6 +232,10 @@ export async function updateAgencyProject(
       : row.contract_engagement_id;
   const paymentId =
     input.paymentLinkId !== undefined ? input.paymentLinkId : row.payment_link_id;
+  const assignee =
+    input.assigneeEmail !== undefined
+      ? input.assigneeEmail?.trim().toLowerCase() || null
+      : row.assignee_email;
 
   await sql`
     UPDATE agency_projects
@@ -219,6 +244,7 @@ export async function updateAgencyProject(
       status = ${status},
       contract_engagement_id = ${contractId},
       payment_link_id = ${paymentId},
+      assignee_email = ${assignee},
       updated_at = ${now}::timestamptz
     WHERE id = ${id}::uuid
   `;
