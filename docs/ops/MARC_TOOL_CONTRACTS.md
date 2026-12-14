@@ -57,7 +57,7 @@ Each contract may include **rules[]** (copied into facts) describing what Marc m
 
 ## Adding a contract
 
-1. Add `MarcToolContract` to `marc-tool-contract-registry.ts` (intents, env, fields, rules, runtime).
+1. Add `MarcToolDefinition` to `marc-tool-registry.ts` (intents, env, `parameters`, rules, runtime).
 2. If new fields, extend `marcIntentFieldPayload` in `marc-intent-payload.ts`.
 3. Implement or extend handler in `slack-ops.ts` / intent parser in `slack-intent.ts`.
 4. Add `contractIds` on the matching `MARC_TOOLS` row.
