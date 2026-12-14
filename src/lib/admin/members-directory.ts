@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin/portal-scopes";
 import type { ContentCalendarOperatorGrant } from "@/lib/content-calendar/grants-repository";
 import type { InstagramOperatorGrant } from "@/lib/instagram/grants-repository";
+import { listSystemAdminMembers, type SystemAdminMemberRow } from "@/lib/admin/system-admin-members";
 import { avatarUrlForAdminMember } from "@/lib/avatars/member-avatar";
 import type { FolkAvatarGender } from "@/lib/avatars/folk-gender";
 import { parseAdminEmails } from "@/lib/otp/identity";
@@ -31,6 +32,7 @@ export type AdminMemberOwnerRow = {
 };
 
 export type MembersDirectory = {
+  systemMembers: SystemAdminMemberRow[];
   owners: AdminMemberOwnerRow[];
   portalMembers: PortalMemberRow[];
   summary: string;
@@ -122,13 +124,19 @@ export function buildMembersDirectory(input: {
   instagramGrants: InstagramOperatorGrant[];
   calendarGrants: ContentCalendarOperatorGrant[];
 }): MembersDirectory {
+  const systemMembers = listSystemAdminMembers();
   const owners = parseAdminEmails().map((email) => ({
     email,
     avatarUrl: avatarUrlForAdminMember(email, null, null),
   }));
   const portalMembers = mergePortalMembers(input);
-  const summary = `${owners.length + portalMembers.length} people in Stackwise admin`;
-  return { owners, portalMembers, summary };
+  const headcount = owners.length + portalMembers.length;
+  const summary =
+    systemMembers.length > 0
+      ? `${headcount} people · ${systemMembers.length} agent${systemMembers.length === 1 ? "" : "s"} in Stackwise admin`
+      : `${headcount} people in Stackwise admin`;
+  return { systemMembers, owners, portalMembers, summary };
+};
 }
 
 export function scopeChipLabels(scopes: PortalScopeId[]): string[] {

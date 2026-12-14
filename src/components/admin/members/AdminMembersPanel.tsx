@@ -22,7 +22,13 @@ const MEMBER_ROW_ICON_BTN =
 type AccountOption = { id: string; label: string };
 
 type DirectoryPayload = {
-  owners: { email: string }[];
+  systemMembers: {
+    email: string;
+    label: string;
+    role: string;
+    avatarUrl: string;
+  }[];
+  owners: { email: string; avatarUrl: string }[];
   portalMembers: PortalMemberRow[];
   summary: string;
   accounts: AccountOption[];
@@ -64,6 +70,14 @@ export function AdminMembersPanel() {
 
   const rows = useMemo(() => {
     if (!directory) return [];
+    const system = (directory.systemMembers ?? []).map((s) => ({
+      kind: "system" as const,
+      email: s.email,
+      label: s.label,
+      avatarUrl: s.avatarUrl,
+      systemRole: s.role,
+      scopes: [] as PortalMemberRow["scopes"],
+    }));
     const owners = directory.owners.map((o) => ({
       kind: "owner" as const,
       email: o.email,
@@ -79,7 +93,7 @@ export function AdminMembersPanel() {
       scopes: m.scopes,
       member: m,
     }));
-    let list = [...owners, ...portal];
+    let list = [...system, ...owners, ...portal];
     if (filter === "owners") list = list.filter((r) => r.kind === "owner");
     if (filter === "portal") list = list.filter((r) => r.kind === "portal");
     return list;
@@ -279,14 +293,23 @@ export function AdminMembersPanel() {
                 label: "Role",
                 sortValue: (row) => row.kind,
                 className: "text-muted",
-                render: (row) => (row.kind === "owner" ? "Owner" : "Portal member"),
+                render: (row) =>
+                  row.kind === "system"
+                    ? (row.systemRole ?? "Agent")
+                    : row.kind === "owner"
+                      ? "Owner"
+                      : "Portal member",
               },
               {
                 id: "access",
                 label: "Access",
                 render: (row) => (
                   <div className="flex flex-wrap gap-1">
-                    {row.kind === "owner" ? (
+                    {row.kind === "system" ? (
+                      <span className="rounded-md bg-[color-mix(in_srgb,var(--accent)_18%,var(--admin-canvas))] px-2 py-0.5 text-xs text-foreground">
+                        Slack &amp; automations
+                      </span>
+                    ) : row.kind === "owner" ? (
                       <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">Full admin</span>
                     ) : (
                       scopeChipLabels(row.scopes).map((label) => (
@@ -325,7 +348,7 @@ export function AdminMembersPanel() {
                       </button>
                     </span>
                   ) : (
-                    <span className="text-xs text-muted">Env</span>
+                    <span className="text-xs text-muted">{row.kind === "system" ? "—" : "Env"}</span>
                   ),
               },
             ]}

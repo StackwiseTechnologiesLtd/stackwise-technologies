@@ -20,4 +20,11 @@ describe("resolveAdminAvatarPreset", () => {
       gender: "feminine",
     });
   });
+
+  it("maps Marc to Marc 101 masculine", () => {
+    expect(resolveAdminAvatarPreset("marc@stackwise.technologies.com")).toEqual({
+      name: "Marc 101",
+      gender: "masculine",
+    });
+  });
 });

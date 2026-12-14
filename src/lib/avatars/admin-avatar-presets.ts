@@ -11,6 +11,7 @@ const PRESET_BY_LOCAL_TOKEN: Record<string, AdminAvatarPreset> = {
   teddy: { name: "teddy", gender: "masculine" },
   daniel: { name: "teddy", gender: "masculine" },
   edma: { name: "Edma", gender: "feminine" },
+  marc: { name: "Marc 101", gender: "masculine" },
 };
 
 function presetsFromEnv(): Record<string, AdminAvatarPreset> {
