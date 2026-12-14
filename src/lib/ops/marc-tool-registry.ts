@@ -6,8 +6,8 @@
  * 2. Add its id to an existing `MARC_INTEGRATION_GROUPS[].actionIds` or create a group.
  * 3. Add `run` for the same `id` in `marc-tool-runners.ts` (CMND runCmd / Activepieces action).
  * 4. Parse/route in `slack-intent.ts` (`implementation.intent` must match handler intent).
- * 5. Extend `marcIntentFieldPayload` when parameters are new shapes.
- * 6. Tests in `marc-tool-registry.test.ts` + manual row in docs/ops/MARC_AI_COMPANY_SETUP.md.
+ * 5. Extend `marcIntentFieldPayload` for new parameter shapes.
+ * 6. Tests in `marc-tool-registry.test.ts` + manual row in `MARC_AI_COMPANY_SETUP.md`.
  */
 import type { MarcIntegrationGroup, MarcToolDefinition } from "@/lib/ops/marc-tool-definition";
 import {
