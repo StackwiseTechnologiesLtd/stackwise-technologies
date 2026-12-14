@@ -51,6 +51,10 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return intent.action === "show"
         ? "I'll read your saved Marc focus."
         : "I'll save that operator context for future drafts.";
+    case "calcom_status":
+      return "I'll check Cal.com and your default booking event.";
+    case "calcom_slots":
+      return "I'll pull the next openings from Cal.com (your Google calendar).";
     case "funnel_report":
       return `I'll summarize the pipeline funnel for the last ${intent.windowDays} days.`;
     case "agency_search":
@@ -125,6 +129,10 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read outreach funnel";
     case "operator_context":
       return "Updated operator context";
+    case "calcom_status":
+      return "Checked Cal.com";
+    case "calcom_slots":
+      return "Read Cal.com slots";
     case "funnel_report":
       return "Read pipeline funnel";
     case "agency_search":

@@ -24,6 +24,7 @@ import {
   wantsOperatorContextStatus,
   type OperatorContextPatch,
 } from "@/lib/ops/marc-operator-intent";
+import { isCalComSlotsPhrase, isCalComStatusPhrase } from "@/lib/ops/marc-cal-intent";
 
 function parseAgencySearchQueryFromText(text: string): string | null {
   return parseAgencySearchQuery(text);
@@ -64,6 +65,8 @@ export type MarcIntent =
   | { type: "complete_milestone"; hint: string | null }
   | { type: "operator_context"; action: "show" | "patch"; patch: OperatorContextPatch }
   | { type: "outreach_funnel" }
+  | { type: "calcom_status" }
+  | { type: "calcom_slots" }
   | { type: "status" }
   | { type: "chat" };
 
@@ -227,6 +230,9 @@ export function classifyMarcIntent(
   ) {
     return { type: "instagram_status" };
   }
+
+  if (isCalComStatusPhrase(text)) return { type: "calcom_status" };
+  if (isCalComSlotsPhrase(text)) return { type: "calcom_slots" };
 
   if (isLinkedInSyncPhrase(text)) return { type: "linkedin_sync" };
   if (isLinkedInStatusPhrase(text)) return { type: "linkedin_status" };

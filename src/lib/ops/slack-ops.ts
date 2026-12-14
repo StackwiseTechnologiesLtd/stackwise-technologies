@@ -45,6 +45,7 @@ import {
   loadMarcOutcomeFunnel,
 } from "@/lib/ops/marc-outcome-funnel";
 import { tryCaptureFocusFromChat } from "@/lib/ops/marc-operator-context";
+import { formatMarcCalComSlots, formatMarcCalComStatus } from "@/lib/ops/marc-cal";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -300,6 +301,14 @@ export async function handleMarcTurn(input: {
       text: funnel ? formatMarcOutcomeFunnel(funnel) : "I need the database to read outreach outcomes.",
       asked: null,
     };
+  }
+
+  if (intent.type === "calcom_status") {
+    return { text: await formatMarcCalComStatus(), asked: null };
+  }
+
+  if (intent.type === "calcom_slots") {
+    return { text: await formatMarcCalComSlots(), asked: null };
   }
 
   if (intent.type === "operator_context") {

@@ -1,4 +1,6 @@
+import { isCalComApiConfigured } from "@/lib/integrations/cal-com";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
+import { bookingUrl } from "@/lib/booking";
 
 /** How far Marc may go without an admin. */
 export type MarcToolGate = "does" | "asks" | "reads";
@@ -61,6 +63,12 @@ export const MARC_TOOLS: MarcTool[] = [
     id: "instagram",
     name: "Instagram",
     does: "See connection, delivery health, and inbox (say instagram status).",
+    gate: "reads",
+  },
+  {
+    id: "calcom",
+    name: "Cal.com",
+    does: "Discovery scheduling (Google-backed): cal.com status, next slots; booking link in outreach.",
     gate: "reads",
   },
   {
@@ -164,9 +172,13 @@ function formatPlatformSessionLines(
 
 export async function reportIntegrations(): Promise<string> {
   const status = await getIntegrationsStatus();
+  const calLine = isCalComApiConfigured()
+    ? `• Cal.com API — ready; say next slots (synced with Google via Cal.com)`
+    : `• Cal.com — public link only (${bookingUrl().slice(0, 48)}…); set CAL_COM_API_KEY for slot reads`;
   const lines = [
     formatIntegrationReport(status.services),
     ...formatPlatformSessionLines(status.platformSessions),
+    calLine,
   ];
   return lines.join("\n");
 }

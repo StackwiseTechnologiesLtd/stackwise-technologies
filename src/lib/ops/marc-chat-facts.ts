@@ -27,6 +27,6 @@ export async function buildMarcChatFacts(input: BuildMarcChatFactsInput): Promis
       ? `${input.pulse.crmActive} active CRM opportunities.`
       : "CRM counts unavailable.",
     operator,
-    "Tools: web search, Slack notes, integration status, CRM, outreach funnel (say outreach stats), save focus to …. Email/agreements/LinkedIn paste wait on Approvals.",
+    "Tools: web search, Slack notes, integration status, CRM, Cal.com slots (next slots), outreach stats, save focus to …. Email/agreements/LinkedIn paste wait on Approvals.",
   ].join(" ");
 }
