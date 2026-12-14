@@ -22,12 +22,14 @@ export function userAvatarUrlForProfile(input: UserProfileAvatarInput): string {
   }
 
   if (input.email) {
+    const { name: _omitName, ...rest } = input;
     return userAvatarUrl({
-      ...input,
+      ...rest,
       userId: opaqueAvatarSeed(input.email),
       gender,
     });
   }
 
-  return userAvatarUrl({ ...input, gender });
+  const { name: _omitName, ...rest } = input;
+  return userAvatarUrl({ ...rest, gender });
 }
