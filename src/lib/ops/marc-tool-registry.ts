@@ -300,6 +300,13 @@ export const MARC_TOOL_REGISTRY: MarcToolDefinition[] = [
     ],
     parameters: [
       {
+        name: "decision",
+        type: "string",
+        required: true,
+        enum: ["approve", "deny"],
+        description: "Settle pending approval.",
+      },
+      {
         name: "target",
         type: "string",
         required: true,

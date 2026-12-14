@@ -122,6 +122,21 @@ function validateScalarField(
   return null;
 }
 
+/** Validate raw JSON arguments for an LLM function / POST invoke (before intent build). */
+export function validateMarcToolArguments(
+  tool: MarcToolDefinition,
+  args: Record<string, unknown>,
+): { ok: true } | { ok: false; issues: MarcFieldValidationIssue[] } {
+  if (tool.parameters.length === 0) return { ok: true };
+  const issues: MarcFieldValidationIssue[] = [];
+  for (const spec of tool.parameters) {
+    const issue = validateScalarField(spec, args[spec.name]);
+    if (issue) issues.push(issue);
+  }
+  if (issues.length > 0) return { ok: false, issues };
+  return { ok: true };
+}
+
 /** Validate intent-specific payload against the tool definition (wrong types never reach handlers). */
 export function validateMarcIntentFields(
   intent: MarcIntent,

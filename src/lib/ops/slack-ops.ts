@@ -57,9 +57,11 @@ import {
   listPendingApprovals,
   type OperatorApproval,
 } from "@/lib/ops/approvals";
+import { resolveMarcTurnIntent, type MarcTurnRouting } from "@/lib/ops/marc-tool-invoke";
 import {
   classifyMarcIntent,
   pickApproval,
+  type MarcIntent,
   type PendingQuestion,
 } from "@/lib/ops/slack-intent";
 
@@ -213,10 +215,30 @@ export async function handleMarcTurn(input: {
   context?: string;
   /** Where the operator is acting (admin web vs Slack). */
   via?: "slack" | "admin";
+  /** Skip NL + `tool:` / JSON function parse when set. */
+  intent?: MarcIntent;
+  routing?: MarcTurnRouting;
+  toolActionId?: string;
 }): Promise<MarcReply> {
   const approvalVia = input.via === "admin" ? "admin" : "slack";
-  const intent = classifyMarcIntent(input.text, input.pendingQuestion);
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
+
+  let intent: MarcIntent;
+  if (input.intent) {
+    intent = input.intent;
+  } else {
+    const resolved = await resolveMarcTurnIntent({
+      text: input.text,
+      pendingQuestion: input.pendingQuestion,
+    });
+    if (resolved.toolError) {
+      return { text: resolved.toolError, asked: null };
+    }
+    if (resolved.toolError) {
+      return { text: resolved.toolError, asked: null };
+    }
+    intent = resolved.intent;
+  }
 
   if (shouldRunMarcPreflight(intent)) {
     const preflight = await marcIntentPreflight(intent);
