@@ -36,11 +36,22 @@ Legacy rows not yet moved to a piece folder: `marc-tool-registry-legacy.ts` + `m
 
 Assembled catalog: `marc-tool-registry.ts` + `marc-tool-runners.ts`.
 
-## Add a third party (e.g. LinkedIn)
+## LinkedIn (shipped — not the official API)
 
-1. Create `community/linkedin/index.ts` with `auth` (env keys / OAuth notes).
+Piece: `community/linkedin/`. This is **not** the Activepieces LinkedIn OAuth piece.
+
+| Concern | Stackwise approach |
+| ------- | ------------------- |
+| Auth | Growth Connect browser session → cookies in Neon |
+| Inbox | Playwright DOM sync (`local_only`); Worker reads `growth_linkedin_*` cache |
+| Send | `asks` gate — Approvals + **operator paste** in linkedin.com |
+| API | **None** — rules on every action forbid Marketing/Messaging API assumptions |
+
+## Add another third party
+
+1. Create `community/<vendor>/index.ts` with `auth` (env / remote / session notes).
 2. Add `actions/*.ts` — each exports `createMarcPieceAction({ definition, run })`.
-3. Register `linkedinPiece` in `community/index.ts`.
+3. Register in `community/index.ts`.
 4. Remove matching ids from legacy registry/runners when migrated.
 5. Wire `slack-intent.ts` for NL routing (unchanged).
 

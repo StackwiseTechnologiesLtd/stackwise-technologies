@@ -14,13 +14,6 @@ import {
 import { formatMarcAgencySearch } from "@/lib/ops/marc-agency-search";
 import { summarizeOutreachBatch } from "@/lib/ops/marc-fit";
 import {
-  formatMarcLinkedInInbox,
-  formatMarcLinkedInStatus,
-  marcDraftLinkedInReply,
-  marcQueueLinkedInReplyApproval,
-  marcSyncLinkedInInbox,
-} from "@/lib/ops/marc-linkedin";
-import {
   applyMarcOperatorContextPatch,
   formatMarcOperatorContextReply,
 } from "@/lib/ops/marc-operator-marc";
@@ -42,29 +35,6 @@ import { pickApproval } from "@/lib/ops/slack-intent";
  * Keys must match `MarcToolDefinition.id` in `marc-tool-registry.ts`.
  */
 export const LEGACY_MARC_TOOL_RUNNERS: MarcToolRunnerMap = {
-  linkedin_status: async () => ({
-    text: await formatMarcLinkedInStatus(),
-    asked: null,
-  }),
-  linkedin_inbox: async () => ({
-    text: await formatMarcLinkedInInbox(),
-    asked: null,
-  }),
-  linkedin_inbox_sync: async () => ({
-    text: await marcSyncLinkedInInbox(),
-    asked: null,
-  }),
-  linkedin_draft: async ({ intent }) => {
-    if (intent.type !== "linkedin_draft") {
-      return { text: "Wrong intent for linkedin_draft.", asked: null };
-    }
-    const draft = await marcDraftLinkedInReply(intent.hint, intent.revision);
-    return { text: draft.text, asked: draft.asked };
-  },
-  linkedin_queue: async () => ({
-    text: await marcQueueLinkedInReplyApproval(),
-    asked: null,
-  }),
   discover_leads: async () => ({
     text: "Looking for companies that need the work. I won't email anyone until you say so.",
     asked: null,
