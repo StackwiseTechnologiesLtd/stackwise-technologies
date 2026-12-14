@@ -11,7 +11,7 @@ const PRESET_BY_LOCAL_TOKEN: Record<string, AdminAvatarPreset> = {
   teddy: { name: "teddy", gender: "masculine" },
   daniel: { name: "teddy", gender: "masculine" },
   edma: { name: "Edma", gender: "feminine" },
-  marc: { name: "Marc 101", gender: "masculine" },
+  marc: { name: "marc 19", gender: "masculine" },
 };
 
 function presetsFromEnv(): Record<string, AdminAvatarPreset> {
@@ -26,7 +26,10 @@ function presetsFromEnv(): Record<string, AdminAvatarPreset> {
       if (!key || !preset?.name?.trim()) continue;
       out[key] = {
         name: preset.name.trim().slice(0, 128),
-        gender: preset.gender === "feminine" || preset.gender === "masculine" ? preset.gender : undefined,
+        gender:
+          preset.gender === "feminine" || preset.gender === "masculine"
+            ? preset.gender
+            : undefined,
       };
     }
     return out;
@@ -35,7 +38,9 @@ function presetsFromEnv(): Record<string, AdminAvatarPreset> {
   }
 }
 
-export function resolveAdminAvatarPreset(email: string): AdminAvatarPreset | null {
+export function resolveAdminAvatarPreset(
+  email: string,
+): AdminAvatarPreset | null {
   const normalized = normalizeAdminEmail(email);
   if (!normalized) return null;
 

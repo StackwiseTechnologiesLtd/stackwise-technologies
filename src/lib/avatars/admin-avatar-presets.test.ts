@@ -4,7 +4,9 @@ import { resolveAdminAvatarPreset } from "@/lib/avatars/admin-avatar-presets";
 
 describe("resolveAdminAvatarPreset", () => {
   it("maps Teddy/Daniel to teddy masculine", () => {
-    expect(resolveAdminAvatarPreset("daniel@stackwisetechnologies.com")).toEqual({
+    expect(
+      resolveAdminAvatarPreset("daniel@stackwisetechnologies.com"),
+    ).toEqual({
       name: "teddy",
       gender: "masculine",
     });
@@ -21,10 +23,12 @@ describe("resolveAdminAvatarPreset", () => {
     });
   });
 
-  it("maps Marc to Marc 101 masculine", () => {
-    expect(resolveAdminAvatarPreset("marc@stackwise.technologies.com")).toEqual({
-      name: "Marc 101",
-      gender: "masculine",
-    });
+  it("maps Marc to Marc masculine", () => {
+    expect(resolveAdminAvatarPreset("marc@stackwise.technologies.com")).toEqual(
+      {
+        name: "marc 19",
+        gender: "masculine",
+      },
+    );
   });
 });

@@ -15,13 +15,13 @@ Instagram **Team access** and content-calendar **Team access** are consolidated 
 
 ## Data
 
-| Store | Table |
-|-------|--------|
-| Portal scope selection | `admin_portal_scope_grants` (`scopes` JSON array) |
-| Instagram operators (synced) | `instagram_operator_grants` |
-| Content calendar editors (synced) | `content_calendar_operator_grants` |
-| Owners | `ADMIN_EMAILS` env (not in DB) |
-| Agents | Synthetic rows (e.g. **Marc 101** — marketing ops; no OTP login) |
+| Store                             | Table                                                           |
+| --------------------------------- | --------------------------------------------------------------- |
+| Portal scope selection            | `admin_portal_scope_grants` (`scopes` JSON array)               |
+| Instagram operators (synced)      | `instagram_operator_grants`                                     |
+| Content calendar editors (synced) | `content_calendar_operator_grants`                              |
+| Owners                            | `ADMIN_EMAILS` env (not in DB)                                  |
+| Agents                            | Synthetic rows (e.g. **Marc 19** — marketing ops; no OTP login) |
 
 API: `GET/POST/DELETE /api/admin/members` (owners only). Legacy `*/grants` routes remain for compatibility but the UI uses the members API.
 
