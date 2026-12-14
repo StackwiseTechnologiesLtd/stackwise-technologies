@@ -1,14 +1,17 @@
 import "server-only";
 
-import { userAvatarUrl, type UserAvatarOptions } from "@/lib/avatars/oddfolk";
-import { opaqueAvatarSeed } from "@/lib/avatars/opaque-seed";
+import { userAvatarUrlForProfile, type UserProfileAvatarInput } from "@/lib/avatars/profile-avatar";
+import { getScopeGrantForEmail } from "@/lib/admin/scope-grants-repository";
 
-export function userAvatarUrlForEmail(
+export async function userAvatarUrlForAdminEmail(
   email: string,
-  options: Omit<UserAvatarOptions, "userId" | "name"> = {},
-): string {
-  return userAvatarUrl({
+  options: Omit<UserProfileAvatarInput, "email" | "name" | "gender"> = {},
+): Promise<string> {
+  const grant = await getScopeGrantForEmail(email);
+  return userAvatarUrlForProfile({
     ...options,
-    userId: opaqueAvatarSeed(email),
+    email,
+    name: grant?.label,
+    gender: grant?.avatarGender,
   });
 }

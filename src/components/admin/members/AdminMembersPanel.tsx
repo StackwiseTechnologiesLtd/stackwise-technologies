@@ -34,6 +34,7 @@ type Tab = "members" | "access";
 const EMPTY_FORM: MemberAccessFormState = {
   email: "",
   label: "",
+  avatarGender: "",
   scopes: [],
   instagramAccountId: "",
 };
@@ -92,6 +93,7 @@ export function AdminMembersPanel() {
     setForm({
       email: member.email,
       label: member.label ?? "",
+      avatarGender: member.avatarGender ?? "",
       scopes: [...member.scopes],
       instagramAccountId:
         member.instagramAccountId ?? member.instagram?.instagramAccountId ?? "",
@@ -108,6 +110,7 @@ export function AdminMembersPanel() {
         body: JSON.stringify({
           email: form.email,
           label: form.label || null,
+          avatarGender: form.avatarGender || null,
           scopes: form.scopes,
           instagramAccountId: form.instagramAccountId || null,
         }),

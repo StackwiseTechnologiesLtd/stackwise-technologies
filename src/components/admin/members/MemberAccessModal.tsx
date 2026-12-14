@@ -11,6 +11,7 @@ import { useEffect } from "react";
 export type MemberAccessFormState = {
   email: string;
   label: string;
+  avatarGender: "" | "feminine" | "masculine";
   scopes: PortalScopeId[];
   instagramAccountId: string;
 };
@@ -124,13 +125,32 @@ export function MemberAccessModal({
                 placeholder="teammate@company.com"
               />
             </label>
-            <label className="text-sm sm:col-span-2">
-              <span className="font-medium text-foreground">Label</span>
+            <label className="text-sm">
+              <span className="font-medium text-foreground">Display name</span>
               <input
                 className={`mt-1.5 ${ADMIN_INPUT}`}
                 value={form.label}
                 onChange={(e) => onChange({ ...form, label: e.target.value })}
-                placeholder="Optional — role or team"
+                placeholder="Avatar seed — e.g. Nora"
+              />
+            </label>
+            <label className="text-sm">
+              <span className="font-medium text-foreground">Avatar gender</span>
+              <StackwiseSelect
+                aria-label="Avatar gender"
+                className="mt-1.5"
+                value={form.avatarGender}
+                onChange={(v) =>
+                  onChange({
+                    ...form,
+                    avatarGender: v as MemberAccessFormState["avatarGender"],
+                  })
+                }
+                options={[
+                  { value: "", label: "Any" },
+                  { value: "feminine", label: "Feminine" },
+                  { value: "masculine", label: "Masculine" },
+                ]}
               />
             </label>
           </div>

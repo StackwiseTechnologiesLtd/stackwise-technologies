@@ -5,12 +5,16 @@ import {
   type Settings,
 } from "@oddfolk/avatars";
 
+import type { FolkAvatarGender } from "@/lib/avatars/folk-gender";
+
 export type FolkAvatarStyle = "folk" | "ink";
 
 export type UserAvatarOptions = {
-  /** Stable user id or opaque seed — preferred for public avatar URLs. */
-  userId?: string;
+  /** Inkfolk seed — use the person’s display name when you have it. */
   name?: string;
+  /** Opaque id when no display name is available. */
+  userId?: string;
+  gender?: FolkAvatarGender;
   style?: FolkAvatarStyle;
   size?: number;
   shape?: Settings["shape"];
@@ -20,15 +24,21 @@ export type UserAvatarOptions = {
 
 const DEFAULT_STYLE: FolkAvatarStyle = "folk";
 
-/** Pick seed from id or display name (use server helper for email-based users). */
+/** Name first so the portrait matches Inkfolk’s “same name + gender” rule. */
 export function avatarSeedForUser(options: UserAvatarOptions): string {
-  const userId = options.userId?.trim();
-  if (userId) return userId.slice(0, 128);
-
   const name = options.name?.trim();
   if (name) return name.slice(0, 128);
 
+  const userId = options.userId?.trim();
+  if (userId) return userId.slice(0, 128);
+
   return "Alex";
+}
+
+function avatarTraits(options: UserAvatarOptions): Settings["traits"] | undefined {
+  const merged: NonNullable<Settings["traits"]> = { ...options.traits };
+  if (options.gender) merged.gender = options.gender;
+  return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
 export function folkAvatarSettings(options: UserAvatarOptions): Settings {
@@ -38,7 +48,7 @@ export function folkAvatarSettings(options: UserAvatarOptions): Settings {
     size: options.size ?? 128,
     shape: options.shape ?? "rounded",
     motion: options.motion ?? false,
-    traits: options.traits,
+    traits: avatarTraits(options),
   };
 }
 

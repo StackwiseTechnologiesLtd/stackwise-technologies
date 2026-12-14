@@ -4,6 +4,7 @@ import {
   parsePortalScopeIds,
   type PortalScopeId,
 } from "@/lib/admin/portal-scopes";
+import { parseFolkAvatarGender, type FolkAvatarGender } from "@/lib/avatars/folk-gender";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 async function ready() {
@@ -14,6 +15,7 @@ async function ready() {
 export type AdminPortalScopeGrant = {
   email: string;
   label: string | null;
+  avatarGender: FolkAvatarGender | null;
   scopes: PortalScopeId[];
   instagramAccountId: string | null;
   createdAt: string;
@@ -24,6 +26,7 @@ export type AdminPortalScopeGrant = {
 function rowToGrant(row: {
   email: string;
   label: string | null;
+  avatar_gender: string | null;
   scopes: unknown;
   instagram_account_id: string | null;
   created_at: string;
@@ -33,6 +36,7 @@ function rowToGrant(row: {
   return {
     email: row.email,
     label: row.label,
+    avatarGender: parseFolkAvatarGender(row.avatar_gender) ?? null,
     scopes: parsePortalScopeIds(
       typeof row.scopes === "string"
         ? JSON.parse(row.scopes)
@@ -53,6 +57,7 @@ export async function listScopeGrants(): Promise<AdminPortalScopeGrant[]> {
   const rows = asRows<{
     email: string;
     label: string | null;
+    avatar_gender: string | null;
     scopes: unknown;
     instagram_account_id: string | null;
     created_at: string;
@@ -60,7 +65,7 @@ export async function listScopeGrants(): Promise<AdminPortalScopeGrant[]> {
     created_by: string | null;
   }>(
     await sql`
-      SELECT email, label, scopes, instagram_account_id, created_at, updated_at, created_by
+      SELECT email, label, avatar_gender, scopes, instagram_account_id, created_at, updated_at, created_by
       FROM admin_portal_scope_grants
       ORDER BY email ASC
     `,
@@ -78,6 +83,7 @@ export async function getScopeGrantForEmail(
   const rows = asRows<{
     email: string;
     label: string | null;
+    avatar_gender: string | null;
     scopes: unknown;
     instagram_account_id: string | null;
     created_at: string;
@@ -85,7 +91,7 @@ export async function getScopeGrantForEmail(
     created_by: string | null;
   }>(
     await sql`
-      SELECT email, label, scopes, instagram_account_id, created_at, updated_at, created_by
+      SELECT email, label, avatar_gender, scopes, instagram_account_id, created_at, updated_at, created_by
       FROM admin_portal_scope_grants
       WHERE LOWER(email) = ${normalized}
       LIMIT 1
@@ -98,6 +104,7 @@ export async function getScopeGrantForEmail(
 export async function upsertScopeGrant(input: {
   email: string;
   label?: string | null;
+  avatarGender?: FolkAvatarGender | null;
   scopes: PortalScopeId[];
   instagramAccountId?: string | null;
   createdBy?: string | null;
@@ -110,12 +117,15 @@ export async function upsertScopeGrant(input: {
   const sql = getSql();
   const scopesJson = JSON.stringify(input.scopes);
 
+  const avatarGender = input.avatarGender === undefined ? null : input.avatarGender;
+
   await sql`
     INSERT INTO admin_portal_scope_grants (
-      email, label, scopes, instagram_account_id, created_by, updated_at
+      email, label, avatar_gender, scopes, instagram_account_id, created_by, updated_at
     ) VALUES (
       ${normalized},
       ${input.label ?? null},
+      ${avatarGender},
       ${scopesJson}::jsonb,
       ${input.instagramAccountId ?? null}::uuid,
       ${input.createdBy ?? null},
@@ -123,6 +133,7 @@ export async function upsertScopeGrant(input: {
     )
     ON CONFLICT (email) DO UPDATE SET
       label = COALESCE(EXCLUDED.label, admin_portal_scope_grants.label),
+      avatar_gender = EXCLUDED.avatar_gender,
       scopes = EXCLUDED.scopes,
       instagram_account_id = EXCLUDED.instagram_account_id,
       created_by = COALESCE(EXCLUDED.created_by, admin_portal_scope_grants.created_by),

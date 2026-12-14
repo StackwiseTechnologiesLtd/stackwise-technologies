@@ -7,11 +7,13 @@ import {
 } from "@/lib/admin/portal-scopes";
 import type { ContentCalendarOperatorGrant } from "@/lib/content-calendar/grants-repository";
 import type { InstagramOperatorGrant } from "@/lib/instagram/grants-repository";
+import type { FolkAvatarGender } from "@/lib/avatars/folk-gender";
 import { parseAdminEmails } from "@/lib/otp/identity";
 
 export type PortalMemberRow = {
   email: string;
   label: string | null;
+  avatarGender: FolkAvatarGender | null;
   scopes: PortalScopeId[];
   instagramAccountId: string | null;
   instagram: {
@@ -48,6 +50,7 @@ export function mergePortalMembers(input: {
     byEmail.set(g.email, {
       email: g.email,
       label: g.label,
+      avatarGender: g.avatarGender,
       scopes: g.scopes,
       instagramAccountId: g.instagramAccountId,
       instagram: null,
@@ -67,6 +70,7 @@ export function mergePortalMembers(input: {
     byEmail.set(g.email, {
       email: g.email,
       label: g.label ?? existing?.label ?? null,
+      avatarGender: existing?.avatarGender ?? null,
       scopes,
       instagramAccountId: g.instagramAccountId ?? existing?.instagramAccountId ?? null,
       instagram: {
@@ -88,6 +92,7 @@ export function mergePortalMembers(input: {
     byEmail.set(g.email, {
       email: g.email,
       label: g.label ?? existing?.label ?? null,
+      avatarGender: existing?.avatarGender ?? null,
       scopes,
       instagramAccountId: existing?.instagramAccountId ?? null,
       instagram: existing?.instagram ?? null,

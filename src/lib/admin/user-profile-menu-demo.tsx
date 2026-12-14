@@ -12,7 +12,7 @@ export function UserProfileMenuDemo() {
   return (
     <UserProfileMenu
       name="Sam Carter"
-      avatarSrc={userAvatarUrl({ name: "Sam Carter", size: 80 })}
+      avatarSrc={userAvatarUrl({ name: "Sam Carter", gender: "masculine", size: 80 })}
       theme={theme}
       activeItemId="preferences"
       onThemeChange={setTheme}

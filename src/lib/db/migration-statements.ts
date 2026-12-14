@@ -590,6 +590,8 @@ CREATE TABLE IF NOT EXISTS admin_portal_scope_grants (
 );
 CREATE INDEX IF NOT EXISTS idx_admin_portal_scope_grants_updated
   ON admin_portal_scope_grants (updated_at DESC);
+ALTER TABLE admin_portal_scope_grants
+  ADD COLUMN IF NOT EXISTS avatar_gender VARCHAR(16);
 `;
 
 const INSTAGRAM_OPERATOR_GRANTS_SQL = `

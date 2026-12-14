@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Hedvig_Letters_Serif } from "next/font/google";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ClientProviders } from "@/components/ClientProviders";
 import { getAdminSession } from "@/lib/auth/session";
-import { userAvatarUrlForEmail } from "@/lib/avatars/user-avatar.server";
+import { userAvatarUrlForAdminEmail } from "@/lib/avatars/user-avatar.server";
 import { createPageMetadata } from "@/lib/metadata";
 import "../../styles/globals.css";
 import "../../styles/brand-document.css";
@@ -38,7 +38,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const user = session
     ? {
         email: session.email,
-        avatarUrl: userAvatarUrlForEmail(session.email, { size: 72 }),
+        avatarUrl: await userAvatarUrlForAdminEmail(session.email, { size: 72 }),
       }
     : null;
 

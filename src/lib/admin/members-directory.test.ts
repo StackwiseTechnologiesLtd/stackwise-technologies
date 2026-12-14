@@ -9,6 +9,7 @@ describe("mergePortalMembers", () => {
         {
           email: "a@test.com",
           label: "Alex",
+          avatarGender: "feminine",
           scopes: [PORTAL_SCOPE_INSTAGRAM, "agency.projects" as const],
           instagramAccountId: null,
           createdAt: "",

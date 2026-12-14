@@ -20,6 +20,7 @@ import {
   listInstagramGrants,
 } from "@/lib/instagram/grants-repository";
 import { listAccounts } from "@/lib/instagram/repository";
+import { parseFolkAvatarGender } from "@/lib/avatars/folk-gender";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,7 @@ export async function GET() {
 type SaveBody = {
   email?: string;
   label?: string | null;
+  avatarGender?: string | null;
   scopes?: unknown;
   instagramAccountId?: string | null;
 };
@@ -78,6 +80,14 @@ export async function POST(request: Request) {
   }
 
   const label = body.label ? String(body.label).trim() : null;
+  let avatarGender = null as ReturnType<typeof parseFolkAvatarGender> | null;
+  if (body.avatarGender !== undefined && body.avatarGender !== null && body.avatarGender !== "") {
+    const parsed = parseFolkAvatarGender(body.avatarGender);
+    if (!parsed) {
+      return NextResponse.json({ error: "Invalid avatar gender" }, { status: 400 });
+    }
+    avatarGender = parsed;
+  }
   const instagramAccountId: string | null = body.instagramAccountId
     ? String(body.instagramAccountId).trim()
     : null;
@@ -92,6 +102,7 @@ export async function POST(request: Request) {
   await upsertScopeGrant({
     email: normalized,
     label,
+    avatarGender,
     scopes,
     instagramAccountId,
     createdBy: ctx.session.email,
