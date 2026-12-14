@@ -61,8 +61,8 @@ Record **date + initials** when all manual tests for a phase pass.
 | ----- | ------ | ------ | ---- | ----- |
 | A — Stabilize | ☐ | | | IG 6.1–6.4 + Phase 0 + prod ingest/connector |
 | B — Daily ops | ☑ | agent | 2026-12-14 | B.T1–B.T5 — Cursor browser + `/api/admin/agency/attention` parity with Overview Due soon (3/3); B.T3 email send not dry-run (recipients configured) |
-| C — Projects | ☐ | | | C.1–C.6 in repo — sign off C.T1–T4 — [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
-| D — Client portal (delivery) | ☐ | | | Client-facing status, not admin |
+| C — Projects | ☑ | agent | 2026-12-14 | C.T1–C.T4 — browser + seed script; payment link FK to existing invoice |
+| D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
 | E — Revenue automation | ☐ | | | Reminders + aging |
 | F — Search + reporting | ☐ | | | Cross-entity search + funnel |
 | G — Team / RBAC | ☐ | | | Optional |
@@ -362,7 +362,8 @@ Ship Overview changes **with** the phase that owns the data—not ahead of schem
 | Phase | Code in repo | Manual tests |
 | ----- | ------------ | ------------ |
 | B | `crm_tasks`, saved views + channel filter, tasks UI, board stage control, `buildAgencyAttentionItems`, `AGENCY_ALERT_THRESHOLDS`, `/api/admin/agency/attention`, `POST /api/cron/agency-alerts` | B.T1–B.T5 signed 2026-12-14 — [ops/PHASE_B_MANUAL_CHECKLIST.md](./ops/PHASE_B_MANUAL_CHECKLIST.md) |
-| C | `agency_projects`, milestones, `/admin/projects`, Overview Delivery, won → `ensureProjectFromOpportunity` | C.T1–C.T4 — [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
+| C | `agency_projects`, milestones, `/admin/projects`, Overview Delivery, won → `ensureProjectFromOpportunity` | C.T1–C.T4 signed 2026-12-14 — [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
+| D | `/delivery/[token]`, portal invites, `DeliveryPortalView` | D.T1–D.T3 signed 2026-12-14 — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
 
 ## Code delivery status (planning only)
 

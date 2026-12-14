@@ -68,6 +68,13 @@ async function cleanup() {
   await sql`DELETE FROM crm_opportunities WHERE name LIKE ${`${TAG}%`}`;
   await sql`DELETE FROM crm_people WHERE full_name LIKE ${`${TAG}%`}`;
   await sql`DELETE FROM crm_companies WHERE name LIKE ${`${TAG}%`}`;
+  await sql`
+    DELETE FROM payment_audit_logs
+    WHERE payment_link_id IN (
+      SELECT id FROM payment_links WHERE invoice_number LIKE ${`${TAG}%`}
+    )
+  `;
+  await sql`DELETE FROM payment_links WHERE invoice_number LIKE ${`${TAG}%`}`;
   console.log("Cleaned Phase C test rows.");
 }
 
@@ -101,7 +108,7 @@ async function seed() {
     ) VALUES (
       ${oppId}::uuid,
       ${OPP_NAME},
-      'reviewed',
+      'won',
       ${fitHigh},
       'manual',
       'linkedin',
@@ -111,12 +118,68 @@ async function seed() {
       ${now}::timestamptz
     )
   `;
+
+  const projectId = crypto.randomUUID();
+  await sql`
+    INSERT INTO agency_projects (
+      id, title, client_name, status, crm_opportunity_id, created_at, updated_at
+    ) VALUES (
+      ${projectId}::uuid,
+      ${OPP_NAME},
+      ${`${TAG} Client Co`},
+      'active',
+      ${oppId}::uuid,
+      ${now}::timestamptz,
+      ${now}::timestamptz
+    )
+  `;
+
+  let paymentLinkId = null;
+  const existingPl = await sql`
+    SELECT id FROM payment_links ORDER BY created_at DESC LIMIT 1
+  `;
+  if (existingPl[0]?.id) {
+    paymentLinkId = existingPl[0].id;
+  } else {
+    paymentLinkId = crypto.randomUUID();
+    const slug = `pct${crypto.randomBytes(4).toString("hex")}`;
+    const invoice = `${TAG}-${slug}`;
+    await sql`
+      INSERT INTO payment_links (
+        id, slug, customer_name, customer_email, currency, amount_usd, amount_local,
+        exchange_rate, status, line_items, invoice_number, created_at, updated_at
+      ) VALUES (
+        ${paymentLinkId}::uuid,
+        ${slug},
+        ${`${TAG} Payer`},
+        'phase-c-pay@example.invalid',
+        'USD',
+        100,
+        100,
+        1,
+        'DRAFT',
+        ${JSON.stringify([{ description: "Phase C test", amount: 100 }])}::jsonb,
+        ${invoice},
+        ${now}::timestamptz,
+        ${now}::timestamptz
+      )
+    `;
+  }
+
+  await sql`
+    UPDATE agency_projects
+    SET payment_link_id = ${paymentLinkId}::uuid, updated_at = ${now}::timestamptz
+    WHERE id = ${projectId}::uuid
+  `;
+
   console.log(
     JSON.stringify(
       {
         opportunityId: oppId,
+        projectId,
+        paymentLinkId,
         opportunityName: OPP_NAME,
-        note: "Mark stage Won in CRM to auto-create project (C.T1).",
+        note: "Won + project + payment link wired for C.T4 and Phase D portal tests.",
       },
       null,
       2,

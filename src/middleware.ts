@@ -30,6 +30,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/approve") ||
     pathname.startsWith("/branding") ||
     pathname.startsWith("/pay") ||
+    pathname.startsWith("/delivery") ||
     pathname.startsWith("/r/") ||
     pathname.includes(".")
   ) {
