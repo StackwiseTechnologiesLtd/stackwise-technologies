@@ -27,7 +27,7 @@ Use these **locally** for patterns when scoping the **next** integration. Do **n
 
 | Repo | Path (local) | Borrow |
 | ---- | ------------ | ------ |
-| **cmnd-ai-api** | `~/Documents/GitHub/cypruscodes/cmnd-ai-api` | Tool shape: name, description, category, `dangerous`, argument schema, `runCmd` — see `src/services/tools/built-in/`. OAuth/connection controllers under `app/controllers/tools/`. |
+| **cmnd-ai-api** | `~/Documents/GitHub/cypruscodes/cmnd-ai-api` | Tool shape: name, description, category, `dangerous`, argument schema, `runCmd` — see `src/services/tools/built-in/`. Activepieces community pieces: `src/services/tools/activepieces/community/` — Stackwise mirror: `src/lib/ops/marc-pieces/community/` ([MARC_PIECES.md](./MARC_PIECES.md)). |
 | **cmnd-ai-ui** | `~/Documents/GitHub/cypruscodes/cmnd-ai-ui` | Connection setup UX: `IntegrationComponents/`, integrations product flow, connection tables — **inspire** Stackwise `AdminHome` chips + `/admin` integration pages, not Ant Design parity. |
 
 **Stackwise mapping (CMND → Marc):**
