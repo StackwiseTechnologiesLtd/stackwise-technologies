@@ -15,10 +15,15 @@ Single source of truth for Marc **actions** (CMND `builtInToolSet`). Schema: `sr
 
 ## Where tools live
 
+Third-party layout (Activepieces-style): **[MARC_PIECES.md](./MARC_PIECES.md)** → `src/lib/ops/marc-pieces/community/`.
+
 | File | Role |
 | ---- | ---- |
-| **`src/lib/ops/marc-tool-registry.ts`** | **Metadata** — id, parameters, env, rules, intents |
-| **`src/lib/ops/marc-tool-runners.ts`** | **`run` functions** — CMND `runCmd` / Activepieces `runAsyncAction` |
+| **`marc-pieces/community/*/index.ts`** | **Piece** per vendor (auth + actions) |
+| **`marc-pieces/community/index.ts`** | Barrel (like CMND `community/index.ts`) |
+| **`marc-tool-registry.ts`** | Assembled metadata (pieces + legacy) |
+| **`marc-tool-runners.ts`** | Assembled `run` map |
+| **`marc-tool-registry-legacy.ts`** | Rows not migrated to a piece yet |
 | `marc-tool-definition.ts` | Schema + `defineMarcTool()` helper |
 | `marc-tool-runner.ts` | `MarcToolRunContext`, dispatch |
 | `marc-tool-invoke.ts` | LLM function parse + intent build |
