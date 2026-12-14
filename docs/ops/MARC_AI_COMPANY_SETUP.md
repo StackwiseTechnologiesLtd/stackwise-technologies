@@ -4,6 +4,8 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 **Setup checklist:** [COMPANY_SETUP_RUNBOOK.md](./COMPANY_SETUP_RUNBOOK.md) · `npm run ops:company-setup`.  
 For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
 
+**Boardy-inspired quality bar** (fit blocks, refuse weak queue, roadmap): [MARC_BOARDY_INSPIRATION.md](./MARC_BOARDY_INSPIRATION.md).
+
 ## What is already in the repo
 
 | Surface | Role |

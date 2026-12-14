@@ -417,12 +417,10 @@ export async function runOutreachCampaign(
           contextSummary: lead.context_summary,
           profileSummary: lead.profile_summary,
           compositeScore: lead.composite_score,
-          scoreReasons: parseReasons(lead.score_reasons),
+          scoreReasons,
           config,
           voice,
-          skipScoreThreshold:
-            lead.lead_source === "firecrawl" ||
-            process.env.GROWTH_OUTREACH_SKIP_SCORE === "1",
+          skipScoreThreshold: skipScore,
         });
         subjectLine = draft.subject;
         bodyText = draft.body;
@@ -460,6 +458,7 @@ export async function runOutreachCampaign(
             totals.no_email += 1;
             errorMessage = "SMTP not configured — draft logged in dev console only";
           }
+        }
         }
       }
     } catch (error) {

@@ -16,7 +16,7 @@ describe("marc-fit", () => {
       email: "founder@acme.com",
     });
     expect(result.ok).toBe(false);
-    expect(result.risk).toMatch(/floor/i);
+    expect(result.risk).toMatch(/ICP/i);
   });
 
   it("refuses excluded roles", () => {

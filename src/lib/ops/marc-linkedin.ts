@@ -13,6 +13,10 @@ import { syncLinkedInInboxWithPlaywright } from "@/lib/growth/run-linkedin-inbox
 import { isOpenRouterConfigured, openRouterChat } from "@/lib/growth/openrouter";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { requestApproval } from "@/lib/ops/approvals";
+import {
+  assessLinkedInThreadFit,
+  formatMarcFitBlock,
+} from "@/lib/ops/marc-fit";
 import type { GrowthSessionCookie } from "@/lib/growth/growth-session-cookie";
 
 function normalizeCookies(cookies: unknown): GrowthSessionCookie[] {
@@ -161,6 +165,22 @@ export async function marcDraftLinkedInReply(
     prior = null;
   }
 
+  if (!revisionInstruction?.trim()) {
+    const fit = assessLinkedInThreadFit(item);
+    if (!fit.ok) {
+      return {
+        text: [
+          `I'm not drafting a reply for this one.`,
+          "",
+          formatMarcFitBlock(fit),
+          "",
+          "Pick a message thread from *linkedin inbox* or sync again.",
+        ].join("\n"),
+        asked: null,
+      };
+    }
+  }
+
   const body = await composeLinkedInDirectMessage({
     item,
     revisionInstruction,
@@ -185,9 +205,12 @@ export async function marcDraftLinkedInReply(
   }
 
   const label = item.senderLabel ?? item.title ?? "them";
+  const fit = assessLinkedInThreadFit(item);
   return {
     text: [
       `Draft LinkedIn reply to *${label}*:`,
+      "",
+      formatMarcFitBlock(fit),
       "",
       body,
       "",
@@ -201,6 +224,15 @@ export async function marcQueueLinkedInReplyApproval(): Promise<string> {
   const latest = await getLatestLinkedInReplyDraft();
   if (!latest) {
     return "No LinkedIn draft waiting — say draft linkedin reply to [name] first.";
+  }
+
+  const queueFit = assessLinkedInThreadFit(latest.item);
+  if (!queueFit.ok) {
+    return [
+      "I won't queue this — fit isn't strong enough.",
+      "",
+      formatMarcFitBlock(queueFit),
+    ].join("\n");
   }
 
   const label = latest.item.senderLabel ?? latest.item.title ?? "LinkedIn contact";

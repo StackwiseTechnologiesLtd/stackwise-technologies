@@ -34,6 +34,7 @@ import { formatMarcAgencySearch } from "@/lib/ops/marc-agency-search";
 import { formatMarcRevenueSummary } from "@/lib/ops/marc-revenue-summary";
 import { formatMarcFunnelSummary } from "@/lib/admin/funnel";
 import { marcPromoteLeadsToCrm } from "@/lib/ops/marc-promote-crm";
+import { summarizeOutreachBatch } from "@/lib/ops/marc-fit";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -333,15 +334,19 @@ export async function handleMarcTurn(input: {
           delivery: "approval",
           onlyUndrafted: true,
         });
-        const waiting = items.filter((item) => item.status === "awaiting_approval").length;
-        if (waiting === 0) {
+        const batch = summarizeOutreachBatch(items);
+        if (batch.waiting === 0) {
+          const skipNote =
+            batch.lowFit > 0
+              ? ` ${batch.marcLines.join(" ")}`
+              : "";
           return {
-            text: "They're in CRM but I couldn't draft outreach (missing email or already drafted/sent).",
+            text: `They're in CRM but I couldn't draft outreach (missing email or already drafted/sent).${skipNote}`,
             asked: null,
           };
         }
         return {
-          text: `Drafted ${waiting} for approval. Nothing has gone out. Say approve when you want me to send.`,
+          text: batch.marcLines.join("\n"),
           asked: "approval",
         };
       },
@@ -444,15 +449,18 @@ export async function handleMarcTurn(input: {
           createdBy: "marc",
           delivery: "approval",
         });
-        const waiting = items.filter((item) => item.status === "awaiting_approval").length;
-        if (waiting === 0) {
+        const batch = summarizeOutreachBatch(items);
+        if (batch.waiting === 0) {
           return {
-            text: "I looked. Nothing new was ready to draft.",
+            text:
+              batch.lowFit > 0
+                ? batch.marcLines.join("\n")
+                : "I looked. Nothing new was ready to draft.",
             asked: null,
           };
         }
         return {
-          text: `Drafted ${waiting}. Nothing has gone out. Say approve when you want me to send them.`,
+          text: batch.marcLines.join("\n"),
           asked: "approval",
         };
       },
