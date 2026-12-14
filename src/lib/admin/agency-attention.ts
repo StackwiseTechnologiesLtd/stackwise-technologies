@@ -1,4 +1,5 @@
 import type { AgencyOverviewPayload } from "@/lib/admin/agency-overview-types";
+import { getCalComKeyExpiryAttention } from "@/lib/integrations/cal-com-key-expiry";
 import { isPlatformSessionActive } from "@/lib/growth/platform-session";
 import type { GrowthPlatform } from "@/lib/growth/types";
 
@@ -130,6 +131,8 @@ export function buildAgencyAttentionItems(
   }
   pushPlatformSignIn("linkedin", true);
   pushPlatformSignIn("x", false);
+  const calKey = getCalComKeyExpiryAttention();
+  if (calKey) items.push(calKey);
   return items;
 }
 

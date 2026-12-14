@@ -10,10 +10,19 @@ Marc and outreach use that link by default. With an API key, Marc can **list eve
 | -------- | ----- | ------- |
 | `NEXT_PUBLIC_CAL_COM_BOOKING_URL` | Worker var / `.env` | Public event link (e.g. `https://cal.com/stackwise-technologies/30min`) |
 | `CAL_COM_API_KEY` | **Secret** (`cf:secrets` / `.env.prod`) | Cal.com API v2 — Settings → Security → API keys (`cal_live_…`) |
+| `CAL_COM_API_KEY_EXPIRES_AT` | Var (not secret) | `YYYY-MM-DD` — Marc + Overview remind at 30 / 14 / 7 days (Cal.com also emails the key owner) |
 | `CAL_COM_EVENT_TYPE_ID` | Optional secret/var | Force slots by ID instead of slug + username from the public URL |
 | `TIMEZONE` | Worker | Slot display (default `Africa/Nairobi`) |
 
 Production: add `CAL_COM_API_KEY` to `.env.prod`, then `node scripts/sync-cloudflare-env.mjs .env.prod`. Never commit keys.
+
+Set expiry beside the key (comment in `.env.local` is fine for you; the app reads the date variable):
+
+```bash
+CAL_COM_API_KEY_EXPIRES_AT=2027-12-14
+```
+
+After rotation: new `CAL_COM_API_KEY`, update expiry, re-run `sync-cloudflare-env.mjs`. Reminders show on **Overview → Due soon**, the morning brief, `cal.com status`, and agency alert email when within 30 days.
 
 ## Marc phrases
 

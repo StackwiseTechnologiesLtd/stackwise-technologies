@@ -4,10 +4,16 @@ import {
   getCalComAvailableSlots,
   getCalComHealth,
 } from "@/lib/integrations/cal-com";
+import { getCalComKeyExpiryState } from "@/lib/integrations/cal-com-key-expiry";
 
 export async function formatMarcCalComStatus(): Promise<string> {
   const health = await getCalComHealth();
   const lines = ["*Cal.com*"];
+  const expiry = getCalComKeyExpiryState();
+  if (expiry.message) {
+    lines.push(expiry.message);
+  }
+
   if (!health.configured) {
     lines.push(
       "API key not on the Worker — Marc still uses your public booking link in drafts.",

@@ -2,6 +2,7 @@ import { getAgencyOverview } from "@/lib/admin/agency-overview";
 import { getCrmPipelineSummary } from "@/lib/crm/pipeline-summary";
 import { getCompanyPulse } from "@/lib/ops/company-pulse";
 import { listPendingApprovals } from "@/lib/ops/approvals";
+import { getCalComKeyExpiryState } from "@/lib/integrations/cal-com-key-expiry";
 import { getMarcOperatorContext } from "@/lib/ops/marc-operator-context";
 import { triageBriefLines } from "@/lib/ops/growth-triage-summary";
 import type { PipelineStatus } from "@/lib/growth/types";
@@ -36,8 +37,11 @@ export async function formatMarcCompanyBrief(): Promise<string> {
   } else {
     lines.push("Focus not set — tell Marc *save focus to …* when you know this week's priority.");
   }
-
   const detail: string[] = [];
+  const calExpiry = getCalComKeyExpiryState();
+  if (calExpiry.message && calExpiry.level !== "none") {
+    detail.push(`• ${calExpiry.message}`);
+  }
   if (pending.length > 0) {
     for (const item of pending.slice(0, 4)) {
       detail.push(`• Waiting: ${item.title}`);
