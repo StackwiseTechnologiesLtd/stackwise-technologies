@@ -36,6 +36,7 @@ export function approvalKindLabel(row: OperatorApproval): string {
   if (isFollowUp(row)) return "Follow-up";
   if (row.kind === "contract_send") return "Agreement";
   if (row.kind === "outreach_send") return "Outreach";
+  if (row.kind === "linkedin_reply") return "LinkedIn reply";
   return row.kind;
 }
 

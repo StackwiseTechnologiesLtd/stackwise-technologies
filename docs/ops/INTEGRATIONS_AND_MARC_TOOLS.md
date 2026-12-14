@@ -76,7 +76,7 @@ Order by **agency** need, not alphabetically. Revisit when a phase ships.
 | Priority | Integration / capability | Marc start | Notes |
 | -------- | ------------------------ | ---------- | ----- |
 | 1 | **Instagram 6.1–6.4** (in-repo) | reads → asks for reply | [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md) §6 |
-| 2 | **LinkedIn / X harvest** | reads | Connector + Growth; already partially wired |
+| 2 | **LinkedIn** (harvest + inbox cache) | reads → asks | Harvest via Growth Connect. **DMs/notifications:** sync on dev (`npm run growth:linkedin-inbox` or Marc *sync linkedin inbox*); Marc reads Neon on Worker. Draft reply → revise in chat → *queue linkedin reply* → Approvals; operator pastes send (no auto-DM yet). |
 | 3 | **Huginn / freehire** | reads (done); optional act | Ingest only unless a defined auto-action is approved |
 | 4 | **Paystack / payment links** | reads (**shipped**) | Marc: `revenue status` / `open invoices` · brief + Overview parity; no charge without human |
 | 5 | **Contracts** | reads + asks on send | Agreement queue tied to journey |

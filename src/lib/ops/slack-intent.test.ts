@@ -73,6 +73,26 @@ describe("Marc intent", () => {
     expect(classifyMarcIntent("instagram delivery status")).toEqual({
       type: "instagram_status",
     });
+    expect(classifyMarcIntent("linkedin inbox")).toEqual({ type: "linkedin_inbox" });
+    expect(classifyMarcIntent("sync linkedin inbox")).toEqual({ type: "linkedin_sync" });
+    expect(classifyMarcIntent("linkedin status")).toEqual({ type: "linkedin_status" });
+    expect(classifyMarcIntent("draft linkedin reply to Acme")).toEqual({
+      type: "linkedin_draft",
+      hint: "acme",
+      revision: null,
+    });
+    expect(classifyMarcIntent("queue linkedin reply for approval")).toEqual({
+      type: "linkedin_queue",
+    });
+    expect(classifyMarcIntent("make it shorter", "linkedin_reply")).toEqual({
+      type: "linkedin_draft",
+      hint: "",
+      revision: "make it shorter",
+    });
+    expect(classifyMarcIntent("approve the linkedin reply")).toEqual({
+      type: "approve",
+      target: "linkedin_reply",
+    });
     expect(classifyMarcIntent("promote the top fit to CRM")).toEqual({
       type: "promote_crm",
       hint: "top",
@@ -118,6 +138,12 @@ describe("Marc intent", () => {
     ];
     expect(pickApproval(pending, "latest")?.title).toBe("batch");
     expect(pickApproval(pending, "contract_send")?.title).toBe("agreement");
+    expect(
+      pickApproval(
+        [...pending, { kind: "linkedin_reply", title: "dm" }],
+        "linkedin_reply",
+      )?.title,
+    ).toBe("dm");
     expect(pickApproval([], "latest")).toBeNull();
   });
 

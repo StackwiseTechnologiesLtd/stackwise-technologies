@@ -27,6 +27,18 @@ export function workingMessage(intent: MarcIntent, userText?: string): string {
       return "I'll list Growth leads that still need triage.";
     case "instagram_status":
       return "I'll check Instagram connection and recent delivery health.";
+    case "linkedin_status":
+      return "I'll check LinkedIn sign-in and what's synced into the inbox cache.";
+    case "linkedin_inbox":
+      return "I'll list the latest LinkedIn messages and notifications from the last sync.";
+    case "linkedin_sync":
+      return "I'll pull LinkedIn messages and notifications with the connected session.";
+    case "linkedin_draft":
+      return intent.revision
+        ? "I'll revise the LinkedIn draft with your edits."
+        : "I'll draft a LinkedIn reply from the synced thread.";
+    case "linkedin_queue":
+      return "I'll queue this LinkedIn reply for your sign-off before you paste it.";
     case "agency_journey":
       return "I'll summarize reach-out → agreement → delivery from live CRM, contracts, and projects.";
     case "delivery_status":
@@ -87,6 +99,16 @@ export function toolLabelForIntent(intent: MarcIntent): string | undefined {
       return "Read Growth triage";
     case "instagram_status":
       return "Checked Instagram";
+    case "linkedin_status":
+      return "Checked LinkedIn";
+    case "linkedin_inbox":
+      return "Read LinkedIn inbox";
+    case "linkedin_sync":
+      return "Synced LinkedIn inbox";
+    case "linkedin_draft":
+      return "Drafted LinkedIn reply";
+    case "linkedin_queue":
+      return "Queued LinkedIn reply";
     case "agency_journey":
       return "Read agency journey";
     case "delivery_status":
@@ -188,6 +210,17 @@ export function toolStepsForIntent(intent: MarcIntent): MarcToolStep[] {
         { icon: "mail", label: "Listed due follow-ups" },
         { icon: "mail", label: "Drafted bumps for approval" },
       ];
+    case "linkedin_inbox":
+      return [{ icon: "search", label: "Read LinkedIn inbox" }];
+    case "linkedin_sync":
+      return [{ icon: "search", label: "Synced LinkedIn inbox" }];
+    case "linkedin_draft":
+      return [
+        { icon: "doc", label: "Read synced thread" },
+        { icon: "mail", label: "Drafted LinkedIn reply" },
+      ];
+    case "linkedin_queue":
+      return [{ icon: "mail", label: "Queued LinkedIn reply for approval" }];
     default: {
       const label = toolLabelForIntent(intent);
       return label ? [{ icon: "search", label }] : [];

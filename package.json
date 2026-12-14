@@ -47,6 +47,7 @@
     "growth:cookies:pull": "node scripts/growth-connector.mjs pull-cookies",
     "growth:connect": "node scripts/growth-connect.mjs",
     "growth:harvest": "node scripts/growth-harvest.mjs",
+    "growth:linkedin-inbox": "node scripts/growth-linkedin-inbox.mjs",
     "growth:x-hiring": "NODE_ENV=development GROWTH_HARVEST_JOB_MODE=1 npx tsx scripts/x-hiring-to-crm.ts",
     "growth:x-hiring:watch": "NODE_ENV=development node scripts/x-hiring-watch.mjs",
     "growth:x-hiring:run": "node scripts/x-hiring-run.mjs",

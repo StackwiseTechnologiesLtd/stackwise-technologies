@@ -181,6 +181,13 @@ function nextPickOptions(asked: PendingQuestion, title: string): string[] {
   if (asked === "followups") {
     return ["Who has not replied yet?", "What follow-ups are due?", "What should I work on today?"];
   }
+  if (asked === "linkedin_reply") {
+    return [
+      "Make it shorter and warmer",
+      "Queue linkedin reply for approval",
+      "Linkedin inbox",
+    ];
+  }
   return [followUps(title)[0], "What should I do next?", "What's waiting?"];
 }
 
