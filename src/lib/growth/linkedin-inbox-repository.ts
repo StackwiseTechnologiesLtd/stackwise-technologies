@@ -279,6 +279,30 @@ export async function getLinkedInReplyDraftById(draftId: string): Promise<Linked
   };
 }
 
+/** Idempotent approve: only from `awaiting_approval` (paste-send gate, no Graph). */
+export async function approveLinkedInReplyDraftOnce(
+  draftId: string,
+  approvalId: string,
+): Promise<"approved" | "already_approved" | "not_claimable"> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ id: string }>(
+    await sql`
+      UPDATE growth_linkedin_reply_drafts
+      SET status = 'approved', approval_id = ${approvalId}::uuid, updated_at = NOW()
+      WHERE id = ${draftId}::uuid
+        AND status = 'awaiting_approval'
+        AND (approval_id IS NULL OR approval_id = ${approvalId}::uuid)
+      RETURNING id
+    `,
+  );
+  if (rows[0]) return "approved";
+
+  const current = await getLinkedInReplyDraftById(draftId);
+  if (current?.status === "approved") return "already_approved";
+  return "not_claimable";
+}
+
 export async function updateLinkedInReplyDraft(
   draftId: string,
   patch: { bodyText?: string; status?: string; revisionNotes?: string | null; approvalId?: string },

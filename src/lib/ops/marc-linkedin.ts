@@ -238,6 +238,13 @@ export async function marcQueueLinkedInReplyApproval(): Promise<string> {
     ].join("\n");
   }
 
+  if (!latest.bodyText.trim()) {
+    return "Draft is empty — revise the LinkedIn reply before queuing for approval.";
+  }
+  if (!latest.itemId?.trim()) {
+    return "LinkedIn thread reference is missing; sync inbox and draft again.";
+  }
+
   const label = latest.item.senderLabel ?? latest.item.title ?? "LinkedIn contact";
   const approval = await requestOperatorApproval({
     kind: "linkedin_reply",

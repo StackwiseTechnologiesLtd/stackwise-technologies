@@ -23,6 +23,7 @@ import { sendPaymentLinkEmail } from "@/lib/emails/payments";
 import { savePaymentLink } from "@/lib/db/payment-links";
 import type { LineItem } from "@/lib/payments/types";
 import { sendContractAcceptedNotifyEmail } from "@/lib/emails/contracts";
+import { validateRecipientEmail } from "@/lib/growth/recipient-email";
 
 export type CreateContractInput = CreateContractEngagementSeed & {
   companyName?: string | null;
@@ -77,11 +78,19 @@ export async function approveAndSendContractToClient(
   if (!engagement) {
     throw new Error("Contract not found");
   }
+  if (engagement.status === "SENT" || engagement.sentAt) {
+    return engagement;
+  }
   if (engagement.status !== "PENDING_REVIEW" && engagement.status !== "FEEDBACK_RECEIVED") {
     throw new Error("Contract is not ready to send");
   }
   if (!engagement.bodyMarkdown.trim()) {
     throw new Error("Contract body is empty");
+  }
+
+  const deliverable = await validateRecipientEmail(engagement.customerEmail);
+  if (!deliverable.ok) {
+    throw new Error(deliverable.reason ?? "Invalid client email");
   }
 
   await sendContractClientEmail(engagement);
