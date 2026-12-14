@@ -1,6 +1,9 @@
 import { platformSessionCheck } from "@/lib/growth/connect-platform";
 import type { GrowthSessionCookie } from "@/lib/growth/growth-session-cookie";
-import { growthLinkedInInboxExtractInPage } from "@/lib/growth/linkedin-inbox-extract-in-page";
+import {
+  growthLinkedInInboxExtractInPage,
+  type LinkedInInboxExtract,
+} from "@/lib/growth/linkedin-inbox-extract-in-page";
 import { upsertLinkedInSyncItems } from "@/lib/growth/linkedin-inbox-repository";
 import { launchGrowthChromium } from "@/lib/growth/playwright-launch";
 import { reportSessionHealth } from "@/lib/growth/repository";
@@ -74,14 +77,18 @@ export async function syncLinkedInInboxWithPlaywright(
       timeout: 120_000,
     });
     await sleep(3000);
-    const messaging = await page.evaluate(growthLinkedInInboxExtractInPage);
+    const messaging = (await page.evaluate(
+      growthLinkedInInboxExtractInPage,
+    )) as LinkedInInboxExtract;
 
     await page.goto("https://www.linkedin.com/notifications/", {
       waitUntil: "domcontentloaded",
       timeout: 120_000,
     });
     await sleep(2500);
-    const notifPage = await page.evaluate(growthLinkedInInboxExtractInPage);
+    const notifPage = (await page.evaluate(
+      growthLinkedInInboxExtractInPage,
+    )) as LinkedInInboxExtract;
 
     const messages = await upsertLinkedInSyncItems(
       messaging.messages.map((row) => ({

@@ -1,5 +1,21 @@
+export type LinkedInInboxExtract = {
+  messages: Array<{
+    externalKey: string;
+    senderLabel: string;
+    preview: string;
+    threadUrl: string | null;
+    title: string;
+  }>;
+  notifications: Array<{
+    externalKey: string;
+    title: string;
+    preview: string;
+    occurredLabel: string;
+  }>;
+};
+
 /** In-page extractors for LinkedIn messaging + notifications (DOM changes often). */
-export function growthLinkedInInboxExtractInPage(): {
+export function growthLinkedInInboxExtractInPage(): LinkedInInboxExtract {
   messages: Array<{
     externalKey: string;
     senderLabel: string;
