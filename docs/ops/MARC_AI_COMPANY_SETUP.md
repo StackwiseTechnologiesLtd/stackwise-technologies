@@ -5,7 +5,8 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
 
 **Boardy-inspired quality bar** (fit blocks, refuse weak queue, roadmap): [MARC_BOARDY_INSPIRATION.md](./MARC_BOARDY_INSPIRATION.md).  
-**Cal.com** (Google-backed scheduling, API + MCP): [CAL_COM.md](./CAL_COM.md).
+**Cal.com** (Google-backed scheduling, API + MCP): [CAL_COM.md](./CAL_COM.md).  
+**Tool contracts** (CMND-style validation before integrations run): [MARC_TOOL_CONTRACTS.md](./MARC_TOOL_CONTRACTS.md).
 
 ## What is already in the repo
 

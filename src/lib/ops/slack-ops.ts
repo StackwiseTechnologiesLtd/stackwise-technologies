@@ -46,6 +46,10 @@ import {
 } from "@/lib/ops/marc-outcome-funnel";
 import { tryCaptureFocusFromChat } from "@/lib/ops/marc-operator-context";
 import { formatMarcCalComSlots, formatMarcCalComStatus } from "@/lib/ops/marc-cal";
+import {
+  marcIntentPreflight,
+  shouldRunMarcPreflight,
+} from "@/lib/ops/marc-tool-preflight";
 import { formatMarcTools, reportIntegrations } from "@/lib/ops/marc-tools";
 import {
   claimApprovalById,
@@ -213,6 +217,13 @@ export async function handleMarcTurn(input: {
   const approvalVia = input.via === "admin" ? "admin" : "slack";
   const intent = classifyMarcIntent(input.text, input.pendingQuestion);
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
+
+  if (shouldRunMarcPreflight(intent)) {
+    const preflight = await marcIntentPreflight(intent);
+    if (!preflight.ok) {
+      return { text: preflight.message, asked: null };
+    }
+  }
 
   if (intent.type === "status") {
     return statusReply(await listPendingApprovals(), await listFollowUpsDue(8));
