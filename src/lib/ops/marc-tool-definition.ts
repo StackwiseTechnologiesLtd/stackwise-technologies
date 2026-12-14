@@ -29,8 +29,8 @@ export type MarcEnvRequirement = {
 };
 
 /**
- * One callable Marc action — add rows in `marc-tool-registry.ts`.
- * Execution stays in `handleMarcTurn` (`slack-ops.ts`); wire the same `intents` in `slack-intent.ts`.
+ * One callable Marc action — metadata in `marc-tool-registry.ts`, `run` in `marc-tool-runners.ts`.
+ * Wire the same `intents` in `slack-intent.ts`. Use `defineMarcTool()` to co-locate when adding new modules.
  */
 export type MarcToolDefinition = {
   /** Stable id (snake_case). Used in tests, docs, and future structured tool calls. */

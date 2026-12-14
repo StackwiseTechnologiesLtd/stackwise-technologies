@@ -11,6 +11,7 @@ import {
   MARC_TOOL_REGISTRY,
   marcToolById,
 } from "@/lib/ops/marc-tool-registry";
+import { MARC_TOOL_RUNNERS } from "@/lib/ops/marc-tool-runners";
 
 describe("marc-tool-registry", () => {
   it("maps each intent to at most one tool action", () => {
@@ -34,6 +35,12 @@ describe("marc-tool-registry", () => {
       for (const actionId of tool.actionIds) {
         expect(marcContractById(actionId)).toBeDefined();
       }
+    }
+  });
+
+  it("every registry action has a run function", () => {
+    for (const tool of MARC_TOOL_REGISTRY) {
+      expect(MARC_TOOL_RUNNERS[tool.id], `missing run for ${tool.id}`).toBeTypeOf("function");
     }
   });
 

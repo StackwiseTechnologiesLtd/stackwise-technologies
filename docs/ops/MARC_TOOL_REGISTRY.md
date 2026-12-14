@@ -17,12 +17,14 @@ Single source of truth for Marc **actions** (CMND `builtInToolSet`). Schema: `sr
 
 | File | Role |
 | ---- | ---- |
-| **`src/lib/ops/marc-tool-registry.ts`** | **All actions** — edit this to add tools |
-| `marc-tool-definition.ts` | Schema types + JSON Schema export |
+| **`src/lib/ops/marc-tool-registry.ts`** | **Metadata** — id, parameters, env, rules, intents |
+| **`src/lib/ops/marc-tool-runners.ts`** | **`run` functions** — CMND `runCmd` / Activepieces `runAsyncAction` |
+| `marc-tool-definition.ts` | Schema + `defineMarcTool()` helper |
+| `marc-tool-runner.ts` | `MarcToolRunContext`, dispatch |
 | `marc-tool-invoke.ts` | LLM function parse + intent build |
 | `marc-tool-run.ts` | `invokeMarcTool` / `invokeMarcIntent` |
 | `slack-intent.ts` | Natural language → intent |
-| `slack-ops.ts` | `handleMarcTurn` execution |
+| `slack-ops.ts` | `handleMarcTurn` orchestration (preflight → runners → chat) |
 
 ## Three ways to run
 
@@ -68,7 +70,7 @@ Copy this template into `MARC_TOOL_REGISTRY` in `marc-tool-registry.ts`:
 Then:
 
 1. Add `my_vendor_ping` to `MarcIntent` in `slack-intent.ts` and a classifier phrase.
-2. Handle in `handleMarcTurn` in `slack-ops.ts`.
+2. Implement `run` in `marc-tool-runners.ts` under the same `id`.
 3. Map payload fields in `marc-intent-payload.ts` if the intent carries parameters.
 4. Add the action id to `MARC_INTEGRATION_GROUPS` (new group or existing `actionIds`).
 5. Tests in `marc-tool-registry.test.ts`.

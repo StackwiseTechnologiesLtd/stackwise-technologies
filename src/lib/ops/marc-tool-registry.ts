@@ -4,9 +4,10 @@
  * Manual checklist for a new action:
  * 1. Add a `MarcToolDefinition` object below (id, intents, parameters, env, rules).
  * 2. Add its id to an existing `MARC_INTEGRATION_GROUPS[].actionIds` or create a group.
- * 3. Parse/route in `slack-intent.ts` and handle in `slack-ops.ts` (`implementation.intent`).
- * 4. Extend `marcIntentFieldPayload` when parameters are new shapes.
- * 5. Tests in `marc-tool-registry.test.ts` + manual row in docs/ops/MARC_AI_COMPANY_SETUP.md.
+ * 3. Add `run` for the same `id` in `marc-tool-runners.ts` (CMND runCmd / Activepieces action).
+ * 4. Parse/route in `slack-intent.ts` (`implementation.intent` must match handler intent).
+ * 5. Extend `marcIntentFieldPayload` when parameters are new shapes.
+ * 6. Tests in `marc-tool-registry.test.ts` + manual row in docs/ops/MARC_AI_COMPANY_SETUP.md.
  */
 import type { MarcIntegrationGroup, MarcToolDefinition } from "@/lib/ops/marc-tool-definition";
 import {

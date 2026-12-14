@@ -16,6 +16,7 @@ export async function GET() {
   return NextResponse.json({
     schema: "marc-tool-registry/v1",
     registryFile: "src/lib/ops/marc-tool-registry.ts",
+    runnersFile: "src/lib/ops/marc-tool-runners.ts",
     invoke: {
       toolPath: "POST /api/admin/marc/tools/invoke",
       chatText: 'tool:calcom_status or {"name":"calcom_status","arguments":{}}',
