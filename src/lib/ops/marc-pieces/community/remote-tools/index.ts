@@ -65,9 +65,6 @@ export async function fetchMarcRemoteTools(): Promise<RemoteToolRow[]> {
   return Array.isArray(json.tools) ? json.tools : [];
 }
 
-/** @deprecated Use fetchMarcRemoteTools */
-export const fetchMarcExtensionTools = fetchMarcRemoteTools;
-
 export async function runMarcRemoteTool(
   toolName: string,
   props: Record<string, unknown>,
@@ -102,9 +99,6 @@ export async function runMarcRemoteTool(
     return { text: `Failed to run ${toolName}: ${message}`, asked: null };
   }
 }
-
-/** @deprecated Use runMarcRemoteTool */
-export const runMarcExtensionTool = runMarcRemoteTool;
 
 async function loadRemoteToolActions(): Promise<readonly MarcPieceAction[]> {
   const tools = await fetchMarcRemoteTools();
@@ -152,7 +146,3 @@ export const initRemoteToolsPiece = () =>
   });
 
 export const remoteToolsPiece = initRemoteToolsPiece();
-
-/** @deprecated Use remoteToolsPiece */
-export const marcExtensionPiece = remoteToolsPiece;
-export const initMarcExtensionPiece = initRemoteToolsPiece;

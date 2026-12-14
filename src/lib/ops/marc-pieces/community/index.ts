@@ -1,6 +1,6 @@
 /**
- * Community Marc pieces (pattern: cmnd-ai-api `activepieces/community/index.ts`).
- * Register one folder per third party; do not import the Activepieces monolith.
+ * Community Marc pieces (Activepieces-style folders, in-repo only).
+ * Register one folder per third party.
  */
 import { calComPiece } from "@/lib/ops/marc-pieces/community/cal-com";
 import { remoteToolsPiece } from "@/lib/ops/marc-pieces/community/remote-tools";
