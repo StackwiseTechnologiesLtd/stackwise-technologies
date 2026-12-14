@@ -136,7 +136,6 @@ export function buildMembersDirectory(input: {
       ? `${headcount} people · ${systemMembers.length} agent${systemMembers.length === 1 ? "" : "s"} in Stackwise admin`
       : `${headcount} people in Stackwise admin`;
   return { systemMembers, owners, portalMembers, summary };
-};
 }
 
 export function scopeChipLabels(scopes: PortalScopeId[]): string[] {
