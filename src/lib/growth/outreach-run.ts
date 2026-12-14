@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { sendEmail } from "@/lib/emails/sendEmail";
 import { formatOutreachCsv, formatOutreachMarkdown } from "@/lib/growth/outreach-export";
 import { buildPersonalizedEmailDraft } from "@/lib/growth/personalized-email-draft";
 import { chooseOutreachVoice, outreachAddressee } from "@/lib/growth/outreach-voice";
@@ -18,7 +17,7 @@ import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { outreachSendMode } from "@/lib/growth/outreach-send-mode";
 import { getIcpConfig } from "@/lib/growth/repository";
-import { hasDuplicateOutreachEmailSent } from "@/lib/outbound/outreach-dedupe";
+import { trySendGrowthOutreachEmail } from "@/lib/growth/outreach-send-one";
 import { requestOperatorApproval } from "@/lib/ops/approvals";
 import { assessOutreachLeadFit, formatMarcFitBlock } from "@/lib/ops/marc-fit";
 
@@ -433,19 +432,14 @@ export async function runOutreachCampaign(
         } else if (sendMode === "approval") {
           status = "awaiting_approval";
         } else {
-          const bodyHtml = textToHtmlParagraphs(bodyText);
-          const result = await sendEmail({
-            to: recipientEmail!,
-            template: "growth-outreach",
-            version: "0.0.1",
-            metadata: {
-              displayName: lead.full_name.split(/\s+/)[0] || "there",
-              subjectLine,
-              bodyText,
-              bodyHtml,
-            },
+          const send = await trySendGrowthOutreachEmail({
+            recipientEmail: recipientEmail!,
+            recipientName: lead.full_name,
+            subjectLine,
+            bodyText,
+            excludeItemId: itemId,
           });
-          if (result) {
+          if (send.outcome === "sent") {
             status = "sent";
             sentAt = new Date().toISOString();
             totals.sent += 1;
@@ -454,10 +448,21 @@ export async function runOutreachCampaign(
               SET pipeline_status = 'outreach', updated_at = NOW()
               WHERE id = ${lead.id}::uuid
             `;
-          } else {
+          } else if (send.outcome === "duplicate_skipped") {
+            status = "duplicate_skipped";
+            errorMessage = "Same recipient, subject, and body already sent recently";
+          } else if (send.outcome === "invalid_email") {
+            status = "invalid_email";
+            errorMessage = send.reason;
+            totals.invalid_email += 1;
+          } else if (send.outcome === "smtp_dev_log") {
             status = "smtp_dev_log";
             totals.no_email += 1;
             errorMessage = "SMTP not configured — draft logged in dev console only";
+          } else {
+            status = "failed";
+            totals.failed += 1;
+            errorMessage = send.message;
           }
         }
         }
@@ -596,6 +601,24 @@ export async function runOutreachCampaign(
   return { run, items };
 }
 
+async function releaseStuckOutreachSendsForRun(runId: string): Promise<number> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ id: string }>(
+    await sql`
+      UPDATE growth_outreach_items
+      SET
+        status = 'awaiting_approval',
+        error_message = 'Prior send timed out — safe to approve again'
+      WHERE run_id = ${runId}::uuid
+        AND status = 'sending'
+        AND created_at < NOW() - INTERVAL '15 minutes'
+      RETURNING id
+    `,
+  );
+  return rows.length;
+}
+
 async function claimOutreachItemForSend(itemId: string): Promise<ItemRow | null> {
   await ready();
   const sql = getSql();
@@ -618,6 +641,7 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
 }> {
   await ready();
   const sql = getSql();
+  await releaseStuckOutreachSendsForRun(runId);
   const itemRows = asRows<ItemRow>(
     await sql`
       SELECT *
@@ -650,27 +674,49 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
       continue;
     }
 
-    const deliverable = await validateRecipientEmail(recipientEmail);
-    if (!deliverable.ok) {
-      failed += 1;
-      await sql`
-        UPDATE growth_outreach_items
-        SET status = 'invalid_email', error_message = ${deliverable.reason ?? "Invalid email"}
-        WHERE id = ${claimed.id}::uuid
-      `;
-      continue;
-    }
-
     const bodyText = claimed.body_text;
     const subjectLine = claimed.subject_line;
-    if (
-      await hasDuplicateOutreachEmailSent({
-        recipientEmail,
-        subjectLine,
-        bodyText,
-        excludeItemId: claimed.id,
-      })
-    ) {
+    const send = await trySendGrowthOutreachEmail({
+      recipientEmail,
+      recipientName: claimed.recipient_name,
+      subjectLine,
+      bodyText,
+      excludeItemId: claimed.id,
+    });
+
+    if (send.outcome === "sent") {
+      sent += 1;
+      const parentId = followUpParentId(claimed.response_notes);
+      const followNote = parentId
+        ? `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`
+        : null;
+      await sql`
+        UPDATE growth_outreach_items
+        SET
+          status = 'sent',
+          sent_at = NOW(),
+          error_message = NULL,
+          response_notes = COALESCE(${followNote}, response_notes)
+        WHERE id = ${claimed.id}::uuid
+      `;
+      if (parentId && followNote) {
+        await sql`
+          UPDATE growth_outreach_items
+          SET
+            response_status = 'no_reply',
+            response_marked_at = NOW(),
+            response_notes = ${followNote}
+          WHERE id = ${parentId}::uuid
+        `;
+      }
+      if (claimed.lead_id) {
+        await sql`
+          UPDATE growth_leads
+          SET pipeline_status = 'outreach', updated_at = NOW()
+          WHERE id = ${claimed.lead_id}::uuid
+        `;
+      }
+    } else if (send.outcome === "duplicate_skipped") {
       skippedDuplicate += 1;
       await sql`
         UPDATE growth_outreach_items
@@ -679,67 +725,25 @@ export async function sendAwaitingOutreach(runId: string): Promise<{
           error_message = 'Same recipient, subject, and body already sent recently'
         WHERE id = ${claimed.id}::uuid
       `;
-      continue;
-    }
-
-    try {
-      const result = await sendEmail({
-        to: recipientEmail,
-        template: "growth-outreach",
-        version: "0.0.1",
-        metadata: {
-          displayName: (claimed.recipient_name ?? "there").split(/\s+/)[0] || "there",
-          subjectLine,
-          bodyText,
-          bodyHtml: textToHtmlParagraphs(bodyText),
-        },
-      });
-      if (result) {
-        sent += 1;
-        const parentId = followUpParentId(claimed.response_notes);
-        const followNote = parentId
-          ? `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`
-          : null;
-        await sql`
-          UPDATE growth_outreach_items
-          SET
-            status = 'sent',
-            sent_at = NOW(),
-            error_message = NULL,
-            response_notes = COALESCE(${followNote}, response_notes)
-          WHERE id = ${claimed.id}::uuid
-        `;
-        if (parentId && followNote) {
-          await sql`
-            UPDATE growth_outreach_items
-            SET
-              response_status = 'no_reply',
-              response_marked_at = NOW(),
-              response_notes = ${followNote}
-            WHERE id = ${parentId}::uuid
-          `;
-        }
-        if (claimed.lead_id) {
-          await sql`
-            UPDATE growth_leads
-            SET pipeline_status = 'outreach', updated_at = NOW()
-            WHERE id = ${claimed.lead_id}::uuid
-          `;
-        }
-      } else {
-        logged += 1;
-        await sql`
-          UPDATE growth_outreach_items
-          SET status = 'smtp_dev_log', error_message = 'SMTP not configured — draft logged in dev console only'
-          WHERE id = ${claimed.id}::uuid
-        `;
-      }
-    } catch (error) {
+    } else if (send.outcome === "invalid_email") {
       failed += 1;
-      const message = error instanceof Error ? error.message : "Outreach failed";
       await sql`
         UPDATE growth_outreach_items
-        SET status = 'failed', error_message = ${message}
+        SET status = 'invalid_email', error_message = ${send.reason}
+        WHERE id = ${claimed.id}::uuid
+      `;
+    } else if (send.outcome === "smtp_dev_log") {
+      logged += 1;
+      await sql`
+        UPDATE growth_outreach_items
+        SET status = 'smtp_dev_log', error_message = 'SMTP not configured — draft logged in dev console only'
+        WHERE id = ${claimed.id}::uuid
+      `;
+    } else {
+      failed += 1;
+      await sql`
+        UPDATE growth_outreach_items
+        SET status = 'failed', error_message = ${send.message}
         WHERE id = ${claimed.id}::uuid
       `;
     }
@@ -952,16 +956,18 @@ export async function sendDueFollowUps(limit = 8): Promise<{
   sent: number;
   failed: number;
   logged: number;
+  skippedDuplicate: number;
 }> {
   await ready();
   const due = await listFollowUpsDue(limit);
   if (due.length === 0) {
-    return { sent: 0, failed: 0, logged: 0 };
+    return { sent: 0, failed: 0, logged: 0, skippedDuplicate: 0 };
   }
   const sql = getSql();
   let sent = 0;
   let failed = 0;
   let logged = 0;
+  let skippedDuplicate = 0;
 
   for (const item of due) {
     const email = item.email?.trim();
@@ -969,50 +975,53 @@ export async function sendDueFollowUps(limit = 8): Promise<{
       failed += 1;
       continue;
     }
-    const deliverable = await validateRecipientEmail(email);
-    if (!deliverable.ok) {
-      failed += 1;
+    const copy = followUpCopy(item.name, item.subject);
+    const send = await trySendGrowthOutreachEmail({
+      recipientEmail: email,
+      recipientName: item.name,
+      subjectLine: copy.subject,
+      bodyText: copy.body,
+    });
+    if (send.outcome === "duplicate_skipped") {
+      skippedDuplicate += 1;
       await sql`
         UPDATE growth_outreach_items
-        SET response_notes = ${`follow-up skipped: ${deliverable.reason ?? "invalid email"}`}
+        SET response_notes = ${`follow-up skipped: duplicate send (${new Date().toISOString().slice(0, 10)})`}
         WHERE id = ${item.id}::uuid
       `;
       continue;
     }
-    const copy = followUpCopy(item.name, item.subject);
-    try {
-      const result = await sendEmail({
-        to: email,
-        template: "growth-outreach",
-        version: "0.0.1",
-        metadata: {
-          displayName: (item.name ?? "there").split(/\s+/)[0] || "there",
-          subjectLine: copy.subject,
-          bodyText: copy.body,
-          bodyHtml: textToHtmlParagraphs(copy.body),
-        },
-      });
-      if (!result) {
-        logged += 1;
-        continue;
-      }
-      sent += 1;
-      const note = `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`;
+    if (send.outcome === "invalid_email") {
+      failed += 1;
       await sql`
         UPDATE growth_outreach_items
-        SET
-          response_status = 'no_reply',
-          response_marked_at = NOW(),
-          response_notes = ${note}
+        SET response_notes = ${`follow-up skipped: ${send.reason}`}
         WHERE id = ${item.id}::uuid
       `;
-    } catch {
-      failed += 1;
+      continue;
     }
+    if (send.outcome === "smtp_dev_log") {
+      logged += 1;
+      continue;
+    }
+    if (send.outcome === "failed") {
+      failed += 1;
+      continue;
+    }
+    sent += 1;
+    const note = `${FOLLOW_UP_NOTE} ${new Date().toISOString().slice(0, 10)}`;
+    await sql`
+      UPDATE growth_outreach_items
+      SET
+        response_status = 'no_reply',
+        response_marked_at = NOW(),
+        response_notes = ${note}
+      WHERE id = ${item.id}::uuid
+    `;
     await new Promise((r) => setTimeout(r, 250));
   }
 
-  return { sent, failed, logged };
+  return { sent, failed, logged, skippedDuplicate };
 }
 
 export async function updateOutreachDraft(

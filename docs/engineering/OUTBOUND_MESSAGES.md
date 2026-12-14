@@ -11,7 +11,8 @@ Policy stub: `src/lib/outbound/message-guards.ts`.
 
 | Channel | Recipient | Dedupe |
 | ------- | --------- | ------ |
-| **Growth email** | `validateRecipientEmail` (syntax + MX) | `growth_outreach_items` — no resend to same lead in batch; prior `sent` rows |
+| **Growth email** | `trySendGrowthOutreachEmail` → `validateRecipientEmail` | Per-item dedupe (14d, same to/subject/body); approval path uses `claimOutreachItemForSend`; stuck `sending` >15m reset to `awaiting_approval` |
+| **Growth immediate / cron follow-ups** | same helper | same dedupe (no SMTP on duplicate) |
 | **Payment reminders** | Client email on link | `payment_link_reminder_deliveries` UNIQUE `(payment_link_id, day_key)` |
 | **Marc → Slack** | Channel / DM id | `marc_slack_deliveries.dedupe_key` UNIQUE; claim before post |
 | **Instagram campaigns** | `validateInstagramRecipient` (IGSID, not self) | UNIQUE `trigger_external_id`; `duplicate` skip; **one `sent` per `(campaign_id, recipient_igsid)`** → `duplicate_recipient` |

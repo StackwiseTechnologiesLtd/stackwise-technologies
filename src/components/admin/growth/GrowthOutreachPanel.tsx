@@ -26,6 +26,12 @@ function draftSender(body: string): string {
   return "Draft";
 }
 
+function outreachStatusLabel(status: string): string {
+  if (status === "duplicate_skipped") return "duplicate skipped";
+  if (status === "sending") return "sending…";
+  return status.replaceAll("_", " ");
+}
+
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-line bg-black/30 px-4 py-3">
@@ -459,7 +465,7 @@ export function GrowthOutreachPanel() {
                           {item.recipientName ?? item.companyName ?? "Lead"}
                         </p>
                         <p className="text-xs text-muted">
-                          {item.recipientEmail ?? "—"} · {item.status}
+                          {item.recipientEmail ?? "—"} · {outreachStatusLabel(item.status)}
                           {item.sentAt ? ` · ${new Date(item.sentAt).toLocaleString()}` : ""}
                         </p>
                         <p className="mt-1 line-clamp-1 text-xs text-muted">{item.subjectLine}</p>
@@ -477,6 +483,21 @@ export function GrowthOutreachPanel() {
                         />
                       </div>
                     </div>
+                  </li>
+                ))}
+              {runItems
+                .filter((item) => item.status === "duplicate_skipped")
+                .map((item) => (
+                  <li
+                    key={`dup-${item.id}`}
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm"
+                  >
+                    <p className="font-medium text-foreground">
+                      {item.recipientName ?? item.companyName ?? "Lead"} — duplicate skipped
+                    </p>
+                    <p className="text-xs text-muted">
+                      {item.recipientEmail ?? "—"} · {item.errorMessage ?? "Already sent recently"}
+                    </p>
                   </li>
                 ))}
               {!itemsLoading && runItems.length === 0 ? (
