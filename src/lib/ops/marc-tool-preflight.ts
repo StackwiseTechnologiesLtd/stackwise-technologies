@@ -7,19 +7,19 @@ import {
   formatMarcContractSpec,
   marcContractForIntent,
   validateMarcIntentFields,
-  type MarcToolContract,
+  type MarcToolDefinition,
 } from "@/lib/ops/marc-tool-contracts";
 import type { MarcIntent } from "@/lib/ops/slack-intent";
 
 export type MarcPreflightResult =
-  | { ok: true; contract: MarcToolContract | null }
+  | { ok: true; contract: MarcToolDefinition | null }
   | { ok: false; message: string };
 
 function envPresent(key: string): boolean {
   return Boolean(process.env[key]?.trim());
 }
 
-function checkEnv(contract: MarcToolContract): string | null {
+function checkEnv(contract: MarcToolDefinition): string | null {
   if (!contract.env) return null;
   const missing = contract.env.filter((row) => row.required && !envPresent(row.key));
   if (missing.length === 0) return null;
@@ -42,7 +42,7 @@ async function checkCalComSlots(): Promise<string | null> {
   return null;
 }
 
-function checkRuntime(contract: MarcToolContract, intent: MarcIntent): string | null {
+function checkRuntime(contract: MarcToolDefinition, intent: MarcIntent): string | null {
   if (contract.runtime !== "local_only") return null;
   if (process.env.NODE_ENV !== "production") return null;
   if (intent.type === "linkedin_sync" && process.env.GROWTH_LINKEDIN_SYNC === "1") {

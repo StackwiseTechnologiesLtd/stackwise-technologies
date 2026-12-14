@@ -1,6 +1,6 @@
 # Marc tool contracts (CMND-style)
 
-Marc does not call integrations with guessed shapes. Each **intent that reads or mutates agency data** has a contract in `src/lib/ops/marc-tool-contract-registry.ts` (fields, env, rules), validated in `marc-tool-preflight.ts` before `handleMarcTurn` runs the handler.
+Marc does not call integrations with guessed shapes. Each **intent that reads or mutates agency data** is a row in `MARC_TOOL_REGISTRY` (`src/lib/ops/marc-tool-registry.ts`), validated in `marc-tool-preflight.ts` before `handleMarcTurn` runs the handler. Schema: `marc-tool-definition.ts`. See [MARC_TOOL_REGISTRY.md](./MARC_TOOL_REGISTRY.md).
 
 Pattern borrowed from **cmnd-ai-api** `CMNDTool`: `argumentSchema`, `dangerous`, prerequisites. Stackwise uses:
 
@@ -10,7 +10,7 @@ Pattern borrowed from **cmnd-ai-api** `CMNDTool`: `argumentSchema`, `dangerous`,
 | `dangerous` | `gate: "asks"` → Approvals |
 | `prerequisites` | `env[]`, `requiresDatabase`, `runtime: "local_only"`, preflight checks |
 | `runCmd` | `handleMarcTurn` branch per `MarcIntent` |
-| Tool grouping | `MARC_TOOLS[].contractIds` ↔ `marcToolIds` on contracts |
+| Tool grouping | `MARC_INTEGRATION_GROUPS[].actionIds` ↔ `MarcToolDefinition.group` |
 
 ## Flow
 

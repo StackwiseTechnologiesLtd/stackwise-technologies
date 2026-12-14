@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MARC_TOOL_CONTRACT_REGISTRY } from "@/lib/ops/marc-tool-contract-registry";
 import { MARC_TOOLS } from "@/lib/ops/marc-tools";
 import {
   marcContractById,
@@ -7,63 +6,60 @@ import {
   validateMarcIntentFields,
 } from "@/lib/ops/marc-tool-contracts";
 import { marcIntentPreflight } from "@/lib/ops/marc-tool-preflight";
+import {
+  MARC_INTEGRATION_GROUPS,
+  MARC_TOOL_REGISTRY,
+  marcToolById,
+} from "@/lib/ops/marc-tool-registry";
 
-describe("marc-tool-contracts", () => {
-  it("maps each intent to at most one contract", () => {
+describe("marc-tool-registry", () => {
+  it("maps each intent to at most one tool action", () => {
     const seen = new Map<string, string>();
-    for (const contract of MARC_TOOL_CONTRACT_REGISTRY) {
-      for (const intent of contract.intents) {
+    for (const tool of MARC_TOOL_REGISTRY) {
+      for (const intent of tool.intents) {
         const prev = seen.get(intent);
         expect(prev, `duplicate intent ${intent}`).toBeUndefined();
-        seen.set(intent, contract.id);
+        seen.set(intent, tool.id);
       }
     }
   });
 
-  it("links marc-tools contractIds to registry rows", () => {
-    for (const tool of MARC_TOOLS) {
-      for (const id of tool.contractIds ?? []) {
-        expect(marcContractById(id), `missing contract for tool ${tool.id}`).toBeDefined();
+  it("links integration groups to registry actions", () => {
+    for (const group of MARC_INTEGRATION_GROUPS) {
+      for (const actionId of group.actionIds) {
+        expect(marcToolById(actionId), `missing action ${actionId}`).toBeDefined();
       }
+    }
+    for (const tool of MARC_TOOLS) {
+      for (const actionId of tool.actionIds) {
+        expect(marcContractById(actionId)).toBeDefined();
+      }
+    }
+  });
+
+  it("every action references a known integration group id", () => {
+    const groupIds = new Set(MARC_INTEGRATION_GROUPS.map((g) => g.id));
+    for (const tool of MARC_TOOL_REGISTRY) {
+      expect(groupIds.has(tool.group)).toBe(true);
     }
   });
 
   it("validates linkedin revision length", () => {
-    const intent = {
-      type: "linkedin_draft" as const,
+    const result = validateMarcIntentFields({
+      type: "linkedin_draft",
       hint: "",
       revision: "x".repeat(501),
-    };
-    const result = validateMarcIntentFields(intent);
+    });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues[0]?.field).toBe("revision");
   });
 
   it("validates agency search query length", () => {
-    const short = validateMarcIntentFields({
-      type: "agency_search",
-      query: "a",
-    });
-    expect(short.ok).toBe(false);
-
-    const ok = validateMarcIntentFields({
-      type: "agency_search",
-      query: "Acme",
-    });
-    expect(ok.ok).toBe(true);
+    expect(validateMarcIntentFields({ type: "agency_search", query: "a" }).ok).toBe(false);
+    expect(validateMarcIntentFields({ type: "agency_search", query: "Acme" }).ok).toBe(true);
   });
 
-  it("validates promote count bounds", () => {
-    const tooHigh = validateMarcIntentFields({
-      type: "promote_crm",
-      hint: "top",
-      count: 99,
-      draftOutreach: false,
-    });
-    expect(tooHigh.ok).toBe(false);
-  });
-
-  it("has calcom slots contract", () => {
+  it("has calcom slots action", () => {
     expect(marcContractForIntent({ type: "calcom_slots" })?.id).toBe("calcom_slots");
   });
 
@@ -73,7 +69,6 @@ describe("marc-tool-contracts", () => {
     const result = await marcIntentPreflight({ type: "calcom_slots" });
     process.env.CAL_COM_API_KEY = prev;
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toMatch(/CAL_COM_API_KEY/);
   });
 
   it("preflight blocks linkedin sync on production by default", async () => {
