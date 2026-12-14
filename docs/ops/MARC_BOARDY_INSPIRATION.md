@@ -28,7 +28,7 @@ This doc maps what to borrow from Boardy and what we already ship.
 
 1. **Richer operator profile** — UI on admin home; tie focus to ICP config edits.
 2. **Weekly funnel in standup** — append 30-day outreach stats to morning Slack automatically.
-3. **Google Calendar** — propose slots in drafts; CC-Marc booking after approval (diagnostic CTA).
+3. **Cal.com auto-book** — after approval, create booking via API (slots + link reads shipped; create booking TBD).
 4. **Handoff ingest** — external AI drafts → Approvals (Boardy “ChatGPT emails Boardy” pattern).
 5. **First-run onboarding** — 3–4 discovery turns on first Slack/admin thread.
 6. **Lead scoring graph** — embeddings or structured fit on `growth_leads` + CRM (agency-sized “world model”).

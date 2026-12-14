@@ -94,6 +94,8 @@ describe("Marc intent", () => {
       target: "linkedin_reply",
     });
     expect(classifyMarcIntent("outreach stats")).toEqual({ type: "outreach_funnel" });
+    expect(classifyMarcIntent("cal.com status")).toEqual({ type: "calcom_status" });
+    expect(classifyMarcIntent("next slots")).toEqual({ type: "calcom_slots" });
     expect(classifyMarcIntent("save focus to fixed builds")).toEqual({
       type: "operator_context",
       action: "patch",

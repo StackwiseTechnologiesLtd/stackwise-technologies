@@ -29,6 +29,7 @@ Session flow (similar to cmnd `testConnection` + `AppConnectionStatus`):
 
 ```bash
 NEXT_PUBLIC_CAL_COM_BOOKING_URL=https://cal.com/stackwise-technologies/30min
+CAL_COM_API_KEY=cal_live_…   # optional — Marc slot reads; see docs/ops/CAL_COM.md
 ```
 
 4. Connector secret (local machine + production Worker):

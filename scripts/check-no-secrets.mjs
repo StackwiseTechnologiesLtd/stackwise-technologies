@@ -11,6 +11,7 @@ const PATTERNS = [
   { name: "Stripe secret key", re: /sk_live_[a-zA-Z0-9]{20,}/ },
   { name: "Paystack live secret", re: /sk_live_[a-f0-9]{32,}/ },
   { name: "Generic AWS key", re: /AKIA[0-9A-Z]{16}/ },
+  { name: "Cal.com live API key", re: /cal_live_[a-zA-Z0-9]{16,}/ },
 ];
 
 const SKIP = new Set([

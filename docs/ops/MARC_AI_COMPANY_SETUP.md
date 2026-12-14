@@ -4,7 +4,8 @@ How the **agent layer** (Marc) lines up with integrations and agency ops. For po
 **Setup checklist:** [COMPANY_SETUP_RUNBOOK.md](./COMPANY_SETUP_RUNBOOK.md) · `npm run ops:company-setup`.  
 For **which third-party to add next** and how CMND repos inform (not replace) our stack, see [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md).
 
-**Boardy-inspired quality bar** (fit blocks, refuse weak queue, roadmap): [MARC_BOARDY_INSPIRATION.md](./MARC_BOARDY_INSPIRATION.md).
+**Boardy-inspired quality bar** (fit blocks, refuse weak queue, roadmap): [MARC_BOARDY_INSPIRATION.md](./MARC_BOARDY_INSPIRATION.md).  
+**Cal.com** (Google-backed scheduling, API + MCP): [CAL_COM.md](./CAL_COM.md).
 
 ## What is already in the repo
 
@@ -73,3 +74,4 @@ CRM pipeline, agency journey, delivery projects, promote/outreach (outreach **as
 | M.12 | After 8:00 standup window, trigger `/marc/standup` twice | Only one standup in Slack (dedupe + DO day flag) |
 | M.13 | `save focus to diagnostics this month` then *What should I work on today?* | Brief includes Focus; Marc chat facts reference it |
 | M.14 | `outreach stats` | 30-day drafted / sent / replied / booked summary |
+| M.15 | `cal.com status` / `next slots` (with `CAL_COM_API_KEY`) | Event types or opening times + booking link |
