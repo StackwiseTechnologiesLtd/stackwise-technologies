@@ -7,6 +7,9 @@ vi.mock("@/lib/admin/agency-overview", () => ({
       draftPaymentLinks: 1,
       paidLast30Days: 4,
       pendingAgreements: 1,
+      openInvoicesStale7d: 0,
+      openInvoicesStale30d: 0,
+      agreementsStale14d: 0,
       activeSubscriptions: 3,
       recentPaymentLinks: [
         {
@@ -30,6 +33,16 @@ vi.mock("@/lib/admin/agency-overview", () => ({
       ],
     },
     growth: { triageLeads: 0 },
+    operations: { pendingApprovals: 1, followUpsDue: 0 },
+    brand: { publishedBrands: 0, portalMembers: 0 },
+    integrations: {
+      ingestSecretConfigured: true,
+      services: [],
+      platformSessions: [],
+    },
+    delivery: { dueSoon: [] },
+    jobApplications: { stats: { total: 0, awaiting: 0, applied: 0 }, recent: [] },
+    crm: { activeOpportunities: 0, byStage: [], recent: [] },
     instagram: { status: { dryRunMode: false }, metrics: { failedThisWeek: 0, queuedNow: 0 } },
   })),
 }));

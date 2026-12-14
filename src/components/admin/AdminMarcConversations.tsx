@@ -65,7 +65,7 @@ function MiniSpark() {
 export function AdminMarcConversations() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [saved, setSaved] = useState<MarcThread[]>([]);
+  const [saved] = useState<MarcThread[]>(() => loadMarcThreads());
   const [server, setServer] = useState<ServerConversation[]>([]);
   const [deliveries, setDeliveries] = useState<SlackDelivery[]>([]);
   const [ready, setReady] = useState(false);
@@ -93,8 +93,14 @@ export function AdminMarcConversations() {
   }, []);
 
   useEffect(() => {
-    setSaved(loadMarcThreads());
-    void Promise.all([loadServer(), loadDeliveries()]).finally(() => setReady(true));
+    let cancelled = false;
+    void (async () => {
+      await Promise.all([loadServer(), loadDeliveries()]);
+      if (!cancelled) setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [loadServer, loadDeliveries]);
 
   const threads = useMemo(() => {

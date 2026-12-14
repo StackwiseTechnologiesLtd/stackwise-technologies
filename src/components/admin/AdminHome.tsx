@@ -631,8 +631,8 @@ export function AdminHome({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
-  const [previous, setPrevious] = useState<Thread[]>([]);
-  const [threadsHydrated, setThreadsHydrated] = useState(false);
+  const [previous, setPrevious] = useState<Thread[]>(() => loadMarcThreads());
+  const [threadsHydrated] = useState(true);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -644,11 +644,6 @@ export function AdminHome({
   const [copied, setCopied] = useState<number | null>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
   const speechRef = useRef<{ stop: () => void } | null>(null);
-
-  useEffect(() => {
-    setPrevious(loadMarcThreads());
-    setThreadsHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (!threadsHydrated) return;

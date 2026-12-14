@@ -2,7 +2,7 @@ import { isCalComApiConfigured } from "@/lib/integrations/cal-com";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { bookingUrl } from "@/lib/booking";
 import type { MarcToolGate } from "@/lib/ops/marc-tool-definition";
-import { MARC_INTEGRATION_GROUPS } from "@/lib/ops/marc-tool-registry";
+import { MARC_INTEGRATION_GROUPS } from "@/lib/ops/marc-tool-registry-legacy";
 
 export type { MarcToolGate };
 

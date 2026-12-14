@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/db/postgres", () => ({
+  isDatabaseConfigured: () => true,
+}));
 
 vi.mock("@/lib/ops/marc-tools", () => ({
   formatMarcTools: () => "Tools list",
@@ -33,8 +37,16 @@ vi.mock("@/lib/growth/outreach-run", () => ({
 }));
 
 describe("handleMarcTurn autonomy intents", () => {
+  const prevDatabaseUrl = process.env.DATABASE_URL;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.DATABASE_URL = "postgres://test:test@127.0.0.1:5432/test";
+  });
+
+  afterEach(() => {
+    if (prevDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prevDatabaseUrl;
   });
 
   const base = {
