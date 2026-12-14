@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automatable Phase 0 + partial Phase A checks (see docs/ops/PHASE_A_RUNBOOK.md).
+ * Automatable Phase 0 + partial Phase A checks (see docs/ops/PHASE_A_MANUAL_CHECKLIST.md).
  *
  *   node scripts/phase-a-check.mjs              # local: secrets, wrangler vars, test
  *   node scripts/phase-a-check.mjs --lint         # include eslint
@@ -171,7 +171,7 @@ async function main() {
     );
     process.exit(0);
   }
-  console.log("One or more checks failed. See docs/ops/PHASE_A_RUNBOOK.md.");
+  console.log("One or more checks failed. See docs/ops/PHASE_A_MANUAL_CHECKLIST.md.");
   process.exit(1);
 }
 

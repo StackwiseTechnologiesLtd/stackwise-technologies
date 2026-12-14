@@ -200,7 +200,7 @@ Agency **Phase A.T6**: one harvest run per week minimum; sessions must show **ac
 
 **Failure playbook:** `challenge` → re-login platform in browser, re-upload cookies. No signals 24h after harvest → verify connector secret, cookie expiry, and that harvest script exited 0 (not sandbox-only local DB).
 
-See [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md) for full Agency Phase A checklist.
+See [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) for Agency Phase A checklist.
 
 ## Roadmap
 

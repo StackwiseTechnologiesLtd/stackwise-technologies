@@ -1,14 +1,15 @@
-# Phase A — Stabilize (prod trust)
+# Phase A — Stabilize (production trust)
 
-**Parent:** [PHASE_A_RUNBOOK.md](./PHASE_A_RUNBOOK.md) · [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A.
+**Goal:** Operators trust Growth, Instagram, and ingest in **production** without ad-hoc SQL.
 
-**2026-12-14:** Integrations Instagram **6.1–6.4** are ☑ in [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md). Agency **B–G** are ☑. This checklist is what remains for **Phase A** and **Phase 0**.
+**Parent:** [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A. **2026-12-14:** Instagram **6.1–6.4** ☑; agency **B–G** ☑ ([AGENCY_PHASE_SIGNOFFS.md](./AGENCY_PHASE_SIGNOFFS.md)). **Open:** Phase **0**, **A.T4–A.T6** (ingest + connector).
 
-## Automated / CLI (re-run anytime)
+## Automated / CLI
 
 ```bash
+npm run ops:phase-a-check              # secrets, wrangler vars, tests
 npm run ops:phase-a-check -- --lint
-npm run ops:phase-a-check -- --prod    # webhook + ingest (.env.prod)
+npm run ops:phase-a-check -- --prod    # + prod webhook + ingest (.env.prod)
 npm run check:no-secrets
 npm run db:migrate && npm run db:migrate:prod   # 46 migration files
 ```
@@ -17,39 +18,56 @@ npm run db:migrate && npm run db:migrate:prod   # 46 migration files
 | ---- | --------- |
 | **0.T2** / tests | `npm test` green |
 | **0.T3** / **A.T4** | `check-no-secrets` exit 0 |
-| **0.T4** | `wrangler.jsonc` has empty `vars`; secrets via `cf:secrets` |
+| **0.T4** | `wrangler.jsonc` empty `vars`; secrets via `cf:secrets` |
 | **6.x regression** | `INSTAGRAM_SMOKE_BASE=http://localhost:3000 npm run integrations:instagram:smoke` (optional) |
 
-Instagram deep steps (if re-proving): [INSTAGRAM_PHASE_6_1_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6_2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md), [6_3_4](../integrations/INSTAGRAM_PHASE_6_3_4_MANUAL.md).
+Instagram regression steps: [INSTAGRAM_PHASE_6_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_MANUAL.md).
 
-## Still required for Phase A sign-off
+## Execution order
 
-| ID | Action | Pass when |
-| -- | ------ | --------- |
-| **0.T1** | New agent chat; ask for large unrelated feature | Narrows scope / cites Ponytail |
-| **A.T5** | Prod `POST /api/admin/integrations/ingest` with secret | `200`; probe lead in Growth inbox |
-| **A.T6** | Connector harvest; sessions on `/admin/integrations` | Active sessions; new signal ≤24h or documented blocker |
-
-**Optional prod spot-check** (already signed under 6.x): **6.1.T4** second-user `GUIDE` comment; **6.3.T3** inbox reply; **6.4.T3** promote to CRM.
-
-### A.T5
-
-1. `npm run cf:secrets` from `.env.prod`
-2. `INGEST_URL=https://stackwisetechnologies.com/api/admin/integrations/ingest npm run integrations:smoke`  
-   or `scripts/huginn-ingest-smoke.mjs`
-
-### A.T6
-
-```bash
-npm run growth:connect
-npm run growth:harvest   # or linkedin hiring per policy
+```text
+1. Phase 0 (0.T1–0.T4)     → INTEGRATIONS_BUILD_PLAN progress §0
+2. Agency A.T5–A.T6        → prod ingest + Growth connector
+3. Mark Phase A ☑ in AGENCY_OPS progress table
 ```
 
-## Sign-off
+## Phase 0 — Ponytail
 
-When **0.T1–T4** and **A.T4–A.T6** pass, update:
+| Step | Action | Pass |
+| ---- | ------ | ---- |
+| 0.T1 | New agent chat; ask for unrelated large feature | Narrows scope / cites Ponytail |
+| 0.T2 | `npm run lint` && `npm test` | Green |
+| 0.T3 | `node scripts/check-no-secrets.mjs` | Exit 0 |
+| 0.T4 | `wrangler.jsonc` has empty `vars`, secrets via `cf:secrets` | No keys in git |
 
-- [INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md) — Phase **0** row
-- [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) — Phase **A** row
+## Agency A.T1–A.T6
 
-Copy blocks in [PHASE_A_RUNBOOK.md](./PHASE_A_RUNBOOK.md#sign-off-block-copy-when-done) (Instagram rows already ☑).
+| Step | Action | Expected |
+| ---- | ------ | -------- |
+| **A.T1** | Prod: comment `GUIDE` → private DM | 6.1.T4–T9 on production host |
+| **A.T2** | Prod: manual reply in IG inbox | 6.3.T3 pass |
+| **A.T3** | Promote IG lead to CRM | 6.4.T3 pass |
+| **A.T4** | `check-no-secrets` on `main` | Exit 0 |
+| **A.T5** | `POST /api/admin/integrations/ingest` with prod secret | `200`; lead in Growth inbox |
+| **A.T6** | Connector harvest; sessions on `/admin/integrations` | New signals ≤24h or logged blocker |
+
+**A.T5:**
+
+1. `npm run cf:secrets` from `.env.prod`
+2. `INGEST_URL=https://stackwisetechnologies.com/api/admin/integrations/ingest npm run integrations:smoke` or `scripts/huginn-ingest-smoke.mjs`
+
+**A.T6:** `npm run growth:connect`, `npm run growth:harvest` — [GROWTH_ENGINE.md § Connector ops](../GROWTH_ENGINE.md#connector-ops-phase-a).
+
+## Sign-off (when done)
+
+**INTEGRATIONS_BUILD_PLAN.md** — Phase **0**:
+
+```markdown
+| 0 Ponytail | ☑ | <initials> | YYYY-MM-DD | 0.T1–T4 |
+```
+
+**AGENCY_OPS_BUILD_PLAN.md:**
+
+```markdown
+| A — Stabilize | ☑ | <initials> | YYYY-MM-DD | A.T4–A.T6 + Phase 0 |
+```

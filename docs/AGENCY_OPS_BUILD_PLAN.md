@@ -66,10 +66,10 @@ Record **date + initials** when all manual tests for a phase pass.
 | A — Stabilize | ☐ | | | IG **6.1–6.4** ☑ (integrations log); open: **0.T1–T4**, **A.T4–A.T6** (ingest + connector) — [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) |
 | B — Daily ops | ☑ | agent | 2026-12-14 | B.T1–B.T5 — Cursor browser + `/api/admin/agency/attention` parity with Overview Due soon (3/3); B.T3 email send not dry-run (recipients configured) |
 | C — Projects | ☑ | agent | 2026-12-14 | C.T1–C.T4 — browser + seed script; payment link FK to existing invoice |
-| D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
-| E — Revenue automation | ☑ | agent | 2026-12-14 | E.T1 aging on `/admin/payment-links`; E.T2b dry cron OK (`eligible` 0 without live stale invoices); E.T3 paid pay URL + View receipt — [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
-| F — Search + reporting | ☑ | agent | 2026-12-14 | F.T1 agency search API (CRM + invoice hits); F.T2 funnel activeTotal = stage sum; F.T3 CSV export — [ops/PHASE_F_MANUAL_CHECKLIST.md](./ops/PHASE_F_MANUAL_CHECKLIST.md) |
-| G — Team / RBAC | ☑ | agent | 2026-12-14 | Members scopes + role presets; portal/API guards; assignee + mine filters; CRM stage actor — [ops/PHASE_G_MANUAL_CHECKLIST.md](./ops/PHASE_G_MANUAL_CHECKLIST.md) |
+| D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass |
+| E — Revenue automation | ☑ | agent | 2026-12-14 | E.T1 aging on `/admin/payment-links`; E.T2b dry cron OK (`eligible` 0 without live stale invoices); E.T3 paid pay URL + View receipt |
+| F — Search + reporting | ☑ | agent | 2026-12-14 | F.T1 agency search API (CRM + invoice hits); F.T2 funnel activeTotal = stage sum; F.T3 CSV export |
+| G — Team / RBAC | ☑ | agent | 2026-12-14 | Members scopes + role presets; portal/API guards; assignee + mine filters; CRM stage actor |
 
 ---
 
@@ -87,7 +87,7 @@ Operators trust Growth, Instagram, and ingest in **production** without ad-hoc S
 | A.2 | Phase **0** sign-off (Ponytail, `check-no-secrets`, no keys in `wrangler.jsonc`) | Progress log integrations §0 |
 | A.3 | Document prod URLs and webhook targets | [INSTAGRAM_PROD_URLS.md](./INSTAGRAM_PROD_URLS.md) |
 | A.4 | Run `npm run cf:secrets` / ingest secret present; smoke ingest from prod or CI | `scripts/huginn-ingest-smoke.mjs`, `INTEGRATIONS_INGEST_SECRET` |
-| A.5 | **Connector runbook**: who runs harvest, where (VPS/Mac), calendar for session refresh | [GROWTH_ENGINE.md](./GROWTH_ENGINE.md#connector-ops-phase-a), [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md) |
+| A.5 | **Connector runbook**: who runs harvest, where (VPS/Mac), calendar for session refresh | [GROWTH_ENGINE.md](./GROWTH_ENGINE.md#connector-ops-phase-a), [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) |
 | A.6 | Optional: cron or uptime check posting to ingest health | `GET /api/admin/integrations/status` + external ping |
 
 ### Manual test flow — Phase A
@@ -355,7 +355,7 @@ Ship Overview changes **with** the phase that owns the data—not ahead of schem
 
 ## Suggested next actions (operators)
 
-1. **Close Phase A:** `npm run ops:phase-a-check -- --prod --lint`, ingest smoke (**A.T5**), connector harvest + session health (**A.T6**), Phase **0** row — [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md).
+1. **Close Phase A:** `npm run ops:phase-a-check -- --prod --lint`, ingest smoke (**A.T5**), connector harvest + session health (**A.T6**), Phase **0** row — [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md).
 2. **Operate the stack:** weekly Overview + `agency:alerts:preview`; CRM **Assigned to me**; projects + delivery portal; funnel export; members/roles for contractors.
 3. **Deploy:** commit → CI → `db:migrate:prod` when migrations change → `cf:secrets` / Worker deploy — [ops/COMPANY_SETUP_RUNBOOK.md](./ops/COMPANY_SETUP_RUNBOOK.md).
 4. **Pause by default:** new Instagram features, LinkedIn/X harvest expansion, and bulk Marc connectors until explicitly reopened ([AI_COMPANY_ROADMAP.md](./ops/AI_COMPANY_ROADMAP.md)).
@@ -367,11 +367,6 @@ Ship Overview changes **with** the phase that owns the data—not ahead of schem
 | Phase | Status | Manual checklist |
 | ----- | ------ | ---------------- |
 | A | Open | [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) |
-| B | ☑ 2026-12-14 | [ops/PHASE_B_MANUAL_CHECKLIST.md](./ops/PHASE_B_MANUAL_CHECKLIST.md) |
-| C | ☑ 2026-12-14 | [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
-| D | ☑ 2026-12-14 | [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
-| E | ☑ 2026-12-14 | [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
-| F | ☑ 2026-12-14 | [ops/PHASE_F_MANUAL_CHECKLIST.md](./ops/PHASE_F_MANUAL_CHECKLIST.md) |
-| G | ☑ 2026-12-14 | [ops/PHASE_G_MANUAL_CHECKLIST.md](./ops/PHASE_G_MANUAL_CHECKLIST.md) |
+| B–G | ☑ 2026-12-14 | [ops/AGENCY_PHASE_SIGNOFFS.md](./ops/AGENCY_PHASE_SIGNOFFS.md) (regression) |
 
 **Agents:** Agency **B–G** are done—do not re-open phases without user request. Prefer Ponytail diffs for bugs and operator asks. Integrations **6.x** is signed off; **Phase 0** and Agency **A** (ingest/connector) remain the trust gate for “prod ready.”

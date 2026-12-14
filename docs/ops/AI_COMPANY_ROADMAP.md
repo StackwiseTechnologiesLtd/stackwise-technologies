@@ -26,7 +26,7 @@ Single view of **what Marc + admin are for** and **what to focus on now**. Deep 
 
 ## Critical path (now)
 
-1. **Close Agency Phase A** (non-IG): Phase **0** row, **A.T4–A.T6** (secrets CI, prod ingest, connector cadence) — [PHASE_A_RUNBOOK.md](./PHASE_A_RUNBOOK.md).
+1. **Close Agency Phase A** (non-IG): Phase **0** row, **A.T4–A.T6** (secrets CI, prod ingest, connector cadence) — [PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md).
 2. **Ship + migrate prod** after code changes: `npm run db:migrate:prod` (currently **46** SQL files), `cf:secrets`, Worker deploy — [COMPANY_SETUP_RUNBOOK.md](./COMPANY_SETUP_RUNBOOK.md).
 3. **Run the business on B–G** — do not start new “phases” unless there is a named operator need.
 

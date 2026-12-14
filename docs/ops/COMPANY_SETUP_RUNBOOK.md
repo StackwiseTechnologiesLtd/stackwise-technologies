@@ -70,14 +70,9 @@ Cron on the Growth Mac: see [AUTONOMOUS_OPERATOR.md](./AUTONOMOUS_OPERATOR.md).
 
 Use these in weekly rhythm—not one-time setup:
 
-| Phase | Where | Checklist |
-| ----- | ----- | --------- |
-| **B** | Overview, CRM tasks, alerts | [PHASE_B_MANUAL_CHECKLIST.md](./PHASE_B_MANUAL_CHECKLIST.md) |
-| **C** | `/admin/projects` | [PHASE_C_MANUAL_CHECKLIST.md](./PHASE_C_MANUAL_CHECKLIST.md) |
-| **D** | `/delivery/[token]` | [PHASE_D_MANUAL_CHECKLIST.md](./PHASE_D_MANUAL_CHECKLIST.md) |
-| **E** | Payment links aging, reminders, `/pay` receipt | [PHASE_E_MANUAL_CHECKLIST.md](./PHASE_E_MANUAL_CHECKLIST.md) |
-| **F** | `/admin/funnel`, agency search | [PHASE_F_MANUAL_CHECKLIST.md](./PHASE_F_MANUAL_CHECKLIST.md) |
-| **G** | `/admin/members`, assignee + **Assigned to me** | [PHASE_G_MANUAL_CHECKLIST.md](./PHASE_G_MANUAL_CHECKLIST.md) |
+| Phase | Where | Regression steps |
+| ----- | ----- | ---------------- |
+| **B–G** | See [AGENCY_PHASE_SIGNOFFS.md](./AGENCY_PHASE_SIGNOFFS.md) | B.T1–G.T4 + seed scripts |
 
 ## 7. Progress tables (when tests pass)
 
