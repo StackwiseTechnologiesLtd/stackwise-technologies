@@ -118,14 +118,17 @@ Rules:
     userParts.push("Write the reply.");
   }
 
-  const text = await openRouterChat(
+  const result = await openRouterChat(
     [
       { role: "system", content: system },
       { role: "user", content: userParts.join("\n\n") },
     ],
     { maxTokens: 280, temperature: 0.45 },
   );
-  return text.trim() || `Thanks for the note — open to a short call.\n\n${booking}`;
+  if ("error" in result) {
+    return `Thanks for the note — open to a short call.\n\n${booking}`;
+  }
+  return result.text.trim() || `Thanks for the note — open to a short call.\n\n${booking}`;
 }
 
 export async function marcSyncLinkedInInbox(): Promise<string> {
