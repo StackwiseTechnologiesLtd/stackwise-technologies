@@ -2,6 +2,8 @@
 
 Use this after `npm run ops:phase-a-check -- --lint` is green. Parent runbook: [PHASE_A_RUNBOOK.md](./PHASE_A_RUNBOOK.md).
 
+**Social deferred:** Instagram § and connector **A.T6** (LinkedIn/X harvest) are **on hold**. Use [AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md) for the active non-social path (Agency B/C/E, ingest **A.T5**, Phase 0).
+
 **Before manual IG:** `npm run ops:phase-a-preflight` — prints active account, GUIDE `media_id`, delivery history, and Growth session status from Neon.
 
 ## Already verified (automated / CLI)

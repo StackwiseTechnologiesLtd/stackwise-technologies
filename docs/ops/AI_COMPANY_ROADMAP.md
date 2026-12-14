@@ -24,18 +24,20 @@ Single view of **what Marc + admin are for** and **what to do next**. Deep detai
 
 ## Critical path (do this first)
 
-**Production trust — Agency Phase A** ([PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md))
+**Operator choice (Dec 2025):** **Social channels paused** — no new Instagram / LinkedIn / X Marc tools, no Phase 6 manual sign-off push, no connector harvest work until deliberately resumed. Existing IG automation in prod stays as-is; do not expand scope.
 
-**No second IG account for now:** complete **6.1.T1–T3, T5–T9**, ingest, and connector first; defer **6.1.T4** until another IG user can comment on the guide post.
+**Active path — agency software (non-social)**
 
-1. **Instagram 6.1.T4** (when a test IG user exists) — comment → DM → delivery `sent`.
-2. **6.2 → 6.3** (triggers, inbox reply in window).
-3. **6.4** when ready (promote IG lead to CRM).
-4. **A.T5** ingest smoke with prod secret.
-5. **A.T6** connector harvest + LinkedIn/X **active** on `/admin/integrations`.
-6. Update progress tables in integrations doc §0 and §6.x and agency doc Phase A.
+1. **Agency B** — CRM tasks, saved views, agency alert email vs Overview parity ([AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) B.T1–B.T5).
+2. **Agency C** — Projects/milestones in weekly rhythm (C.T1–C.T4; prod migrate).
+3. **Agency E** — Revenue aging + reminders (mostly code-shipped; sign-off + client status when ready).
+4. **Stabilize (non-social)** — Phase **0.T4** secrets discipline; **A.T5** ingest smoke if using Huginn/freehire; Marc admin + Slack parity.
 
-Nothing new should expand Marc **asks** on Instagram until **6.3** is signed off.
+**Deferred (social / harvest)**
+
+- Instagram **6.1–6.4** manual tests ([PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md) § Instagram).
+- **A.T6** LinkedIn/X connector harvest.
+- Marc **instagram_*** / **linkedin_*** expansion beyond current read tools.
 
 **Parallel (operators):** Marc chats + Slack dedupe — migrate **0039**, sync Worker `DATABASE_URL`, optional `MARC_SLACK_TEAM_ID`.
 
@@ -68,14 +70,16 @@ Nothing new should expand Marc **asks** on Instagram until **6.3** is signed off
 
 ## Next Marc integrations (one at a time)
 
-Per [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md):
+Per [INTEGRATIONS_AND_MARC_TOOLS.md](./INTEGRATIONS_AND_MARC_TOOLS.md). **Social rows paused** until the team reopens harvest/IG.
 
 | # | Capability | Gate progression |
 | - | ---------- | ---------------- |
-| 1 | Instagram 6.x | `reads` → **asks** for reply (after 6.3) |
-| 2 | LinkedIn / X | `reads` (sessions on integrations hub) |
-| 3 | Alert thresholds | `reads` via brief + email (B.5–B.6) |
-| 4 | Calendar / content | optional `reads` for publish queue |
+| 1 | Alert thresholds | `reads` via brief + email (B.5–B.6) |
+| 2 | Projects / delivery | `reads` + milestone tools (Phase C) |
+| 3 | Revenue | `reads` (`revenue status`); no new payment connectors |
+| — | *Paused:* Instagram 6.x | `reads` only — no new **asks** |
+| — | *Paused:* LinkedIn / X | sessions + harvest |
+| — | *Optional:* Calendar / content | publish queue `reads` |
 
 Do not import CMND/Activepieces connectors in bulk.
 
