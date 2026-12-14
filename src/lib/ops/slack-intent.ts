@@ -10,6 +10,14 @@ import {
   normalizeMarcText,
 } from "@/lib/ops/marc-follow-up-intent";
 import { parsePromoteRequest } from "@/lib/ops/marc-promote-crm";
+import {
+  isLinkedInInboxPhrase,
+  isLinkedInQueuePhrase,
+  isLinkedInStatusPhrase,
+  isLinkedInSyncPhrase,
+  parseLinkedInDraftHint,
+  parseLinkedInRevisionInstruction,
+} from "@/lib/ops/marc-linkedin-intent";
 
 function parseAgencySearchQueryFromText(text: string): string | null {
   return parseAgencySearchQuery(text);
@@ -17,7 +25,7 @@ function parseAgencySearchQueryFromText(text: string): string | null {
 import type { AgencyProjectStatus } from "@/lib/agency/types";
 import type { PipelineStatus } from "@/lib/growth/types";
 
-export type ApprovalTarget = "latest" | "contract_send" | "outreach_send";
+export type ApprovalTarget = "latest" | "contract_send" | "outreach_send" | "linkedin_reply";
 
 export type MarcIntent =
   | { type: "send_followups" }
@@ -34,6 +42,11 @@ export type MarcIntent =
   | { type: "ingest_summary"; source: "huginn" | "freehire" | "all" }
   | { type: "inbox_triage" }
   | { type: "instagram_status" }
+  | { type: "linkedin_status" }
+  | { type: "linkedin_inbox" }
+  | { type: "linkedin_sync" }
+  | { type: "linkedin_draft"; hint: string; revision: string | null }
+  | { type: "linkedin_queue" }
   | { type: "promote_crm"; hint: string | null; count: number; draftOutreach: boolean }
   | { type: "agency_journey" }
   | { type: "delivery_status" }
@@ -46,7 +59,7 @@ export type MarcIntent =
   | { type: "status" }
   | { type: "chat" };
 
-export type PendingQuestion = "approval" | "followups" | null;
+export type PendingQuestion = "approval" | "followups" | "linkedin_reply" | null;
 
 const BARE_YES =
   /^(yes|yep|yeah|approve|approved|send it|go ahead|do it|ship it)\b/;
@@ -66,6 +79,7 @@ function normalize(text: string): string {
 
 function targetFrom(text: string): ApprovalTarget {
   if (/\b(agreement|contract)\b/.test(text)) return "contract_send";
+  if (/\blinkedin\b/.test(text) && /\b(reply|message|draft)\b/.test(text)) return "linkedin_reply";
   if (/\boutreach\b/.test(text) || /\bemails?\b/.test(text)) return "outreach_send";
   return "latest";
 }
@@ -191,6 +205,24 @@ export function classifyMarcIntent(
     !/\b(check integrations|integration status)\b/.test(normalized)
   ) {
     return { type: "instagram_status" };
+  }
+
+  if (isLinkedInSyncPhrase(text)) return { type: "linkedin_sync" };
+  if (isLinkedInStatusPhrase(text)) return { type: "linkedin_status" };
+  if (isLinkedInInboxPhrase(text)) return { type: "linkedin_inbox" };
+  if (isLinkedInQueuePhrase(text)) return { type: "linkedin_queue" };
+
+  const draftHint = parseLinkedInDraftHint(text);
+  if (draftHint !== null) {
+    return { type: "linkedin_draft", hint: draftHint, revision: null };
+  }
+
+  if (pending === "linkedin_reply") {
+    const revision = parseLinkedInRevisionInstruction(text);
+    if (revision) {
+      return { type: "linkedin_draft", hint: "", revision };
+    }
+    if (isLinkedInQueuePhrase(text)) return { type: "linkedin_queue" };
   }
   if (
     /^(no|nope|deny|stop|hold off|hold|don't|do not)\b/.test(normalized) ||
