@@ -16,6 +16,8 @@ export type UserProfileMenuItemId =
 export type UserProfileMenuProps = {
   name?: string;
   email?: string;
+  /** Folk / Ink avatar image URL (e.g. from `userAvatarUrl`). */
+  avatarSrc?: string;
   initials?: string;
   roleLabel?: string;
   activeItemId?: UserProfileMenuItemId;
@@ -35,6 +37,7 @@ function initialsFromName(name: string): string {
 export function UserProfileMenu({
   name = "Sam Carter",
   email = "sam@ledgerly.com",
+  avatarSrc,
   initials: initialsProp,
   roleLabel = "Admin",
   activeItemId: activeProp = "preferences",
@@ -63,9 +66,20 @@ export function UserProfileMenu({
   return (
     <nav className={`sw-profile-menu ${className}`.trim()} aria-label="Account menu">
       <header className="flex items-start gap-3 border-b border-[var(--admin-border)] px-4 py-3.5">
-        <span className="sw-profile-menu-avatar" aria-hidden>
-          {avatarLabel}
-        </span>
+        {avatarSrc ? (
+          <img
+            src={avatarSrc}
+            alt=""
+            width={40}
+            height={40}
+            className="sw-profile-menu-avatar sw-profile-menu-avatar-img"
+            decoding="async"
+          />
+        ) : (
+          <span className="sw-profile-menu-avatar" aria-hidden>
+            {avatarLabel}
+          </span>
+        )}
         <div className="min-w-0 flex-1 pt-0.5">
           <p className="truncate text-sm font-semibold text-foreground">{name}</p>
           <p className="truncate text-xs text-muted">{email}</p>

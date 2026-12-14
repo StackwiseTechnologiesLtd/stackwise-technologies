@@ -1,12 +1,3 @@
-import { createHash } from "node:crypto";
-
-export function gravatarUrl(email: string, size = 64): string {
-  const hash = createHash("md5")
-    .update(email.trim().toLowerCase())
-    .digest("hex");
-  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=identicon`;
-}
-
 export function initialsFromEmail(email: string): string {
   const local = email.split("@")[0] ?? "";
   const parts = local.split(/[._-]+/).filter(Boolean);

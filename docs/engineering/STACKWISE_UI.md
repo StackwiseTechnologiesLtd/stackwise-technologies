@@ -24,6 +24,7 @@ Shared pickers and lists for the admin shell. **Prefer `@/components/stackwise` 
 | `SignInPage` | Sign-in + two-step verification auth layout |
 | `RunCreditsCard` | Run credits usage — donut, balance, actions, agent breakdown |
 | `UserProfileMenu` | Account popover — profile header, settings list, theme toggle, log out |
+| User avatars (Inkfolk) | `userAvatarUrl` / `userAvatarUrlForEmail` in `@/lib/avatars` — folk style, deterministic seed; served at `/api/v1/{style}/svg` |
 | `TranscriptDiffDrawer` | Eval regression drawer — version transcript diff, prompt diff, diverging runs |
 | `LiveConsoleDrawer` | Security scan live console — steps, streaming log, findings, run controls |
 | `RepoScanDrawer` | Repo security drawer — history chart, branches, findings, scan settings |

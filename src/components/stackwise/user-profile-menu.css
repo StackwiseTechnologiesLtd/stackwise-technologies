@@ -23,6 +23,13 @@
   color: #7ec0eb;
 }
 
+.sw-profile-menu-avatar-img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: transparent;
+}
+
 .sw-profile-menu-role {
   border-radius: 0.375rem;
   border: 1px solid var(--admin-border);

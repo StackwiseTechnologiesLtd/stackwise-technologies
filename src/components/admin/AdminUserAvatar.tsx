@@ -1,7 +1,6 @@
 "use client";
 
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
-import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
 export function AdminUserAvatar({
@@ -51,12 +50,13 @@ export function AdminUserAvatar({
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <Image
+        <img
           src={avatarUrl}
           alt=""
           width={px}
           height={px}
           className={`${box} object-cover`}
+          decoding="async"
         />
       </button>
 

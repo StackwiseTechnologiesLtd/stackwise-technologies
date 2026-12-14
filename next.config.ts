@@ -27,15 +27,6 @@ const nextConfig: NextConfig = {
         },
       }
     : {}),
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "www.gravatar.com",
-        pathname: "/avatar/**",
-      },
-    ],
-  },
   async rewrites() {
     return {
       beforeFiles: [

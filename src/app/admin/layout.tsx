@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Hedvig_Letters_Serif } from "next/font/google";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ClientProviders } from "@/components/ClientProviders";
 import { getAdminSession } from "@/lib/auth/session";
-import { gravatarUrl } from "@/lib/gravatar";
+import { userAvatarUrlForEmail } from "@/lib/avatars/user-avatar.server";
 import { createPageMetadata } from "@/lib/metadata";
 import "../../styles/globals.css";
 import "../../styles/brand-document.css";
@@ -36,7 +36,10 @@ export const metadata = createPageMetadata({
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const session = await getAdminSession();
   const user = session
-    ? { email: session.email, avatarUrl: gravatarUrl(session.email, 72) }
+    ? {
+        email: session.email,
+        avatarUrl: userAvatarUrlForEmail(session.email, { size: 72 }),
+      }
     : null;
 
   return (

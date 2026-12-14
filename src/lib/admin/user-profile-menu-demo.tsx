@@ -1,6 +1,7 @@
 "use client";
 
 import { UserProfileMenu } from "@/components/stackwise/UserProfileMenu";
+import { userAvatarUrl } from "@/lib/avatars/oddfolk";
 import { useToast } from "@/components/ToastProvider";
 import { useState } from "react";
 
@@ -10,6 +11,8 @@ export function UserProfileMenuDemo() {
 
   return (
     <UserProfileMenu
+      name="Sam Carter"
+      avatarSrc={userAvatarUrl({ name: "Sam Carter", size: 80 })}
       theme={theme}
       activeItemId="preferences"
       onThemeChange={setTheme}
