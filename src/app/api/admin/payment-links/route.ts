@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
 import { listPaymentLinks } from "@/lib/db/payment-links";
 import { createPaymentLink } from "@/lib/payments/actions";
-import { sendPaymentLinkEmail } from "@/lib/emails/payments";
+import { sendValidatedPaymentLinkInvoice } from "@/lib/payments/payment-email-send";
 import type { LineItem } from "@/lib/payments/types";
 import type { PaymentMethodsOption } from "@/lib/payments/payment-methods";
 
@@ -59,7 +59,13 @@ export async function POST(request: Request) {
 
     let saved = link;
     if (body.sendEmail) {
-      await sendPaymentLinkEmail(link);
+      const emailResult = await sendValidatedPaymentLinkInvoice(link);
+      if (emailResult.outcome === "duplicate_skipped") {
+        return NextResponse.json({ error: emailResult.reason }, { status: 409 });
+      }
+      if (emailResult.outcome === "invalid_email") {
+        return NextResponse.json({ error: emailResult.reason }, { status: 400 });
+      }
       const { savePaymentLink } = await import("@/lib/db/payment-links");
       saved = await savePaymentLink({
         ...link,

@@ -1,5 +1,6 @@
 import { getPaymentLinkById, savePaymentLink } from "@/lib/db/payment-links";
 import { logPaymentAudit } from "@/lib/db/payment-audit";
+import { sendValidatedPaymentReceipts } from "@/lib/payments/payment-email-send";
 import { maybeSendPaymentReceipts } from "@/lib/payments/receipts";
 import {
   isManualPaymentMethod,
@@ -111,5 +112,14 @@ export async function resendPaymentReceipt(linkId: string): Promise<PaymentLink>
     updatedAt: Date.now(),
   });
 
-  return (await maybeSendPaymentReceipts(cleared)) ?? cleared;
+  const result = await sendValidatedPaymentReceipts(cleared, { forceResend: true });
+  if (result.outcome === "duplicate_skipped") {
+    throw new Error(result.reason);
+  }
+  if (result.outcome === "invalid_email") {
+    throw new Error(result.reason);
+  }
+
+  const refreshed = await getPaymentLinkById(linkId);
+  return refreshed ?? cleared;
 }

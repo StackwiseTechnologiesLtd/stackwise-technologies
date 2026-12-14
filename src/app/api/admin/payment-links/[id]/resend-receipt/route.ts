@@ -23,7 +23,11 @@ export async function POST(
     return NextResponse.json({ link });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to send receipt";
-    const status = message.includes("not found") ? 404 : 400;
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("last few minutes")
+        ? 409
+        : 400;
     return NextResponse.json({ error: message }, { status });
   }
 }

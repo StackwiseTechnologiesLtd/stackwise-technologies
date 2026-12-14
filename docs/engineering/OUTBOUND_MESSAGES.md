@@ -13,7 +13,8 @@ Policy stub: `src/lib/outbound/message-guards.ts`.
 | ------- | --------- | ------ |
 | **Growth email** | `trySendGrowthOutreachEmail` → `validateRecipientEmail` | Per-item dedupe (14d, same to/subject/body); approval path uses `claimOutreachItemForSend`; stuck `sending` >15m reset to `awaiting_approval` |
 | **Growth immediate / cron follow-ups** | same helper | same dedupe (no SMTP on duplicate) |
-| **Payment reminders** | Client email on link | `payment_link_reminder_deliveries` UNIQUE `(payment_link_id, day_key)` |
+| **Payment invoices / receipts** | `validatePaymentCustomerEmail` + `payment-email-send.ts` | Invoice: audit dedupe 3m unless intentional resend; receipt: `receipt_sent_at` + audit dedupe on force resend |
+| **Payment reminders** | validate before claim | `payment_link_reminder_deliveries` UNIQUE `(payment_link_id, day_key)` per agency day |
 | **Marc → Slack** | Channel / DM id | `marc_slack_deliveries.dedupe_key` UNIQUE; claim before post |
 | **Instagram campaigns** | `validateInstagramRecipient` (IGSID, not self) | UNIQUE `trigger_external_id`; `duplicate` skip; **one `sent` per `(campaign_id, recipient_igsid)`** → `duplicate_recipient` |
 | **Instagram manual inbox** | Same as DM | Inbound: UNIQUE `external_message_id`; outbound: `hasRecentDuplicateOutboundMessage` (3 min, same body) → HTTP 409 |

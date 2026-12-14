@@ -14,7 +14,10 @@ import {
   releasePaymentLinkReminder,
 } from "@/lib/admin/invoice-reminders-repository";
 import { sendEmail } from "@/lib/emails/sendEmail";
-import { sendPaymentLinkReminderEmail } from "@/lib/emails/payments";
+import {
+  sendValidatedPaymentLinkReminder,
+  validatePaymentCustomerEmail,
+} from "@/lib/payments/payment-email-send";
 import type { PaymentLink } from "@/lib/payments/types";
 
 export type InvoiceReminderRunResult =
@@ -122,6 +125,13 @@ export async function runInvoicePaymentReminders(options?: {
       continue;
     }
 
+    const valid = await validatePaymentCustomerEmail(link);
+    if (!valid.ok) {
+      failed += 1;
+      console.warn("[invoice-reminder] invalid email", link.id, valid.reason);
+      continue;
+    }
+
     const claimed = await claimPaymentLinkReminder({
       paymentLinkId: link.id,
       dayKey,
@@ -133,7 +143,12 @@ export async function runInvoicePaymentReminders(options?: {
     }
 
     try {
-      await sendPaymentLinkReminderEmail(link);
+      const emailResult = await sendValidatedPaymentLinkReminder(link);
+      if (emailResult.outcome !== "sent") {
+        skippedDuplicate += 1;
+        await releasePaymentLinkReminder(link.id, dayKey);
+        continue;
+      }
       sent += 1;
       sentLinks.push({
         id: link.id,

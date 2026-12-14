@@ -1,5 +1,5 @@
-import { sendPaymentReceiptEmails } from "@/lib/emails/payments";
 import { getPaymentLinkById, savePaymentLink } from "@/lib/db/payment-links";
+import { sendValidatedPaymentReceipts } from "@/lib/payments/payment-email-send";
 import type { PaymentLink } from "@/lib/payments/types";
 
 export async function maybeSendPaymentReceipts(
@@ -9,13 +9,14 @@ export async function maybeSendPaymentReceipts(
     return link;
   }
 
-  await sendPaymentReceiptEmails(link);
+  const result = await sendValidatedPaymentReceipts(link);
+  if (result.outcome !== "sent") {
+    console.warn("[payments] receipt not sent", link.id, result);
+    return link;
+  }
 
-  return savePaymentLink({
-    ...link,
-    receiptSentAt: Date.now(),
-    updatedAt: Date.now(),
-  });
+  const refreshed = await getPaymentLinkById(link.id);
+  return refreshed ?? link;
 }
 
 export async function finalizePaidPayment(

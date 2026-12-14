@@ -19,7 +19,7 @@ import type {
 } from "@/lib/contracts/types";
 import type { ContractMilestone } from "@/lib/contracts/milestones";
 import { createPaymentLink } from "@/lib/payments/actions";
-import { sendPaymentLinkEmail } from "@/lib/emails/payments";
+import { sendValidatedPaymentLinkInvoice } from "@/lib/payments/payment-email-send";
 import { savePaymentLink } from "@/lib/db/payment-links";
 import type { LineItem } from "@/lib/payments/types";
 import { sendContractAcceptedNotifyEmail } from "@/lib/emails/contracts";
@@ -334,7 +334,14 @@ export async function createEngagementPaymentLink(
 
   let saved = link;
   if (input.sendEmail) {
-    await sendPaymentLinkEmail(link);
+    const emailResult = await sendValidatedPaymentLinkInvoice(link);
+    if (emailResult.outcome !== "sent") {
+      throw new Error(
+        emailResult.outcome === "invalid_email"
+          ? emailResult.reason
+          : emailResult.reason,
+      );
+    }
     saved = await savePaymentLink({
       ...link,
       status: "SENT",

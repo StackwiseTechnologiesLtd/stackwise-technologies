@@ -151,6 +151,28 @@ function rowToLogWithLink(row: PaymentAuditWithLinkRow): PaymentAuditLogWithLink
   };
 }
 
+/** Double-click / retry guard for admin-initiated invoice/receipt emails. */
+export async function hasRecentPaymentEmailAudit(input: {
+  paymentLinkId: string;
+  event: Extract<PaymentAuditEvent, "INVOICE_EMAIL_SENT" | "RECEIPT_EMAIL_SENT">;
+  withinMinutes?: number;
+}): Promise<boolean> {
+  const minutes = Math.min(Math.max(input.withinMinutes ?? 3, 1), 60);
+  if (!isDatabaseConfigured()) return false;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = asRows<{ id: string }>(
+    await sql`
+      SELECT id FROM payment_audit_logs
+      WHERE payment_link_id = ${input.paymentLinkId}
+        AND event = ${input.event}
+        AND created_at >= NOW() - (${minutes}::int * INTERVAL '1 minute')
+      LIMIT 1
+    `,
+  );
+  return rows.length > 0;
+}
+
 export async function listRecentPaymentAuditLogs(
   limit = 1000,
 ): Promise<PaymentAuditLogWithLink[]> {
