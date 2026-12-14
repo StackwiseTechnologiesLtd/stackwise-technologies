@@ -123,7 +123,7 @@ export async function* streamMarcTurn(input: {
       followUps.length
         ? `${followUps.length} follow-ups due.`
         : "No follow-ups due.",
-      "Tools he can run: web search, Slack notes, and integration status. Email and agreements wait for a yes. He cannot act in Instagram, Huginn, freehire, or LinkedIn yet.",
+      "Tools he can run: web search, Slack notes, integration status, LinkedIn inbox reads (cached), and LinkedIn DM drafts queued for approval (manual paste to send). Email and agreements wait for a yes. He cannot auto-send Instagram, Huginn, or freehire.",
     ].join(" ");
     const messages: OpenRouterMessage[] = [
       { role: "system", content: MARC_CHAT_SYSTEM },

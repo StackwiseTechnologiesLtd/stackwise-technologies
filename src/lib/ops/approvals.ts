@@ -16,7 +16,7 @@ import {
   newApprovalToken,
 } from "@/lib/ops/approval-token";
 
-export type ApprovalKind = "contract_send" | "outreach_send";
+export type ApprovalKind = "contract_send" | "outreach_send" | "linkedin_reply";
 
 export type ApprovalStatus =
   | "pending"

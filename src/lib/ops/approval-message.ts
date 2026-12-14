@@ -14,6 +14,9 @@ export function approvalActionHint(kind: string): string {
   if (kind === "outreach_send") {
     return "Approving sends these outreach emails. Denying leaves them unsent.";
   }
+  if (kind === "linkedin_reply") {
+    return "Approving marks this LinkedIn message ready to paste and send manually. Denying leaves it unsent.";
+  }
   return "Approving runs this action. Denying leaves it undone.";
 }
 

@@ -17,6 +17,13 @@ import { formatMarcGrowthTriageSummary } from "@/lib/ops/growth-triage-summary";
 import { formatMarcIngestSummary } from "@/lib/ops/ingest-summary";
 import { formatMarcInstagramStatus } from "@/lib/ops/instagram-marc-summary";
 import {
+  formatMarcLinkedInInbox,
+  formatMarcLinkedInStatus,
+  marcDraftLinkedInReply,
+  marcQueueLinkedInReplyApproval,
+  marcSyncLinkedInInbox,
+} from "@/lib/ops/marc-linkedin";
+import {
   formatMarcAgencyJourney,
   formatMarcDeliveryStatus,
   marcCompleteNextMilestone,
@@ -243,6 +250,27 @@ export async function handleMarcTurn(input: {
 
   if (intent.type === "instagram_status") {
     return { text: await formatMarcInstagramStatus(), asked: null };
+  }
+
+  if (intent.type === "linkedin_status") {
+    return { text: await formatMarcLinkedInStatus(), asked: null };
+  }
+
+  if (intent.type === "linkedin_inbox") {
+    return { text: await formatMarcLinkedInInbox(), asked: null };
+  }
+
+  if (intent.type === "linkedin_sync") {
+    return { text: await marcSyncLinkedInInbox(), asked: null };
+  }
+
+  if (intent.type === "linkedin_draft") {
+    const draft = await marcDraftLinkedInReply(intent.hint, intent.revision);
+    return { text: draft.text, asked: draft.asked };
+  }
+
+  if (intent.type === "linkedin_queue") {
+    return { text: await marcQueueLinkedInReplyApproval(), asked: null };
   }
 
   if (intent.type === "agency_journey") {

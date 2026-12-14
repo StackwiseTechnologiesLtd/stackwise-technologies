@@ -54,8 +54,8 @@ export const MARC_TOOLS: MarcTool[] = [
   {
     id: "linkedin",
     name: "LinkedIn",
-    does: "See harvest and job leads already in the pipeline.",
-    gate: "reads",
+    does: "LinkedIn status, synced messages/notifications (after dev sync), draft DMs, queue reply for approval (you paste send).",
+    gate: "asks",
   },
   {
     id: "instagram",
