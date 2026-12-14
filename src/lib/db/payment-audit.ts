@@ -11,7 +11,8 @@ export type PaymentAuditEvent =
   | "RETURN_CALLBACK"
   | "MANUAL_PAYMENT_RECORDED"
   | "INVOICE_EMAIL_SENT"
-  | "RECEIPT_EMAIL_SENT";
+  | "RECEIPT_EMAIL_SENT"
+  | "REMINDER_EMAIL_SENT";
 
 export type PaymentAuditLog = {
   id: string;
@@ -154,7 +155,10 @@ function rowToLogWithLink(row: PaymentAuditWithLinkRow): PaymentAuditLogWithLink
 /** Double-click / retry guard for admin-initiated invoice/receipt emails. */
 export async function hasRecentPaymentEmailAudit(input: {
   paymentLinkId: string;
-  event: Extract<PaymentAuditEvent, "INVOICE_EMAIL_SENT" | "RECEIPT_EMAIL_SENT">;
+  event: Extract<
+    PaymentAuditEvent,
+    "INVOICE_EMAIL_SENT" | "RECEIPT_EMAIL_SENT" | "REMINDER_EMAIL_SENT"
+  >;
   withinMinutes?: number;
 }): Promise<boolean> {
   const minutes = Math.min(Math.max(input.withinMinutes ?? 3, 1), 60);
@@ -168,6 +172,50 @@ export async function hasRecentPaymentEmailAudit(input: {
         AND event = ${input.event}
         AND created_at >= NOW() - (${minutes}::int * INTERVAL '1 minute')
       LIMIT 1
+    `,
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Atomically claim an email send (insert audit only if none recent).
+ * Prevents parallel double-send better than check-then-send.
+ */
+export async function claimPaymentEmailSend(input: {
+  paymentLinkId: string;
+  event: Extract<
+    PaymentAuditEvent,
+    "INVOICE_EMAIL_SENT" | "RECEIPT_EMAIL_SENT" | "REMINDER_EMAIL_SENT"
+  >;
+  withinMinutes?: number;
+  metadata?: Record<string, unknown> | null;
+}): Promise<boolean> {
+  const minutes = Math.min(Math.max(input.withinMinutes ?? 3, 1), 60);
+  if (!isDatabaseConfigured()) return true;
+  await ensureSchema();
+  const sql = getSql();
+  const id = crypto.randomUUID();
+  const rows = asRows<{ id: string }>(
+    await sql`
+      INSERT INTO payment_audit_logs (
+        id, payment_link_id, event, ip_address, user_agent, ip_geo, metadata, created_at
+      )
+      SELECT
+        ${id},
+        ${input.paymentLinkId},
+        ${input.event},
+        NULL,
+        NULL,
+        NULL,
+        ${input.metadata ? JSON.stringify(input.metadata) : null}::jsonb,
+        NOW()
+      WHERE NOT EXISTS (
+        SELECT 1 FROM payment_audit_logs recent
+        WHERE recent.payment_link_id = ${input.paymentLinkId}
+          AND recent.event = ${input.event}
+          AND recent.created_at >= NOW() - (${minutes}::int * INTERVAL '1 minute')
+      )
+      RETURNING id
     `,
   );
   return rows.length > 0;

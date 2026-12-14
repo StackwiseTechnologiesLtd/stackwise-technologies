@@ -1,4 +1,4 @@
-import { hasRecentPaymentEmailAudit } from "@/lib/db/payment-audit";
+import { claimPaymentEmailSend } from "@/lib/db/payment-audit";
 import { savePaymentLink } from "@/lib/db/payment-links";
 import {
   sendPaymentLinkEmail,
@@ -24,26 +24,35 @@ export async function validatePaymentCustomerEmail(
 
 export async function sendValidatedPaymentLinkInvoice(
   link: PaymentLink,
-  options?: { intentionalResend?: boolean },
+  options?: { intentionalResend?: boolean; auditMetadata?: Record<string, unknown> },
 ): Promise<PaymentCustomerEmailResult> {
   const valid = await validatePaymentCustomerEmail(link);
   if (!valid.ok) return { outcome: "invalid_email", reason: valid.reason };
 
-  if (!options?.intentionalResend) {
-    const dup = await hasRecentPaymentEmailAudit({
-      paymentLinkId: link.id,
-      event: "INVOICE_EMAIL_SENT",
-    });
-    if (dup) {
-      return {
-        outcome: "duplicate_skipped",
-        reason: "Invoice email already sent for this link in the last few minutes",
-      };
-    }
+  const withinMinutes = options?.intentionalResend ? 1 : 3;
+  const claimed = await claimPaymentEmailSend({
+    paymentLinkId: link.id,
+    event: "INVOICE_EMAIL_SENT",
+    withinMinutes,
+    metadata: {
+      intentionalResend: Boolean(options?.intentionalResend),
+      ...options?.auditMetadata,
+    },
+  });
+  if (!claimed) {
+    return {
+      outcome: "duplicate_skipped",
+      reason: "Invoice email already sent for this link in the last few minutes",
+    };
   }
 
-  await sendPaymentLinkEmail(link);
-  return { outcome: "sent" };
+  try {
+    await sendPaymentLinkEmail(link);
+    return { outcome: "sent" };
+  } catch (error) {
+    console.error("[payments] invoice email failed after claim", link.id, error);
+    throw error;
+  }
 }
 
 export async function sendValidatedPaymentLinkReminder(
@@ -51,6 +60,18 @@ export async function sendValidatedPaymentLinkReminder(
 ): Promise<PaymentCustomerEmailResult> {
   const valid = await validatePaymentCustomerEmail(link);
   if (!valid.ok) return { outcome: "invalid_email", reason: valid.reason };
+
+  const claimed = await claimPaymentEmailSend({
+    paymentLinkId: link.id,
+    event: "REMINDER_EMAIL_SENT",
+    withinMinutes: 3,
+  });
+  if (!claimed) {
+    return {
+      outcome: "duplicate_skipped",
+      reason: "Reminder email already sent for this link in the last few minutes",
+    };
+  }
 
   await sendPaymentLinkReminderEmail(link);
   return { outcome: "sent" };
@@ -72,22 +93,28 @@ export async function sendValidatedPaymentReceipts(
     return { outcome: "duplicate_skipped", reason: "Receipt already sent for this payment" };
   }
 
-  if (options?.forceResend) {
-    const dup = await hasRecentPaymentEmailAudit({
-      paymentLinkId: link.id,
-      event: "RECEIPT_EMAIL_SENT",
-    });
-    if (dup) {
-      return {
-        outcome: "duplicate_skipped",
-        reason: "Receipt email already sent in the last few minutes",
-      };
-    }
-  } else if (link.receiptSentAt) {
-    return { outcome: "duplicate_skipped", reason: "Receipt already sent for this payment" };
+  const withinMinutes = options?.forceResend ? 1 : 3;
+  const claimed = await claimPaymentEmailSend({
+    paymentLinkId: link.id,
+    event: "RECEIPT_EMAIL_SENT",
+    withinMinutes,
+    metadata: { forceResend: Boolean(options?.forceResend) },
+  });
+  if (!claimed) {
+    return {
+      outcome: "duplicate_skipped",
+      reason: options?.forceResend
+        ? "Receipt email already sent in the last few minutes"
+        : "Receipt already sent for this payment",
+    };
   }
 
-  await sendPaymentReceiptEmails(link);
+  try {
+    await sendPaymentReceiptEmails(link);
+  } catch (error) {
+    console.error("[payments] receipt email failed after claim", link.id, error);
+    throw error;
+  }
 
   await savePaymentLink({
     ...link,

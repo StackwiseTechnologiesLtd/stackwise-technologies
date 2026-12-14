@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
-import { recordPaymentAudit } from "@/lib/db/payment-audit";
 import { getPaymentLinkById, savePaymentLink } from "@/lib/db/payment-links";
 import { sendValidatedPaymentLinkInvoice } from "@/lib/payments/payment-email-send";
 
@@ -24,6 +23,7 @@ export async function POST(
   try {
     const emailResult = await sendValidatedPaymentLinkInvoice(link, {
       intentionalResend: resend,
+      auditMetadata: { adminEmail: session.email, resend },
     });
     if (emailResult.outcome === "duplicate_skipped") {
       return NextResponse.json({ error: emailResult.reason }, { status: 409 });
@@ -36,11 +36,6 @@ export async function POST(
       status: link.status === "DRAFT" ? "SENT" : link.status,
       sentAt: link.sentAt ?? Date.now(),
       updatedAt: Date.now(),
-    });
-    recordPaymentAudit(link.id, "INVOICE_EMAIL_SENT", request.headers, {
-      adminEmail: session.email,
-      resend,
-      customerEmail: link.customerEmail,
     });
     return NextResponse.json({ link: updated });
   } catch (error) {

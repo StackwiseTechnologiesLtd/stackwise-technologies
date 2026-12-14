@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
-import {
-  getMaintenanceSubscriptionById,
-  saveMaintenanceSubscription,
-} from "@/lib/db/maintenance-subscriptions";
-import { sendMaintenanceSubscriptionEmail } from "@/lib/emails/subscriptions";
+import { getMaintenanceSubscriptionById } from "@/lib/db/maintenance-subscriptions";
+import { sendValidatedMaintenanceSubscriptionEmail } from "@/lib/subscriptions/subscription-email-send";
 
 export async function POST(
   _request: Request,
@@ -21,13 +18,19 @@ export async function POST(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await sendMaintenanceSubscriptionEmail(subscription);
-  const updated = await saveMaintenanceSubscription({
-    ...subscription,
-    status: subscription.status === "DRAFT" ? "SENT" : subscription.status,
-    sentAt: Date.now(),
-    updatedAt: Date.now(),
+  const resend = subscription.sentAt != null;
+  const result = await sendValidatedMaintenanceSubscriptionEmail(subscription.id, {
+    intentionalResend: resend,
   });
+  if (result.outcome === "not_found") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  if (result.outcome === "duplicate_skipped") {
+    return NextResponse.json({ error: result.reason }, { status: 409 });
+  }
+  if (result.outcome === "invalid_email") {
+    return NextResponse.json({ error: result.reason }, { status: 400 });
+  }
 
-  return NextResponse.json({ subscription: updated });
+  return NextResponse.json({ subscription: result.subscription });
 }

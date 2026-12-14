@@ -6,7 +6,7 @@ vi.mock("@/lib/growth/recipient-email", () => ({
 }));
 
 vi.mock("@/lib/db/payment-audit", () => ({
-  hasRecentPaymentEmailAudit: vi.fn(async () => false),
+  claimPaymentEmailSend: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/emails/payments", () => ({
@@ -58,9 +58,9 @@ describe("sendValidatedPaymentLinkInvoice", () => {
     vi.resetModules();
   });
 
-  it("skips rapid duplicate when audit says recent send", async () => {
+  it("skips when atomic claim fails", async () => {
     const audit = await import("@/lib/db/payment-audit");
-    vi.mocked(audit.hasRecentPaymentEmailAudit).mockResolvedValue(true);
+    vi.mocked(audit.claimPaymentEmailSend).mockResolvedValue(false);
     const { sendValidatedPaymentLinkInvoice } = await import("./payment-email-send");
     const result = await sendValidatedPaymentLinkInvoice(sampleLink);
     expect(result.outcome).toBe("duplicate_skipped");

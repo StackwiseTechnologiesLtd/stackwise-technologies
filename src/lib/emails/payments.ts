@@ -64,6 +64,7 @@ function baseMetadata(link: PaymentLink) {
   };
 }
 
+/** Low-level SMTP — use `sendValidatedPaymentLinkInvoice` from `@/lib/payments/payment-email-send`. */
 export async function sendPaymentLinkEmail(link: PaymentLink): Promise<void> {
   await sendEmail({
     to: link.customerEmail,

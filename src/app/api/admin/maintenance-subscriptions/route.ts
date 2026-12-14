@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/session";
-import { sendMaintenanceSubscriptionEmail } from "@/lib/emails/subscriptions";
+import { sendValidatedMaintenanceSubscriptionEmail } from "@/lib/subscriptions/subscription-email-send";
 import {
   listMaintenanceSubscriptions,
   saveMaintenanceSubscription,
@@ -70,13 +70,16 @@ export async function POST(request: Request) {
     let subscription = await createMaintenanceSubscription(input);
 
     if (body.sendEmail) {
-      await sendMaintenanceSubscriptionEmail(subscription);
-      subscription = await saveMaintenanceSubscription({
-        ...subscription,
-        status: "SENT",
-        sentAt: Date.now(),
-        updatedAt: Date.now(),
-      });
+      const emailResult = await sendValidatedMaintenanceSubscriptionEmail(subscription.id);
+      if (emailResult.outcome === "invalid_email") {
+        return NextResponse.json({ error: emailResult.reason }, { status: 400 });
+      }
+      if (emailResult.outcome === "duplicate_skipped") {
+        return NextResponse.json({ error: emailResult.reason }, { status: 409 });
+      }
+      if (emailResult.outcome === "sent") {
+        subscription = emailResult.subscription;
+      }
     }
 
     return NextResponse.json({ subscription }, { status: 201 });

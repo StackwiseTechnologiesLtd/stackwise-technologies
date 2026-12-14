@@ -8,6 +8,7 @@ export const PAYMENT_AUDIT_EVENT_LABELS: Record<PaymentAuditEvent, string> = {
   MANUAL_PAYMENT_RECORDED: "Manual payment recorded",
   INVOICE_EMAIL_SENT: "Invoice emailed (admin)",
   RECEIPT_EMAIL_SENT: "Receipt emailed (admin)",
+  REMINDER_EMAIL_SENT: "Reminder emailed",
 };
 
 export { formatDateTime as formatAuditTimestamp } from "@/lib/format-datetime";
