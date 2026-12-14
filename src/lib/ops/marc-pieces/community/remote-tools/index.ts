@@ -52,8 +52,8 @@ function extensionConfig():
   };
 }
 
-/** CMND Extensions API–style remote piece (`getAsyncActions` / `runAsyncAction`). */
-export async function fetchMarcExtensionTools(): Promise<RemoteToolRow[]> {
+/** Fetch tool catalog from an external Marc extension host (optional). */
+export async function fetchMarcRemoteTools(): Promise<RemoteToolRow[]> {
   const config = extensionConfig();
   if (!config) return [];
   const res = await fetch(`${config.base}${config.toolsPath}`, {
@@ -65,14 +65,17 @@ export async function fetchMarcExtensionTools(): Promise<RemoteToolRow[]> {
   return Array.isArray(json.tools) ? json.tools : [];
 }
 
-export async function runMarcExtensionTool(
+/** @deprecated Use fetchMarcRemoteTools */
+export const fetchMarcExtensionTools = fetchMarcRemoteTools;
+
+export async function runMarcRemoteTool(
   toolName: string,
   props: Record<string, unknown>,
 ): Promise<MarcReply> {
   const config = extensionConfig();
   if (!config) {
     return {
-      text: `Set ${MARC_EXTENSION_API_BASE_ENV} and ${MARC_EXTENSION_API_KEY_ENV} for extension tools.`,
+      text: `Set ${MARC_EXTENSION_API_BASE_ENV} and ${MARC_EXTENSION_API_KEY_ENV} for remote tools.`,
       asked: null,
     };
   }
@@ -88,20 +91,23 @@ export async function runMarcExtensionTool(
     });
     const json = (await res.json()) as { text?: string; error?: string };
     if (!res.ok) {
-      return { text: json.error ?? `Extension tool ${toolName} failed (${res.status}).`, asked: null };
+      return { text: json.error ?? `Remote tool ${toolName} failed (${res.status}).`, asked: null };
     }
     if (typeof json.text === "string") {
       return { text: json.text, asked: null };
     }
     return { text: JSON.stringify(json), asked: null };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "extension request failed";
+    const message = error instanceof Error ? error.message : "remote tool request failed";
     return { text: `Failed to run ${toolName}: ${message}`, asked: null };
   }
 }
 
-async function loadExtensionPieceActions(): Promise<readonly MarcPieceAction[]> {
-  const tools = await fetchMarcExtensionTools();
+/** @deprecated Use runMarcRemoteTool */
+export const runMarcExtensionTool = runMarcRemoteTool;
+
+async function loadRemoteToolActions(): Promise<readonly MarcPieceAction[]> {
+  const tools = await fetchMarcRemoteTools();
   return tools.map((tool) => {
     const id = `ext_${tool.name.replace(/[^a-z0-9_]+/gi, "_").toLowerCase()}`;
     const schema = tool.jsonSchema ?? tool.parameters;
@@ -111,23 +117,24 @@ async function loadExtensionPieceActions(): Promise<readonly MarcPieceAction[]> 
         name: tool.name,
         description: tool.description,
         category: "integrations" as const,
-        group: "marc_extension",
+        group: "remote_tools",
         gate: tool.gate ?? "reads",
         intents: [],
         implementation: { module: "slack-ops", intent: "chat" },
         parameters: jsonSchemaToFields(schema),
-        rules: ["Remote extension tool; runs via MARC_EXTENSION_API_BASE."],
+        rules: ["Remote tool; runs via MARC_EXTENSION_API_BASE (not in-repo)."],
       },
-      run: async () => runMarcExtensionTool(tool.name, {}),
+      run: async () => runMarcRemoteTool(tool.name, {}),
     };
   });
 }
 
-export const initMarcExtensionPiece = () =>
+export const initRemoteToolsPiece = () =>
   createMarcPiece({
-    id: "marc_extension",
-    displayName: "Marc extension API",
-    description: "Remote tools from a CMND-style extensions host (catalog + run endpoints).",
+    id: "remote_tools",
+    displayName: "Remote Marc tools",
+    description:
+      "Optional HTTP extension host: catalog GET + run POST. Off when env is unset.",
     authors: ["stackwise"],
     minimumSupportedRelease: "0.2.0",
     auth: {
@@ -140,8 +147,12 @@ export const initMarcExtensionPiece = () =>
       apiKeyHeader: "x-api-key",
     },
     actions: [],
-    loadActions: loadExtensionPieceActions,
-    runRemoteAction: runMarcExtensionTool,
+    loadActions: loadRemoteToolActions,
+    runRemoteAction: runMarcRemoteTool,
   });
 
-export const marcExtensionPiece = initMarcExtensionPiece();
+export const remoteToolsPiece = initRemoteToolsPiece();
+
+/** @deprecated Use remoteToolsPiece */
+export const marcExtensionPiece = remoteToolsPiece;
+export const initMarcExtensionPiece = initRemoteToolsPiece;

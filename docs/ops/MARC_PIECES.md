@@ -12,8 +12,8 @@ We do **not** import the Activepieces framework or community monolith. Stackwise
 | `PieceAuth` | `MarcPieceAuth` (`env` or `remote`) |
 | `createAction` + `run` | `createMarcPieceAction({ definition, run })` |
 | `community/index.ts` barrel | `marc-pieces/community/index.ts` |
-| `getAsyncActions` | `piece.loadActions()` (see `cmnd-extension` piece) |
-| `runAsyncAction` | `piece.runRemoteAction()` / `runMarcExtensionTool` |
+| `getAsyncActions` | `piece.loadActions()` (`remote-tools` piece, optional) |
+| `runAsyncAction` | `piece.runRemoteAction()` / `runMarcRemoteTool()` |
 
 ## Layout
 
@@ -28,8 +28,8 @@ src/lib/ops/marc-pieces/
       actions/
         status.ts
         slots.ts
-    cmnd-extension/
-      index.ts          # remote CMND-style API
+    remote-tools/
+      index.ts          # optional HTTP tool catalog + run (env-gated)
 ```
 
 Legacy rows not yet moved to a piece folder: `marc-tool-registry-legacy.ts` + `marc-tool-runners-legacy.ts`.
@@ -55,21 +55,21 @@ Piece: `community/linkedin/`. This is **not** the Activepieces LinkedIn OAuth pi
 4. Remove matching ids from legacy registry/runners when migrated.
 5. Wire `slack-intent.ts` for NL routing (unchanged).
 
-## Remote extension host (CMND-style)
+## Remote tools piece (optional)
+
+In-repo integrations (Cal.com, LinkedIn, …) are the default. **`remote-tools`** is only for an external HTTP host you operate separately.
 
 Set on the Worker:
 
-- `MARC_EXTENSION_API_BASE` — e.g. `https://extensions.example.com`
+- `MARC_EXTENSION_API_BASE` — e.g. `https://tools.your-agency.com`
 - `MARC_EXTENSION_API_KEY` — sent as `x-api-key`
 
-Optional paths (defaults shown):
+Optional paths (defaults):
 
 - `MARC_EXTENSION_TOOLS_PATH` — `/marc-tools` → `{ tools: [{ name, description, jsonSchema }] }`
-- `MARC_EXTENSION_RUN_PATH` — `/run-marc-tool` → POST `{ toolName, props }` → `{ text } }`
+- `MARC_EXTENSION_RUN_PATH` — `/run-marc-tool` → POST `{ toolName, props }` → `{ text }`
 
-Same shape as CMND `getAsyncActions` / `runAsyncAction` in `community/cmnd/src/index.ts`.
-
-Dynamic tools are loaded via `loadMarcPieceDynamicActions()` (admin catalog / future cron).
+When unset, the piece registers no actions. Dynamic catalog: `loadMarcPieceDynamicActions()` on `GET /api/admin/marc/tools`.
 
 ## Related
 

@@ -45,11 +45,10 @@ export type MarcPiece = {
   /** Static actions shipped in-repo. */
   actions: readonly MarcPieceAction[];
   /**
-   * CMND `getAsyncActions` — optional remote catalog (see `cmnd-extension` piece).
-   * Loaded separately via `loadMarcPieceDynamicActions`.
+   * Optional remote catalog (see `remote-tools` piece). Loaded via `loadMarcPieceDynamicActions`.
    */
   loadActions?: () => Promise<readonly MarcPieceAction[]>;
-  /** CMND `runAsyncAction` for tools returned from `loadActions`. */
+  /** Run a tool returned from `loadActions` on the remote host. */
   runRemoteAction?: (
     actionName: string,
     props: Record<string, unknown>,
