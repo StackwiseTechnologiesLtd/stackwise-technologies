@@ -34,10 +34,10 @@ Sidebar **Agency → Marc chats** lists threads; expand **Slack delivery log** a
 
 ## Foundation before more “act” tools
 
-1. **[INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md)** — Phases 0–5 signed off locally; **Phase 6 (Instagram 6.1–6.4)** still open in prod.
-2. **[AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A** — A.T1–A.T6 (prod IG, secrets, ingest smoke, connector runbook).
+1. **[INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md)** — Phases **1–5** and **6.1–6.4** signed off (2026-12-14). **Phase 0** row still open (Ponytail + automated discipline).
+2. **[AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md)** — **B–G** signed off; **Phase A** remaining: ingest smoke (**A.T5**), connector cadence (**A.T6**).
 
-Do not promote Instagram or CRM from **reads** to **asks** until Phase A trust checks pass.
+Do not add new **asks** tools for paused social/harvest tracks until the user reopens them ([AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md)). Revenue and delivery **reads** are in production.
 
 ## Adding an integration Marc can use
 
@@ -55,7 +55,7 @@ Reference implementations for tool/connection UX (local only): `~/Documents/GitH
 
 ## Already wired in-repo (examples)
 
-CRM pipeline, agency journey, delivery projects, promote/outreach (outreach **asks**), ingest summaries, Instagram status (**reads**). Next **asks** promotion: Instagram reply after Phase A—not the next random CMND connector.
+CRM pipeline, agency journey, delivery projects, funnel + agency search, promote/outreach (outreach **asks**), ingest summaries, Instagram status (**reads**). Prefer tuning existing tools over new connectors.
 
 ## Manual smoke (Marc)
 

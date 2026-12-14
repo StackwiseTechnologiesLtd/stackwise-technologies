@@ -70,19 +70,19 @@ If a CMND tool is `dangerous` or sends external email/DM, default to **`asks`** 
 
 ---
 
-## Suggested integration queue (after current Phase A / 6.x)
+## Suggested integration queue (2026-12-14)
 
-Order by **agency** need, not alphabetically. Revisit when a phase ships.
+**Instagram 6.1–6.4** and Agency **B–G** are signed off. Default: **pause** new social/harvest **asks** until reopened ([AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md)). Finish **Phase A** ingest + connector trust first.
 
-| Priority | Integration / capability | Marc start | Manual test IDs (sign-off) |
-| -------- | ------------------------ | ---------- | -------------------------- |
-| 1 | **Instagram 6.1–6.4** (in-repo) | `instagram_status`, `instagram_inbox` (**reads**); DM reply stays admin UI until **6.3** | **6.1.T1–T9** (T4 needs 2nd IG user); **6.2.T1–T6**; **6.3.T3** inbox reply; **6.4.T3** Promote to CRM on `/admin/instagram/inbox` → `/admin/crm/opportunities/:id` — [PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md) |
-| 2 | **LinkedIn** (harvest + inbox cache) | reads → asks | Harvest via Growth Connect. **DMs/notifications:** sync on dev (`npm run growth:linkedin-inbox` or Marc *sync linkedin inbox*); Marc reads Neon on Worker. Draft reply → revise in chat → *queue linkedin reply* → Approvals; operator pastes send (no auto-DM yet). |
-| 3 | **Huginn / freehire** | reads (done); optional act | Ingest only unless a defined auto-action is approved |
-| 4 | **Paystack / payment links** | reads (**shipped**) | Marc: `revenue status` / `open invoices` · brief + Overview parity; no charge without human |
-| 5 | **Contracts** | reads + asks on send | Agreement queue tied to journey |
-| 6 | **Calendar / content** | reads | Digest + due posts |
-| 7 | **Next third-party** | TBD | Pick from CMND **only** when a row above is done and a deal requires it |
+| Priority | Integration / capability | Marc | Notes |
+| -------- | ------------------------ | ---- | ----- |
+| — | **Instagram 6.x** | reads (`instagram_status`, inbox) | ☑ signed off; regression via smoke only |
+| — | **Revenue / funnel / search** | reads | Agency **E**, **F** — `revenue status`, `funnel_report`, `agency_search` |
+| — | **Projects / delivery** | reads + milestone tools | Agency **C**, **D**, **G** |
+| 1 | **LinkedIn** (harvest + inbox) | *Paused* expansion | Existing inbox sync; draft → Approvals; no auto-DM |
+| 2 | **Huginn / freehire** | reads | Ingest only |
+| 3 | **Contracts / calendar** | reads + asks on send | Approvals gate |
+| 4 | **Next third-party** | TBD | Business case + manual test row before Marc **asks** |
 
 When you open a new integration, add a row to this table with owner, gate target, and manual test ID.
 

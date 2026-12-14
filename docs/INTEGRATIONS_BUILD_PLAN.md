@@ -84,7 +84,7 @@ Record **date + initials** when all manual tests for a phase pass.
 
 | Phase                | Status | Tester | Date | Notes |
 | -------------------- | ------ | ------ | ---- | ----- |
-| 0 Ponytail           | ☐      |        |      |       |
+| 0 Ponytail           | ☐      |        |      | 0.T2–T4 automated in CI/local; 0.T1 ongoing; sign when operator confirms |
 | 1 Integration fabric | ☑      | agent  | 2026-11-10 | Local 1.T1–1.T6 + prod ingest auth (401/400); UI on :3005 |
 | 2 In-repo CRM (data) | ☑      | agent  | 2026-11-10 | Promote/PATCH stage/activity APIs; growth_leads.pipeline_status sync |
 | 2b CRM UI (Twenty-inspired) | ☑ | agent  | 2026-11-10 | Board+record+timeline; fixed Suspense hang from useSearchParams |
@@ -96,7 +96,7 @@ Record **date + initials** when all manual tests for a phase pass.
 | 6.3 IG inbox         | ☑      | agent  | 2026-12-14 | 6.3.T1–T5 signed with operator — [INSTAGRAM_PHASE_6_3_4_MANUAL.md](./integrations/INSTAGRAM_PHASE_6_3_4_MANUAL.md) |
 | 6.4 IG CRM bridge    | ☑      | agent  | 2026-12-14 | 6.4.T1–T7 promote/tags/follow-up — same doc |
 
-**Phase 6 rule:** Do not start **6.1** migrations until this section is reviewed. Each milestone is signed off only when its manual tests pass (in order).
+**Phase 6:** **6.1–6.4** signed off 2026-12-14. New IG scope requires a deliberate reopen (see [ops/AI_COMPANY_ROADMAP.md](./ops/AI_COMPANY_ROADMAP.md)).
 
 ---
 

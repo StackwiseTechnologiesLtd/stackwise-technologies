@@ -12,7 +12,7 @@ Use shared pickers from `@/components/stackwise` (date, time, color, file attach
 
 ## Stackwise integrations (agents)
 
-- **Build plan:** `docs/INTEGRATIONS_BUILD_PLAN.md` — includes manual test flows and a progress sign-off table per phase. **Agency ops (delivery, alerts, projects):** `docs/AGENCY_OPS_BUILD_PLAN.md` — after integrations foundation.
+- **Build plans:** `docs/INTEGRATIONS_BUILD_PLAN.md` (Phases 0–6; **6.x** signed off) and `docs/AGENCY_OPS_BUILD_PLAN.md` (**B–G** signed off; **Phase A** open). **Current focus:** `docs/ops/AI_COMPANY_ROADMAP.md`.
 - **CRM:** In-repo only (`src/lib/crm/`, `/admin/crm`). Data: `docs/vendor/TWENTY_REFERENCE.md`. UI/features (inspire or copy per AGPL): `docs/vendor/TWENTY_UI_AND_FEATURES.md`, `vendor/twenty/`. No hosted Twenty server or iframe.
 - **Scope:** Ponytail-style minimal changes (`docs/engineering/ponytail.md`). No secrets in tracked files; run `node scripts/check-no-secrets.mjs` before PRs touching config.
 - **Integrations → Marc:** One connector at a time; `docs/ops/INTEGRATIONS_AND_MARC_TOOLS.md`. CMND (`~/Documents/GitHub/cypruscodes/cmnd-ai-api`, `cmnd-ai-ui`) for tool/connection ideas only. Company context: [stackwisetechnologies.com/en](https://stackwisetechnologies.com/en).

@@ -2,7 +2,7 @@
 
 **Goal:** Operators trust Growth, Instagram, and ingest in **production** without ad-hoc SQL or “works on my Mac.”
 
-**Parent:** [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A. **Blockers for Agency Phase B:** A.T1–A.T6 + integrations **0** and **6.1–6.4** signed off.
+**Parent:** [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Phase A. **2026-12-14:** Agency **B–G** and integrations **6.1–6.4** are signed off. Phase A remaining: **0**, **A.T4–A.T6** (ingest + connector).
 
 **Operator checklist (prod manual steps):** [PHASE_A_MANUAL_CHECKLIST.md](./PHASE_A_MANUAL_CHECKLIST.md)
 
@@ -17,8 +17,8 @@
 | **0.T4** | `wrangler.jsonc` `vars: {}` | ✅ | — |
 | **0.T1** | Agent Ponytail discipline | Manual judgement | — |
 | **A.T4** | Same as 0.T3 on `main` | ✅ locally | Re-run on CI merge |
-| **6.1–6.4** | Instagram manual | Migrations `0020+` in repo; **local** smoke + 61-exercise passed 2026-11-28 (`:3002`) | [6.1 manual](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6.2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
-| **A.T1–A.T3** | Prod IG + CRM | — | Meta + second IG account |
+| **6.1–6.4** | Instagram | ☑ integrations progress log 2026-12-14; optional smoke | [6.1](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md), [6.2](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md), [6.3–6.4](../integrations/INSTAGRAM_PHASE_6_3_4_MANUAL.md) |
+| **A.T1–A.T3** | Prod IG spot-check | Covered by 6.x sign-off | Re-run only if copy/campaign changes |
 | **A.T5** | Ingest POST prod secret | — | `scripts/huginn-ingest-smoke.mjs` |
 | **A.T6** | Connector harvest; sessions on `/admin/integrations` | Local: `node scripts/growth-db-status.mjs` | [GROWTH_ENGINE.md § Connector ops](../GROWTH_ENGINE.md#connector-ops-phase-a) |
 
@@ -27,14 +27,12 @@
 ## Execution order (do not skip)
 
 ```text
-1. Phase 0 (0.T1–0.T4)          → INTEGRATIONS_BUILD_PLAN progress §0
-2. Phase 6.1 (6.1.T1–T9)     → INTEGRATIONS_PHASE_6_1_MANUAL.md
-3. Phase 6.2 (6.2.T1–T6)     → INTEGRATIONS_PHASE_6_2_MANUAL.md
-4. Phase 6.3 (6.3.T1–T5)     → INTEGRATIONS_BUILD_PLAN §6.3
-5. Phase 6.4 (6.4.T1–T7)     → INTEGRATIONS_BUILD_PLAN §6.4
-6. Agency A.T5–A.T6          → ingest + Growth connector
-7. Mark Phase A in AGENCY_OPS + integrations progress tables
+1. Phase 0 (0.T1–0.T4)     → INTEGRATIONS_BUILD_PLAN progress §0
+2. Agency A.T5–A.T6        → prod ingest + Growth connector
+3. Mark Phase A ☑ in AGENCY_OPS progress table
 ```
+
+Instagram **6.1–6.4** is already ☑ — use manual docs only for regression or new Meta apps.
 
 ---
 
@@ -55,8 +53,8 @@
 | ----- | ----------- | ---------- |
 | **6.1** | `/admin/instagram/connection`, `/admin/growth/instagram`, delivery log | [INSTAGRAM_PHASE_6_1_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_1_MANUAL.md) |
 | **6.2** | Campaign triggers, tracked links | [INSTAGRAM_PHASE_6_2_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
-| **6.3** | `/admin/instagram/inbox` | INTEGRATIONS_BUILD_PLAN §6.3 |
-| **6.4** | Promote to CRM, tags, follow-up | INTEGRATIONS_BUILD_PLAN §6.4 |
+| **6.3** | `/admin/growth/instagram/inbox` | [INSTAGRAM_PHASE_6_3_4_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_3_4_MANUAL.md) |
+| **6.4** | Promote to CRM, tags, follow-up | Same |
 
 **Prod URLs (A.3):** [INSTAGRAM_PROD_URLS.md](../INSTAGRAM_PROD_URLS.md)  
 **Webhook:** `https://stackwisetechnologies.com/api/webhooks/meta/looial-ig`
@@ -72,9 +70,7 @@ npm run integrations:instagram:61-setup
 INSTAGRAM_SMOKE_BASE=http://localhost:3002 npm run integrations:instagram:61-exercise
 ```
 
-**Last local run (2026-11-28):** smoke OK (6.1+6.2 paths); `61-setup` T1 webhook verify OK (`looial-ig`); `@trylooial` active; GUIDE campaign on media `18396733540166294`; `61-exercise` T4–T8 OK (dry_run). **Prod still needed:** T4 real comment on live post.
-
-**Automated probe (2026-12-11):** `GET` webhook verify on `stackwisetechnologies.com` / `looial-ig` returned `200` + challenge echo; prod ingest POST OK; `ops:phase-a-preflight` shows `@trylooial` active, GUIDE on media `18396733540166294`, `lastWebhookAt` 2026-12-10, `lastSendAt` 2026-11-14 (needs live **6.1.T4** comment).
+**History:** Local smoke (2026-11-28) and prod webhook/ingest probes (2026-12-11) passed. **6.1–6.4** signed off **2026-12-14** — re-run smoke or **6.1.T4** only when campaigns or Meta apps change.
 
 **One command (repo):**
 
@@ -112,18 +108,14 @@ Check `/admin/growth/settings` (or connect panel) for session **active**.
 
 ## Sign-off block (copy when done)
 
-**INTEGRATIONS_BUILD_PLAN.md:**
+**INTEGRATIONS_BUILD_PLAN.md** — Phase **0** only (6.x already ☑ 2026-12-14):
 
 ```markdown
-| 0 Ponytail           | ☑ | DT | YYYY-MM-DD | 0.T1–T4 |
-| 6.1 IG comment-to-DM | ☑ | DT | YYYY-MM-DD | 6.1.T1–T9 prod |
-| 6.2 IG triggers/links| ☑ | DT | YYYY-MM-DD | 6.2.T1–T6 |
-| 6.3 IG inbox         | ☑ | DT | YYYY-MM-DD | 6.3.T1–T5 |
-| 6.4 IG CRM bridge    | ☑ | DT | YYYY-MM-DD | 6.4.T1–T7 |
+| 0 Ponytail | ☑ | <initials> | YYYY-MM-DD | 0.T1–T4 |
 ```
 
 **AGENCY_OPS_BUILD_PLAN.md:**
 
 ```markdown
-| A — Stabilize | ☑ | DT | YYYY-MM-DD | A.T1–T6 |
+| A — Stabilize | ☑ | <initials> | YYYY-MM-DD | A.T4–A.T6 + Phase 0 |
 ```

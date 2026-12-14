@@ -20,7 +20,7 @@ Cron trigger in `wrangler.jsonc` hits the Marc DO (`worker.ts` `scheduled`).
 
 - Outreach / agreement **sends** (`/admin/approvals` or Slack “approve”)
 - **Pricing**, contract changes, new scope
-- **Instagram 6.1.T4**-style proof: one live comment from a second account (Meta policy)
+- Live **Instagram** campaign changes (optional **6.1.T4**-style re-proof when copy/media changes)
 
 Everything else Marc can **read** or **draft** first.
 
@@ -46,8 +46,8 @@ Suggested `crontab` on the machine that holds Growth cookies:
 3. `npm run growth:connect` for LinkedIn and X
 4. `SUPER_ADMIN_USER_IDS` Slack member IDs for Marc operators
 5. `AGENCY_ALERT_EMAILS` for digest when queues spike
-6. `npm run db:migrate` through latest (Marc **0039**, reminders **0041**, delivery portal **0042**)
-7. Optional: second IG **user** (not a second business account) for **6.1.T4** when available
+6. `npm run db:migrate` / `db:migrate:prod` — **46** SQL files (through **0046** assignees)
+7. IG **6.x** signed off 2026-12-14; optional second IG user only for campaign regression tests
 
 ## Verify autonomy
 

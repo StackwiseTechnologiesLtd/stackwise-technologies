@@ -2,7 +2,9 @@
 
 Stackwise admin already covers **revenue** (payment links, agreements, subscriptions), **pipeline** (Growth + in-repo CRM), **brand** (guidelines + portal), and **Instagram** automation. This plan closes the gaps between “features exist” and **a founder can run the agency every week without duct tape**.
 
-**Prerequisites:** Treat [INTEGRATIONS_BUILD_PLAN.md](./INTEGRATIONS_BUILD_PLAN.md) Phases **0–5** as the foundation. Instagram **6.1–6.4** are started in-repo but must be signed off there before expanding scope below.
+**Status (2026-12-14):** Agency **B–G** are signed off (see progress log). Integrations **1–5** and Instagram **6.1–6.4** are signed off in [INTEGRATIONS_BUILD_PLAN.md](./INTEGRATIONS_BUILD_PLAN.md). **Still open:** Agency **Phase A** (prod ingest + connector cadence + Phase **0** Ponytail row) and keeping prod/deploy in sync with repo.
+
+**Prerequisites:** Phases **0–5** and **6.1–6.4** in the integrations doc are the foundation for this plan.
 
 **Related:** [GROWTH_ENGINE.md](./GROWTH_ENGINE.md) (connector ops), [TWENTY_UI_AND_FEATURES.md](./vendor/TWENTY_UI_AND_FEATURES.md) (CRM Tier B), [PAYMENTS.md](./PAYMENTS.md), [INSTAGRAM_PROD_URLS.md](./INSTAGRAM_PROD_URLS.md).
 
@@ -24,32 +26,34 @@ Out of scope here (unchanged from integrations doc): Twenty Cloud, full e-sign p
 
 ## Current state (baseline)
 
-| Pillar | Routes / libs | Gap |
-| ------ | ------------- | --- |
-| Command center | `/admin`, `agency-overview.ts` | Attention is passive (no alerts) |
-| Revenue | `/admin/payment-links`, contracts, subscriptions, withdraw | Aging + reminder cron shipped (E); client invoice status page still light |
-| CRM | `/admin/crm`, `src/lib/crm/` | Tier A only; no tasks, saved views, drag board |
-| Growth | `/admin/growth/*`, connector | Harvest depends on always-on connector + session health |
-| Integrations | Ingest, Huginn, freehire, Jobs | Prod host + smoke cadence not a product concern yet |
-| Instagram | `/admin/instagram/*` | 6.1–6.4 signed off (integrations progress log 2026-12-14) |
-| Brand | Brand guidelines + portal | No **project delivery** portal for active clients |
-| Team | `/admin/members`, portal scopes | Role presets + assignee + API scope guards (Phase G) |
+| Pillar | Routes / libs | Notes / remaining gap |
+| ------ | ------------- | --------------------- |
+| Command center | `/admin`, `agency-overview.ts`, `/api/admin/agency/attention` | Phase **B**: alerts + Overview parity; run `agency:alerts:preview` weekly |
+| Revenue | `/admin/payment-links`, contracts, subscriptions, withdraw | Phase **E**: aging panel, reminder cron, paid `/pay` + receipt; enable `AGENCY_REMINDER_CRON` when ready for live reminders |
+| CRM | `/admin/crm`, tasks, saved views, **Assigned to me** | Phase **B** + **G**; Tier B polish (drag board) still optional |
+| Growth | `/admin/growth/*`, connector | **A.T6**: document who harvests; keep sessions active |
+| Integrations | Ingest, Huginn, freehire, Jobs | **A.T5**: periodic prod ingest smoke |
+| Instagram | `/admin/instagram/*`, `/admin/growth/instagram` | **6.1–6.4** signed off; *expansion* (new Marc social tools / harvest) paused unless reopened |
+| Brand | Guidelines + client brand portal | Phase **D**: `/delivery/[token]` client milestone portal |
+| Team | `/admin/members`, portal scopes, role presets | Phase **G** shipped |
 
 ---
 
-## Implementation order (after integrations foundation)
+## Implementation order (historical)
+
+Phases were built in this sequence; **B–G are complete** (manual sign-off 2026-12-14).
 
 ```text
-Sprint G  →  A  Stabilize (IG + ingest + Phase 0 + connector ops)
-Sprint H  →  B  Daily ops (CRM tasks, saved views, notifications)
-Sprint I  →  C  Post-sale projects (data + admin UI)
-Sprint J  →  D  Client delivery portal (lite)
-Sprint K  →  E  Revenue automation (reminders, aging, self-serve status)
-Sprint L  →  F  Search + funnel reporting
-Sprint M  →  G  Team / RBAC (optional; when hiring)
+A  Stabilize (IG + ingest + Phase 0 + connector)     ← only Agency row still open
+B  Daily ops                                          ☑
+C  Post-sale projects                                 ☑
+D  Client delivery portal                             ☑
+E  Revenue automation                                 ☑
+F  Search + funnel reporting                          ☑
+G  Team / RBAC                                       ☑
 ```
 
-Do **not** start **C** (projects) until **A** is signed off. **B** can overlap **A** only for UI that does not depend on prod Instagram.
+New feature work should be **Ponytail-sized** diffs tied to operator need—not new “phases” unless the progress log is extended deliberately.
 
 ---
 
@@ -59,7 +63,7 @@ Record **date + initials** when all manual tests for a phase pass.
 
 | Phase | Status | Tester | Date | Notes |
 | ----- | ------ | ------ | ---- | ----- |
-| A — Stabilize | ☐ | | | IG 6.1–6.4 + Phase 0 + prod ingest/connector |
+| A — Stabilize | ☐ | | | IG **6.1–6.4** ☑ (integrations log); open: **0.T1–T4**, **A.T4–A.T6** (ingest + connector) — [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) |
 | B — Daily ops | ☑ | agent | 2026-12-14 | B.T1–B.T5 — Cursor browser + `/api/admin/agency/attention` parity with Overview Due soon (3/3); B.T3 email send not dry-run (recipients configured) |
 | C — Projects | ☑ | agent | 2026-12-14 | C.T1–C.T4 — browser + seed script; payment link FK to existing invoice |
 | D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
@@ -351,30 +355,23 @@ Ship Overview changes **with** the phase that owns the data—not ahead of schem
 
 ## Suggested next actions (operators)
 
-1. Run **Phase A** manual tests on production (Instagram + ingest + connector runbook).
-2. Pick **B** or **C** for the next dev sprint: **B** if sales inbox is the bottleneck; **C** if delivery chaos is the bottleneck.
-3. Update both progress logs (integrations **6.x** + this doc) when a phase goes green.
+1. **Close Phase A:** `npm run ops:phase-a-check -- --prod --lint`, ingest smoke (**A.T5**), connector harvest + session health (**A.T6**), Phase **0** row — [ops/PHASE_A_RUNBOOK.md](./ops/PHASE_A_RUNBOOK.md).
+2. **Operate the stack:** weekly Overview + `agency:alerts:preview`; CRM **Assigned to me**; projects + delivery portal; funnel export; members/roles for contractors.
+3. **Deploy:** commit → CI → `db:migrate:prod` when migrations change → `cf:secrets` / Worker deploy — [ops/COMPANY_SETUP_RUNBOOK.md](./ops/COMPANY_SETUP_RUNBOOK.md).
+4. **Pause by default:** new Instagram features, LinkedIn/X harvest expansion, and bulk Marc connectors until explicitly reopened ([AI_COMPANY_ROADMAP.md](./ops/AI_COMPANY_ROADMAP.md)).
 
 ---
 
-## Code delivery status (manual sign-off still required)
+## Phase delivery status (code + sign-off)
 
-| Phase | Code in repo | Manual tests |
-| ----- | ------------ | ------------ |
-| B | `crm_tasks`, saved views + channel filter, tasks UI, board stage control, `buildAgencyAttentionItems`, `AGENCY_ALERT_THRESHOLDS`, `/api/admin/agency/attention`, `POST /api/cron/agency-alerts` | B.T1–B.T5 signed 2026-12-14 — [ops/PHASE_B_MANUAL_CHECKLIST.md](./ops/PHASE_B_MANUAL_CHECKLIST.md) |
-| C | `agency_projects`, milestones, `/admin/projects`, Overview Delivery, won → `ensureProjectFromOpportunity` | C.T1–C.T4 signed 2026-12-14 — [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
-| D | `/delivery/[token]`, portal invites, `DeliveryPortalView` | D.T1–D.T3 signed 2026-12-14 — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
+| Phase | Status | Manual checklist |
+| ----- | ------ | ---------------- |
+| A | Open | [ops/PHASE_A_MANUAL_CHECKLIST.md](./ops/PHASE_A_MANUAL_CHECKLIST.md) |
+| B | ☑ 2026-12-14 | [ops/PHASE_B_MANUAL_CHECKLIST.md](./ops/PHASE_B_MANUAL_CHECKLIST.md) |
+| C | ☑ 2026-12-14 | [ops/PHASE_C_MANUAL_CHECKLIST.md](./ops/PHASE_C_MANUAL_CHECKLIST.md) |
+| D | ☑ 2026-12-14 | [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
+| E | ☑ 2026-12-14 | [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
+| F | ☑ 2026-12-14 | [ops/PHASE_F_MANUAL_CHECKLIST.md](./ops/PHASE_F_MANUAL_CHECKLIST.md) |
+| G | ☑ 2026-12-14 | [ops/PHASE_G_MANUAL_CHECKLIST.md](./ops/PHASE_G_MANUAL_CHECKLIST.md) |
 
-## Code delivery status (planning only)
-
-| Phase | Depends on | Primary new surfaces |
-| ----- | ---------- | -------------------- |
-| A | Integrations 6.x | Ops runbooks, prod smoke |
-| B | CRM repo | Tasks, views, email alerts |
-| C | CRM `won` | `/admin/projects` |
-| D | C | Client portal routes |
-| E | Payments | Cron + aging |
-| F | B, C, E | Search + funnel |
-| G | Session model | RBAC |
-
-**Agents:** Follow phase order in this file after [INTEGRATIONS_BUILD_PLAN.md](./INTEGRATIONS_BUILD_PLAN.md) Phase 6 sign-off, unless the user explicitly scopes a smaller Ponytail diff (e.g. B.3 only).
+**Agents:** Agency **B–G** are done—do not re-open phases without user request. Prefer Ponytail diffs for bugs and operator asks. Integrations **6.x** is signed off; **Phase 0** and Agency **A** (ingest/connector) remain the trust gate for “prod ready.”
