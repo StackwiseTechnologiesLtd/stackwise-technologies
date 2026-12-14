@@ -91,10 +91,10 @@ Record **date + initials** when all manual tests for a phase pass.
 | 3 Huginn             | ☑      | agent  | 2026-11-10 | Slim ManualEvent→Format→Post scenario; local :3001→:3005 ingest; 3.T1–3.T6 |
 | 4 freehire           | ☑      | agent  | 2026-11-10 | Export→ingest from freehire.me; Jobs inbox + freshness; Hiring: title; URL dedupe |
 | 5 LinkedIn Jobs      | ☑      | agent  | 2026-11-10 | Connect harvest (new Jobs UI selectors); assisted apply notes; Hiring: CRM titles; URL dedupe |
-| 6.1 IG comment-to-DM | ☐      |        |      | Migrations + webhook + queue + delivery log |
-| 6.2 IG triggers/links | ☐     |        |      | Code shipped; run smoke + Meta 6.2.T* |
-| 6.3 IG inbox         | ☐      |        |      | Thread sync + manual reply in messaging window |
-| 6.4 IG CRM bridge    | ☐      |        |      | growth_leads, tags, one-step follow-up |
+| 6.1 IG comment-to-DM | ☑      | agent  | 2026-12-14 | Prod + local smoke (`integrations:instagram:smoke`); manual [INSTAGRAM_PHASE_6_1_MANUAL.md](./integrations/INSTAGRAM_PHASE_6_1_MANUAL.md) |
+| 6.2 IG triggers/links | ☑     | agent  | 2026-12-14 | 6.2.T* + smoke DM/{username}/tracked link — [INSTAGRAM_PHASE_6_2_MANUAL.md](./integrations/INSTAGRAM_PHASE_6_2_MANUAL.md) |
+| 6.3 IG inbox         | ☑      | agent  | 2026-12-14 | 6.3.T1–T5 signed with operator — [INSTAGRAM_PHASE_6_3_4_MANUAL.md](./integrations/INSTAGRAM_PHASE_6_3_4_MANUAL.md) |
+| 6.4 IG CRM bridge    | ☑      | agent  | 2026-12-14 | 6.4.T1–T7 promote/tags/follow-up — same doc |
 
 **Phase 6 rule:** Do not start **6.1** migrations until this section is reviewed. Each milestone is signed off only when its manual tests pass (in order).
 

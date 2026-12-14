@@ -623,6 +623,19 @@ ALTER TABLE instagram_accounts
   ADD COLUMN IF NOT EXISTS profile_synced_at TIMESTAMPTZ;
 `;
 
+const AGENCY_ASSIGNEES_SQL = `
+ALTER TABLE crm_opportunities
+  ADD COLUMN IF NOT EXISTS assignee_email VARCHAR(320);
+CREATE INDEX IF NOT EXISTS idx_crm_opportunities_assignee
+  ON crm_opportunities (assignee_email, updated_at DESC);
+ALTER TABLE agency_projects
+  ADD COLUMN IF NOT EXISTS assignee_email VARCHAR(320);
+CREATE INDEX IF NOT EXISTS idx_agency_projects_assignee
+  ON agency_projects (assignee_email, updated_at DESC);
+ALTER TABLE crm_activities
+  ADD COLUMN IF NOT EXISTS actor_email VARCHAR(320);
+`;
+
 const INSTAGRAM_INBOX_SQL = `
 CREATE TABLE IF NOT EXISTS instagram_conversations (
   id UUID PRIMARY KEY,
@@ -994,5 +1007,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(AGENCY_DELIVERY_PORTAL_INVITES_SQL),
   ...splitStatements(GROWTH_LINKEDIN_INBOX_SQL),
   ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
+  ...splitStatements(AGENCY_ASSIGNEES_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

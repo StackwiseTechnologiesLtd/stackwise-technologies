@@ -6,6 +6,7 @@ import {
 
 export const crmSavedViewIds = [
   "all",
+  "mine",
   "new_this_week",
   "high_fit",
   "needs_action",
@@ -25,6 +26,11 @@ export type CrmSavedView = {
 
 export const crmSavedViews: CrmSavedView[] = [
   { id: "all", label: "All qualified" },
+  {
+    id: "mine",
+    label: "Assigned to me",
+    description: "Opportunities where you are the assignee",
+  },
   {
     id: "new_this_week",
     label: "New this week",

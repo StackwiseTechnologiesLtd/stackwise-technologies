@@ -24,6 +24,7 @@ export type AgencyProject = {
   crmOpportunityId: string | null;
   contractEngagementId: string | null;
   paymentLinkId: string | null;
+  assigneeEmail: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -67,6 +67,7 @@ type OpportunityRow = {
   person_id: string;
   company_id: string | null;
   growth_lead_id: string | null;
+  assignee_email: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -76,6 +77,7 @@ type ActivityRow = {
   opportunity_id: string;
   activity_type: string;
   body: string;
+  actor_email: string | null;
   created_at: string;
 };
 

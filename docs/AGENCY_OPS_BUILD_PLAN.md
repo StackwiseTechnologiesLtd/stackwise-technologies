@@ -31,9 +31,9 @@ Out of scope here (unchanged from integrations doc): Twenty Cloud, full e-sign p
 | CRM | `/admin/crm`, `src/lib/crm/` | Tier A only; no tasks, saved views, drag board |
 | Growth | `/admin/growth/*`, connector | Harvest depends on always-on connector + session health |
 | Integrations | Ingest, Huginn, freehire, Jobs | Prod host + smoke cadence not a product concern yet |
-| Instagram | `/admin/instagram/*` | 6.1–6.4 manual sign-off incomplete |
+| Instagram | `/admin/instagram/*` | 6.1–6.4 signed off (integrations progress log 2026-12-14) |
 | Brand | Brand guidelines + portal | No **project delivery** portal for active clients |
-| Team | OTP owners; IG operators | No CRM/revenue roles or assignment |
+| Team | `/admin/members`, portal scopes | Role presets + assignee + API scope guards (Phase G) |
 
 ---
 
@@ -65,7 +65,7 @@ Record **date + initials** when all manual tests for a phase pass.
 | D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
 | E — Revenue automation | ☑ | agent | 2026-12-14 | E.T1 aging on `/admin/payment-links`; E.T2b dry cron OK (`eligible` 0 without live stale invoices); E.T3 paid pay URL + View receipt — [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
 | F — Search + reporting | ☑ | agent | 2026-12-14 | F.T1 agency search API (CRM + invoice hits); F.T2 funnel activeTotal = stage sum; F.T3 CSV export — [ops/PHASE_F_MANUAL_CHECKLIST.md](./ops/PHASE_F_MANUAL_CHECKLIST.md) |
-| G — Team / RBAC | ☐ | | | Optional |
+| G — Team / RBAC | ☑ | agent | 2026-12-14 | Members scopes + role presets; portal/API guards; assignee + mine filters; CRM stage actor — [ops/PHASE_G_MANUAL_CHECKLIST.md](./ops/PHASE_G_MANUAL_CHECKLIST.md) |
 
 ---
 

@@ -40,6 +40,7 @@ export type CrmOpportunity = {
   personId: string;
   companyId: string | null;
   growthLeadId: string | null;
+  assigneeEmail: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -49,6 +50,7 @@ export type CrmActivity = {
   opportunityId: string;
   activityType: CrmActivityType;
   body: string;
+  actorEmail: string | null;
   createdAt: string;
 };
 
