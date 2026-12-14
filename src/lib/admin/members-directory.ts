@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin/portal-scopes";
 import type { ContentCalendarOperatorGrant } from "@/lib/content-calendar/grants-repository";
 import type { InstagramOperatorGrant } from "@/lib/instagram/grants-repository";
+import { avatarUrlForAdminMember } from "@/lib/avatars/member-avatar";
 import type { FolkAvatarGender } from "@/lib/avatars/folk-gender";
 import { parseAdminEmails } from "@/lib/otp/identity";
 
@@ -14,6 +15,7 @@ export type PortalMemberRow = {
   email: string;
   label: string | null;
   avatarGender: FolkAvatarGender | null;
+  avatarUrl: string;
   scopes: PortalScopeId[];
   instagramAccountId: string | null;
   instagram: {
@@ -23,8 +25,13 @@ export type PortalMemberRow = {
   contentCalendar: { grantId: string } | null;
 };
 
+export type AdminMemberOwnerRow = {
+  email: string;
+  avatarUrl: string;
+};
+
 export type MembersDirectory = {
-  owners: { email: string }[];
+  owners: AdminMemberOwnerRow[];
   portalMembers: PortalMemberRow[];
   summary: string;
 };
@@ -39,12 +46,14 @@ function inferScopesFromLegacy(
   return scopes;
 }
 
+type PortalMemberDraft = Omit<PortalMemberRow, "avatarUrl">;
+
 export function mergePortalMembers(input: {
   scopeGrants: AdminPortalScopeGrant[];
   instagramGrants: InstagramOperatorGrant[];
   calendarGrants: ContentCalendarOperatorGrant[];
 }): PortalMemberRow[] {
-  const byEmail = new Map<string, PortalMemberRow>();
+  const byEmail = new Map<string, PortalMemberDraft>();
 
   for (const g of input.scopeGrants) {
     byEmail.set(g.email, {
@@ -100,7 +109,12 @@ export function mergePortalMembers(input: {
     });
   }
 
-  return [...byEmail.values()].sort((a, b) => a.email.localeCompare(b.email));
+  return [...byEmail.values()]
+    .sort((a, b) => a.email.localeCompare(b.email))
+    .map((row) => ({
+      ...row,
+      avatarUrl: avatarUrlForAdminMember(row.email, row.label, row.avatarGender),
+    }));
 }
 
 export function buildMembersDirectory(input: {
@@ -108,7 +122,10 @@ export function buildMembersDirectory(input: {
   instagramGrants: InstagramOperatorGrant[];
   calendarGrants: ContentCalendarOperatorGrant[];
 }): MembersDirectory {
-  const owners = parseAdminEmails().map((email) => ({ email }));
+  const owners = parseAdminEmails().map((email) => ({
+    email,
+    avatarUrl: avatarUrlForAdminMember(email, null, null),
+  }));
   const portalMembers = mergePortalMembers(input);
   const summary = `${owners.length + portalMembers.length} people in Stackwise admin`;
   return { owners, portalMembers, summary };

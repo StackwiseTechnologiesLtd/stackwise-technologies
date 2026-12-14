@@ -5,6 +5,7 @@ import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminMembersAccessMatrix } from "@/components/admin/members/AdminMembersAccessMatrix";
+import { AdminMemberAvatar } from "@/components/admin/members/AdminMemberAvatar";
 import {
   MemberAccessModal,
   type MemberAccessFormState,
@@ -67,12 +68,14 @@ export function AdminMembersPanel() {
       kind: "owner" as const,
       email: o.email,
       label: null as string | null,
+      avatarUrl: o.avatarUrl,
       scopes: [] as PortalMemberRow["scopes"],
     }));
     const portal = directory.portalMembers.map((m) => ({
       kind: "portal" as const,
       email: m.email,
       label: m.label,
+      avatarUrl: m.avatarUrl,
       scopes: m.scopes,
       member: m,
     }));
@@ -251,14 +254,24 @@ export function AdminMembersPanel() {
             }
             columns={[
               {
+                id: "avatar",
+                label: "",
+                className: "w-12 pr-0",
+                render: (row) => (
+                  <AdminMemberAvatar src={row.avatarUrl} email={row.email} />
+                ),
+              },
+              {
                 id: "member",
                 label: "Member",
                 sortValue: (row) => row.email,
                 render: (row) => (
-                  <>
-                    <p className="font-medium text-foreground">{row.email}</p>
-                    {row.label ? <p className="text-xs text-muted">{row.label}</p> : null}
-                  </>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{row.email}</p>
+                    {row.label ? (
+                      <p className="truncate text-xs text-muted">{row.label}</p>
+                    ) : null}
+                  </div>
                 ),
               },
               {
