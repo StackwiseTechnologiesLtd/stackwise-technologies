@@ -15,6 +15,12 @@ import { formatDate } from "@/lib/format-datetime";
 import { displayPaymentReference } from "@/lib/payments/payment-display";
 import { formatLinkProcessorLine } from "@/lib/payments/payment-source";
 import type { CardProcessor } from "@/lib/payments/processor";
+import {
+  matchesOpenInvoiceAgeBucket,
+  openInvoiceAgeDays,
+  tallyOpenInvoiceAgeBuckets,
+  type OpenInvoiceAgeBucket,
+} from "@/lib/admin/invoice-open-aging";
 import type { PaymentLink, PaymentLinkStatus } from "@/lib/payments/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,13 +42,6 @@ function invoiceBucket(status: PaymentLinkStatus): Exclude<Bucket, "all"> {
   if (status === "SENT" || status === "PENDING") return "sent";
   if (status === "PAID") return "paid";
   return "closed";
-}
-
-function openInvoiceAgeDays(link: PaymentLink): number {
-  const anchor = link.sentAt ?? link.createdAt;
-  const ms = new Date(anchor).getTime();
-  if (Number.isNaN(ms)) return 0;
-  return (Date.now() - ms) / 86_400_000;
 }
 
 function matchesStaleFilter(link: PaymentLink, staleMinDays: number | undefined): boolean {
@@ -126,6 +125,7 @@ export function InvoicesWorkspace({
   siteUrl,
   initialBucket = "all",
   staleMinDays,
+  ageBucket,
   children,
 }: {
   liveLinks: PaymentLink[];
@@ -138,6 +138,7 @@ export function InvoicesWorkspace({
   siteUrl: string;
   initialBucket?: Bucket;
   staleMinDays?: number;
+  ageBucket?: OpenInvoiceAgeBucket;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -161,10 +162,14 @@ export function InvoicesWorkspace({
     if (staleMinDays) {
       rows = rows.filter((link) => matchesStaleFilter(link, staleMinDays));
     }
+    if (ageBucket) {
+      rows = rows.filter((link) => matchesOpenInvoiceAgeBucket(link, ageBucket));
+    }
     return rows;
-  }, [bucket, links, staleMinDays]);
+  }, [bucket, links, staleMinDays, ageBucket]);
 
   const open = links.filter((link) => link.status === "SENT" || link.status === "PENDING");
+  const openAging = useMemo(() => tallyOpenInvoiceAgeBuckets(links), [links]);
   const paid = links.filter((link) => link.status === "PAID");
   const drafts = links.filter((link) => link.status === "DRAFT");
   const now = new Date();
@@ -320,6 +325,14 @@ export function InvoicesWorkspace({
           </Link>
         </p>
       ) : null}
+      {ageBucket ? (
+        <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100/90">
+          Open invoice aging: {ageBucket === "0-7" ? "0–7 days" : ageBucket === "8-30" ? "8–30 days" : "30+ days"}.{" "}
+          <Link href="/admin/payment-links?bucket=sent" className="underline underline-offset-2">
+            Clear aging filter
+          </Link>
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-medium">Invoices</h1>
         <button
@@ -348,6 +361,39 @@ export function InvoicesWorkspace({
             <span className="text-xs text-muted">{counts[item.id]}</span>
           </button>
         ))}
+      </div>
+
+      <div className="mt-4 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-panel)] p-3">
+        <p className="text-xs font-medium text-muted">Open invoice aging</p>
+        <p className="mt-0.5 text-[11px] text-muted">
+          Sent or pending links by days since sent (or created).
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {(
+            [
+              { id: "0-7" as const, label: "0–7 days", hint: "Fresh outstanding" },
+              { id: "8-30" as const, label: "8–30 days", hint: "Follow up" },
+              { id: "30+" as const, label: "30+ days", hint: "At risk" },
+            ] as const
+          ).map((item) => {
+            const active = ageBucket === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={`/admin/payment-links?bucket=sent&age=${encodeURIComponent(item.id)}`}
+                className={`rounded-lg border px-3 py-2 transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--admin-nav-active)]"
+                    : "border-[var(--admin-border)] hover:border-white/20"
+                }`}
+              >
+                <span className="block text-lg font-medium tabular-nums">{openAging[item.id]}</span>
+                <span className="block text-xs font-medium">{item.label}</span>
+                <span className="block text-[11px] text-muted">{item.hint}</span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

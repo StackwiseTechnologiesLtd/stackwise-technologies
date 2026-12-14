@@ -27,7 +27,7 @@ Out of scope here (unchanged from integrations doc): Twenty Cloud, full e-sign p
 | Pillar | Routes / libs | Gap |
 | ------ | ------------- | --- |
 | Command center | `/admin`, `agency-overview.ts` | Attention is passive (no alerts) |
-| Revenue | `/admin/payment-links`, contracts, subscriptions, withdraw | No aging, reminders, client invoice status page |
+| Revenue | `/admin/payment-links`, contracts, subscriptions, withdraw | Aging + reminder cron shipped (E); client invoice status page still light |
 | CRM | `/admin/crm`, `src/lib/crm/` | Tier A only; no tasks, saved views, drag board |
 | Growth | `/admin/growth/*`, connector | Harvest depends on always-on connector + session health |
 | Integrations | Ingest, Huginn, freehire, Jobs | Prod host + smoke cadence not a product concern yet |
@@ -63,7 +63,7 @@ Record **date + initials** when all manual tests for a phase pass.
 | B — Daily ops | ☑ | agent | 2026-12-14 | B.T1–B.T5 — Cursor browser + `/api/admin/agency/attention` parity with Overview Due soon (3/3); B.T3 email send not dry-run (recipients configured) |
 | C — Projects | ☑ | agent | 2026-12-14 | C.T1–C.T4 — browser + seed script; payment link FK to existing invoice |
 | D — Client portal (delivery) | ☑ | agent | 2026-12-14 | D.T1–D.T3 — middleware fix for `/delivery` locale bypass — [ops/PHASE_D_MANUAL_CHECKLIST.md](./ops/PHASE_D_MANUAL_CHECKLIST.md) |
-| E — Revenue automation | ☐ | | | Reminders + aging |
+| E — Revenue automation | ☑ | agent | 2026-12-14 | E.T1 aging on `/admin/payment-links`; E.T2b dry cron OK (`eligible` 0 without live stale invoices); E.T3 paid pay URL + View receipt — [ops/PHASE_E_MANUAL_CHECKLIST.md](./ops/PHASE_E_MANUAL_CHECKLIST.md) |
 | F — Search + reporting | ☐ | | | Cross-entity search + funnel |
 | G — Team / RBAC | ☐ | | | Optional |
 

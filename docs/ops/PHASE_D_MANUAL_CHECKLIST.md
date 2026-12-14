@@ -14,11 +14,11 @@ Portal URLs must stay on `/delivery/...` (not locale-prefixed). Middleware skips
 
 ## Manual sign-off (D.T1–D.T3)
 
-| ID | Action | Pass when |
-| -- | ------ | --------- |
+| ID       | Action                                                                                                   | Pass when                             |
+| -------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | **D.T1** | `/admin/projects/{id}` → **Copy link only** invite → open `/delivery/...` (logged out or private window) | Read-only milestones; no admin chrome |
-| **D.T2** | Complete or add milestone in admin | Portal reflects update after refresh |
-| **D.T3** | Revoke invite in admin | Portal shows inactive message |
+| **D.T2** | Complete or add milestone in admin                                                                       | Portal reflects update after refresh  |
+| **D.T3** | Revoke invite in admin                                                                                   | Portal shows inactive message         |
 
 ## Sign-off
 
