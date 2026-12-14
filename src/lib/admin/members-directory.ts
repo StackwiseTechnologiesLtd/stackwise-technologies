@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { AdminPortalScopeGrant } from "@/lib/admin/scope-grants-repository";
 import {
   PORTAL_SCOPE_CONTENT_CALENDAR,

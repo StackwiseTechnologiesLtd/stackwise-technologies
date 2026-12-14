@@ -11,8 +11,8 @@ import {
   type MemberAccessFormState,
 } from "@/components/admin/members/MemberAccessModal";
 import { useToast } from "@/components/ToastProvider";
-import { scopeChipLabels, type PortalMemberRow } from "@/lib/admin/members-directory";
-import type { PortalScopeGroup } from "@/lib/admin/portal-scopes";
+import type { PortalMemberRow } from "@/lib/admin/members-directory";
+import { scopeLabel, type PortalScopeGroup, type PortalScopeId } from "@/lib/admin/portal-scopes";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useMemo, useState } from "react";
 
@@ -312,7 +312,7 @@ export function AdminMembersPanel() {
                     ) : row.kind === "owner" ? (
                       <span className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">Full admin</span>
                     ) : (
-                      scopeChipLabels(row.scopes).map((label) => (
+                      row.scopes.map((scopeId) => scopeLabel(scopeId)).map((label) => (
                         <span key={label} className="rounded-md bg-[var(--admin-nav-active)] px-2 py-0.5 text-xs">
                           {label}
                         </span>

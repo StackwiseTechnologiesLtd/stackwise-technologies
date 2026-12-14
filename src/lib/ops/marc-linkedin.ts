@@ -12,7 +12,7 @@ import {
 import { syncLinkedInInboxWithPlaywright } from "@/lib/growth/run-linkedin-inbox-sync";
 import { isOpenRouterConfigured, openRouterChat } from "@/lib/growth/openrouter";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
-import { requestApproval } from "@/lib/ops/approvals";
+import { requestOperatorApproval } from "@/lib/ops/approvals";
 import {
   assessLinkedInThreadFit,
   formatMarcFitBlock,
@@ -236,7 +236,7 @@ export async function marcQueueLinkedInReplyApproval(): Promise<string> {
   }
 
   const label = latest.item.senderLabel ?? latest.item.title ?? "LinkedIn contact";
-  const approval = await requestApproval({
+  const approval = await requestOperatorApproval({
     kind: "linkedin_reply",
     resourceKey: `linkedin-draft:${latest.id}`,
     title: `LinkedIn reply to ${label}`,
