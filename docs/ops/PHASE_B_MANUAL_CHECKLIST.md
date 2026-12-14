@@ -26,4 +26,5 @@ Env: `AGENCY_ALERT_EMAILS` (or `ADMIN_NOTIFY_EMAILS`), optional `AGENCY_ALERT_TH
 
 ## Sign-off
 
-When all rows pass, update the Phase B row in [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md) Progress log with date + initials.
+- **2026-12-14 (agent):** B.T1–B.T2, B.T5 exercised in Cursor browser with `scripts/phase-b-test-data.mjs` seed/cleanup; B.T3b/B.T4 — Due soon panel **1–3 of 3** matches `GET /api/admin/agency/attention` (`items.length === 3`, `wouldSendEmail: true`). B.T3 live email not sent this session.
+- Progress log updated in [AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md).
