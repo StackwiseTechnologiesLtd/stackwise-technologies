@@ -28,6 +28,7 @@ export async function POST(request: Request, { params }: Params) {
     const activity = await addOpportunityActivity(id, {
       body: body.body ?? "",
       activityType: body.activityType,
+      actorEmail: session.email,
     });
     if (!activity) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });

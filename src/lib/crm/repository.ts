@@ -642,7 +642,7 @@ export async function updateOpportunityAssignee(
 
 export async function addOpportunityActivity(
   opportunityId: string,
-  input: { activityType?: CrmActivityType; body: string },
+  input: { activityType?: CrmActivityType; body: string; actorEmail?: string | null },
 ): Promise<CrmActivity | null> {
   const body = input.body?.trim();
   if (!body) {
@@ -665,13 +665,16 @@ export async function addOpportunityActivity(
   );
   if (!exists[0]) return null;
 
+  const actor = input.actorEmail?.trim().toLowerCase() || null;
+
   await sql`
-    INSERT INTO crm_activities (id, opportunity_id, activity_type, body, created_at)
+    INSERT INTO crm_activities (id, opportunity_id, activity_type, body, actor_email, created_at)
     VALUES (
       ${id}::uuid,
       ${opportunityId}::uuid,
       ${activityType},
       ${body},
+      ${actor},
       ${now}::timestamptz
     )
   `;
@@ -687,6 +690,7 @@ export async function addOpportunityActivity(
     opportunityId,
     activityType,
     body,
+    actorEmail: actor,
     createdAt: now,
   };
 }
