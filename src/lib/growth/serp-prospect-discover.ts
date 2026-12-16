@@ -469,7 +469,7 @@ export async function runSerpProspectDiscover(options?: {
       emailsFound: acc.emailsFound + run.emailsFound,
       leadsCreated: acc.leadsCreated + run.leadsCreated,
       leadsSkipped: acc.leadsSkipped + run.leadsSkipped,
-      errors: acc.errors + run.errors.length,
+      errors: acc.errors.concat(run.errors),
     }),
     {
       queries: 0,
@@ -480,7 +480,7 @@ export async function runSerpProspectDiscover(options?: {
       emailsFound: 0,
       leadsCreated: 0,
       leadsSkipped: 0,
-      errors: 0,
+      errors: [] as string[],
     },
   );
 
