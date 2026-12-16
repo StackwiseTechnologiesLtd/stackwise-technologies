@@ -68,6 +68,7 @@ export function ContentCalendarDayItems({
   onOpen,
   onExpand,
   maxVisible = 3,
+  scrapbookLayout = "stack",
 }: {
   items: ContentCalendarDayEntry[];
   visual: CalendarVisual;
@@ -76,58 +77,85 @@ export function ContentCalendarDayItems({
   /** Opens scrapbook day modal instead of jumping to the first post. */
   onExpand?: () => void;
   maxVisible?: number;
+  /** Month cells: overlapping stack; week/day/modal: spread grid. */
+  scrapbookLayout?: "stack" | "spread";
 }) {
   if (items.length === 0) return null;
 
   const scrapbook = visual === "scrapbook";
-  const scrapbookCap = 4;
-  const visibleLimit = scrapbook
-    ? Math.min(items.length, Math.max(maxVisible, scrapbookCap))
-    : Math.min(items.length, maxVisible);
+  const visibleLimit = Math.min(items.length, maxVisible);
   const visible = items.slice(0, visibleLimit);
+
+  const moreButton =
+    items.length > visible.length ? (
+      <button
+        type="button"
+        className="sw-cal-day-more"
+        onClick={() => (onExpand ? onExpand() : onOpen(items[0].post.id))}
+      >
+        +{items.length - visible.length} more
+      </button>
+    ) : null;
+
+  if (scrapbook) {
+    const scrapCards = visible.map((entry, index) => (
+      <ScrapbookPostCard
+        key={`${entry.post.id}-${entry.placement}`}
+        post={entry.post}
+        placement={entry.placement}
+        stackIndex={scrapbookLayout === "stack" ? index : undefined}
+        stacked={scrapbookLayout === "stack"}
+        drag={drag}
+        onOpen={() => {
+          if (drag.skipClickRef.current) {
+            drag.skipClickRef.current = false;
+            return;
+          }
+          onOpen(entry.post.id);
+        }}
+      />
+    ));
+
+    if (scrapbookLayout === "stack") {
+      return (
+        <div className="sw-cal-day-stack-wrap">
+          <div
+            className="sw-cal-day-stack"
+            style={{ "--stack-depth": visible.length } as CSSProperties}
+          >
+            {scrapCards}
+          </div>
+          {moreButton}
+        </div>
+      );
+    }
+
+    return (
+      <>
+        {scrapCards}
+        {moreButton}
+      </>
+    );
+  }
 
   return (
     <>
-      {visible.map((entry) =>
-        scrapbook ? (
-          <ScrapbookPostCard
-            key={`${entry.post.id}-${entry.placement}`}
-            post={entry.post}
-            placement={entry.placement}
-            drag={drag}
-            onOpen={() => {
-              if (drag.skipClickRef.current) {
-                drag.skipClickRef.current = false;
-                return;
-              }
-              onOpen(entry.post.id);
-            }}
-          />
-        ) : (
-          <StudioPostChip
-            key={`${entry.post.id}-${entry.placement}`}
-            post={entry.post}
-            placement={entry.placement}
-            drag={drag}
-            onOpen={() => {
-              if (drag.skipClickRef.current) {
-                drag.skipClickRef.current = false;
-                return;
-              }
-              onOpen(entry.post.id);
-            }}
-          />
-        ),
-      )}
-      {items.length > visible.length ? (
-        <button
-          type="button"
-          className="text-left text-[10px] font-medium text-muted underline-offset-2 hover:text-foreground hover:underline"
-          onClick={() => (onExpand ? onExpand() : onOpen(items[0].post.id))}
-        >
-          +{items.length - visible.length} more
-        </button>
-      ) : null}
+      {visible.map((entry) => (
+        <StudioPostChip
+          key={`${entry.post.id}-${entry.placement}`}
+          post={entry.post}
+          placement={entry.placement}
+          drag={drag}
+          onOpen={() => {
+            if (drag.skipClickRef.current) {
+              drag.skipClickRef.current = false;
+              return;
+            }
+            onOpen(entry.post.id);
+          }}
+        />
+      ))}
+      {moreButton}
     </>
   );
 }
@@ -148,30 +176,43 @@ function chipStatusClass(
 function ScrapbookPostCard({
   post,
   placement,
+  stackIndex = 0,
+  stacked = false,
   drag,
   onOpen,
 }: {
   post: ContentCalendarPostDetail;
   placement: ContentCalendarPlacement;
+  stackIndex?: number;
+  stacked?: boolean;
   drag: ContentCalendarDragCallbacks;
   onOpen: () => void;
 }) {
   const thumb = firstImageAsset(post);
   const accent = post.accent || channelColor(post.channel);
   const dragging = drag.draggingPostId === post.id;
+  const stackTilt = stacked
+    ? tiltFromId(`${post.id}-${stackIndex}`, 5)
+    : tiltFromId(post.id);
+  const stackStyle = stacked
+    ? ({
+        "--polaroid-tilt": stackTilt,
+        "--stack-index": stackIndex,
+        opacity: dragging ? 0.45 : 1,
+      } as CSSProperties)
+    : ({
+        "--polaroid-tilt": stackTilt,
+        opacity: dragging ? 0.45 : 1,
+      } as CSSProperties);
+  const stackClass = stacked ? " sw-cal-stack-card" : "";
 
   if (thumb) {
     return (
       <button
         type="button"
         draggable={placement === "due"}
-        className={`sw-cal-polaroid ${placementClass(placement)} ${dragging ? "dragging" : ""}`}
-        style={
-          {
-            "--polaroid-tilt": tiltFromId(post.id),
-            opacity: dragging ? 0.45 : 1,
-          } as CSSProperties
-        }
+        className={`sw-cal-polaroid${stackClass} ${placementClass(placement)} ${dragging ? "dragging" : ""}`}
+        style={stackStyle}
         onClick={onOpen}
         onDragStart={(e) => {
           e.dataTransfer.setData(drag.dragMime, post.id);
@@ -196,11 +237,12 @@ function ScrapbookPostCard({
     <button
       type="button"
       draggable={placement === "due"}
-      className={`sw-cal-scrap-note ${placementClass(placement)} ${dragging ? "opacity-45" : ""}`}
+      className={`sw-cal-scrap-note${stackClass} ${placementClass(placement)} ${dragging ? "opacity-45" : ""}`}
       style={
         {
+          ...stackStyle,
           "--post-accent": accent,
-          "--note-tilt": tiltFromId(post.id, 5),
+          "--note-tilt": stackTilt,
         } as CSSProperties
       }
       onClick={onOpen}

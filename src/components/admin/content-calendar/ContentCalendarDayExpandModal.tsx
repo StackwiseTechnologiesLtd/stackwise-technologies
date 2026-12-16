@@ -85,6 +85,7 @@ export function ContentCalendarDayExpandModal({
                 items={items}
                 visual="scrapbook"
                 drag={drag}
+                scrapbookLayout="spread"
                 onOpen={(id) => {
                   onOpenPost(id);
                   onClose();

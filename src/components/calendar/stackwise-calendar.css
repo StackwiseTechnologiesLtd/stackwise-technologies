@@ -209,10 +209,82 @@
   display: none;
 }
 
-.sw-cal--scrapbook .sw-cal-day-body {
-  gap: 0.28rem;
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body {
+  gap: 0;
   padding-top: 0.1rem;
   align-items: stretch;
+  overflow: hidden;
+}
+
+/* Month scrapbook: overlapping polaroids / notes instead of a tall column */
+.sw-cal-day-stack-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(3.1rem + (max(1, var(--stack-depth, 1)) - 1) * 0.62rem);
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-stack-card {
+  position: absolute;
+  left: 50%;
+  width: min(94%, 6.85rem);
+  max-width: 100%;
+  margin: 0;
+  top: calc(var(--stack-index, 0) * 0.55rem);
+  z-index: calc(1 + var(--stack-index, 0));
+  --stack-fan: calc((var(--stack-index, 0) - 1) * 3px);
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--polaroid-tilt, 2deg));
+  transform-origin: center top;
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-scrap-note {
+  --note-tilt: var(--polaroid-tilt, 1deg);
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--note-tilt, 1deg));
+  max-width: 6.85rem;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.58rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-polaroid:hover,
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-scrap-note:hover {
+  z-index: 12;
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(0deg) scale(1.04);
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-polaroid .sw-cal-polaroid-cap {
+  font-size: 0.55rem;
+}
+
+.sw-cal-day-more {
+  position: relative;
+  z-index: 5;
+  margin-top: 0.15rem;
+  padding: 0 0.1rem;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--sw-cal-muted, var(--muted));
+  text-underline-offset: 2px;
+}
+
+.sw-cal-day-more:hover {
+  color: var(--foreground);
+  text-decoration: underline;
 }
 
 /* Studio chips */
@@ -328,7 +400,7 @@
   transform: rotate(-2deg);
 }
 
-.sw-cal-polaroid:hover {
+.sw-cal-polaroid:hover:not(.sw-cal-stack-card) {
   transform: rotate(0deg) scale(1.03);
   z-index: 3;
 }

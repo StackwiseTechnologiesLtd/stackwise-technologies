@@ -414,6 +414,7 @@ export function ContentCalendarPanel() {
                   onOpen={openEdit}
                   onExpand={() => setExpandedDayIso(ctx.iso)}
                   maxVisible={mode === "day" ? 24 : mode === "week" ? 12 : 3}
+                  scrapbookLayout={mode === "month" ? "stack" : "spread"}
                 />
               );
             }}
