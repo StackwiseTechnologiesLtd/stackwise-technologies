@@ -12,10 +12,15 @@ import {
 import { scoreLead } from "@/lib/growth/scoring";
 import type { LeadSource } from "@/lib/growth/types";
 import {
+  serpProspectFollowUpQueries,
   serpProspectQueries,
   serpProspectRegions,
   type SerpProspectRegion,
 } from "@/lib/growth/serp-prospect-queries";
+import {
+  judgeSerpProspectFit,
+  type SerpProspectReviewRow,
+} from "@/lib/growth/serp-prospect-review";
 import { assessWebsiteWeakness } from "@/lib/growth/website-weakness";
 import { isBlockedDiscoveryUrl } from "@/lib/growth/firecrawl-leads";
 
@@ -35,6 +40,7 @@ export type SerpProspectRunSummary = {
 export type SerpProspectBatchResult = {
   runs: SerpProspectRunSummary[];
   totals: Omit<SerpProspectRunSummary, "region" | "query"> & { queries: number };
+  reviewRows: SerpProspectReviewRow[];
 };
 
 function extractEmails(text: string): string[] {
@@ -196,6 +202,66 @@ async function ingestHitEmails(
   return { emailsFound: emails.length, leadsCreated, leadsSkipped, errors };
 }
 
+async function ingestReviewLead(
+  hit: FirecrawlSearchHit,
+  text: string,
+  ctx: {
+    query: string;
+    region: SerpProspectRegion;
+    serpRank: number;
+    weakScore: number;
+    weakSignals: string[];
+    email: string | null;
+    verdict: string;
+    dryRun: boolean;
+  },
+): Promise<boolean> {
+  if (ctx.dryRun) return true;
+  const config = await getIcpConfig();
+  const companyName = companyFromUrl(hit.url);
+  const authorName =
+    hit.title?.trim().slice(0, 120) || companyName || "Local business";
+  const friction = `SERP review (${ctx.region}): ${ctx.verdict}`;
+  const bodyText = `${friction}\nWeak score ${ctx.weakScore}. Rank ~${ctx.serpRank + 1} for “${ctx.query}”.\n\n${text}`.slice(
+    0,
+    8000,
+  );
+  const scored = scoreLead({
+    roleTitle: null,
+    companyName,
+    bodyText,
+    config,
+  });
+  try {
+    await ingestSignal({
+      platform: "linkedin",
+      leadSource: "serp_prospect",
+      sourceUrl: hit.url,
+      authorName,
+      authorProfileUrl: hit.url,
+      companyName: companyName ?? undefined,
+      bodyText,
+      contextSummary: `serp review · ${ctx.region} · ${ctx.query}`,
+      email: ctx.email ?? undefined,
+      rawPayload: {
+        serpProspect: true,
+        review: true,
+        region: ctx.region,
+        query: ctx.query,
+        serpRank: ctx.serpRank,
+        weakScore: ctx.weakScore,
+        weakSignals: ctx.weakSignals,
+        verdict: ctx.verdict,
+        compositeScore: scored.compositeScore,
+        noEmail: !ctx.email,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function discoverSerpProspectsForQuery(options: {
   region: SerpProspectRegion;
   query: string;
@@ -205,6 +271,9 @@ export async function discoverSerpProspectsForQuery(options: {
   minWeakScore?: number;
   dryRun?: boolean;
   seenEmails?: Set<string>;
+  reviewMode?: boolean;
+  reviewRows?: SerpProspectReviewRow[];
+  ingestReviewInbox?: boolean;
 }): Promise<SerpProspectRunSummary> {
   const fetchLimit = Math.min(30, Math.max(5, options.fetchLimit ?? 24));
   const skipTop = Math.max(0, options.skipTop ?? 10);
@@ -255,17 +324,53 @@ export async function discoverSerpProspectsForQuery(options: {
       markdown: text,
     });
 
-    if (weakness.score < minWeak) {
+    const rank = effectiveSkip + serpRank;
+    const emails = extractEmails(text);
+    const phoneOnly =
+      emails.length === 0 && /\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b/.test(text);
+    const { verdict, reason } = judgeSerpProspectFit({
+      url: hit.url,
+      title: hit.title,
+      weakScore: weakness.score,
+      emails,
+      textSample: text,
+    });
+
+    if (options.reviewMode && options.reviewRows) {
+      options.reviewRows.push({
+        region: options.region,
+        query: options.query,
+        serpRank: rank,
+        url: hit.url,
+        title: hit.title?.trim() ?? "",
+        company: companyFromUrl(hit.url) ?? "",
+        weakScore: weakness.score,
+        weakSignals: weakness.signals.join("; "),
+        emails: emails.join("; "),
+        phoneOnly,
+        verdict,
+        verdictReason: reason,
+      });
+    }
+
+    const weakEnough = weakness.score >= minWeak;
+    if (weakEnough) summary.weakPassed += 1;
+    summary.pagesScanned += 1;
+
+    if (!options.reviewMode && !weakEnough) {
       summary.leadsSkipped += 1;
       continue;
     }
-    summary.weakPassed += 1;
-    summary.pagesScanned += 1;
+
+    if (options.reviewMode && verdict === "skip") {
+      summary.leadsSkipped += 1;
+      continue;
+    }
 
     const ingest = await ingestHitEmails(hit, text, {
       query: options.query,
       region: options.region,
-      serpRank: skipTop + serpRank,
+      serpRank: rank,
       weakScore: weakness.score,
       weakSignals: weakness.signals,
       seenEmails,
@@ -276,7 +381,26 @@ export async function discoverSerpProspectsForQuery(options: {
     summary.leadsSkipped += ingest.leadsSkipped;
     summary.errors.push(...ingest.errors);
 
-    if (ingest.emailsFound === 0) {
+    if (
+      options.reviewMode &&
+      options.ingestReviewInbox &&
+      ingest.leadsCreated === 0 &&
+      verdict !== "skip"
+    ) {
+      const primaryEmail = emails[0] ?? null;
+      const ok = await ingestReviewLead(hit, text, {
+        query: options.query,
+        region: options.region,
+        serpRank: rank,
+        weakScore: weakness.score,
+        weakSignals: weakness.signals,
+        email: primaryEmail,
+        verdict: `${verdict}:${reason}`,
+        dryRun,
+      });
+      if (ok) summary.leadsCreated += 1;
+      else summary.leadsSkipped += 1;
+    } else if (!options.reviewMode && ingest.emailsFound === 0) {
       summary.leadsSkipped += 1;
     }
   }
@@ -287,6 +411,7 @@ export async function discoverSerpProspectsForQuery(options: {
 export async function runSerpProspectDiscover(options?: {
   regions?: SerpProspectRegion[];
   queries?: string[];
+  queryPreset?: "default" | "followup";
   maxQueriesPerRegion?: number;
   fetchLimit?: number;
   skipTop?: number;
@@ -294,20 +419,26 @@ export async function runSerpProspectDiscover(options?: {
   minWeakScore?: number;
   dryRun?: boolean;
   seed?: number;
+  reviewMode?: boolean;
+  reviewRows?: SerpProspectReviewRow[];
+  ingestReviewInbox?: boolean;
 }): Promise<SerpProspectBatchResult> {
   const regions = options?.regions ?? serpProspectRegions(true);
   const dryRun = options?.dryRun === true;
   const seenEmails = new Set<string>();
   const runs: SerpProspectRunSummary[] = [];
+  const reviewRows = options?.reviewRows ?? [];
 
   for (const region of regions) {
     const queries =
       options?.queries?.length && regions.length === 1
         ? options.queries
-        : serpProspectQueries(region, {
-            maxQueries: options?.maxQueriesPerRegion ?? 6,
-            seed: options?.seed,
-          });
+        : options?.queryPreset === "followup"
+          ? serpProspectFollowUpQueries(region, options?.maxQueriesPerRegion ?? 3)
+          : serpProspectQueries(region, {
+              maxQueries: options?.maxQueriesPerRegion ?? 6,
+              seed: options?.seed,
+            });
 
     for (const query of queries) {
       runs.push(
@@ -320,6 +451,9 @@ export async function runSerpProspectDiscover(options?: {
           minWeakScore: options?.minWeakScore,
           dryRun,
           seenEmails,
+          reviewMode: options?.reviewMode,
+          reviewRows,
+          ingestReviewInbox: options?.ingestReviewInbox,
         }),
       );
     }
@@ -350,5 +484,5 @@ export async function runSerpProspectDiscover(options?: {
     },
   );
 
-  return { runs, totals };
+  return { runs, totals, reviewRows };
 }

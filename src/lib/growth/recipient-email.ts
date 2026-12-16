@@ -148,12 +148,19 @@ export async function mailboxExplicitlyRejected(email: string, domain: string): 
   });
 }
 
+function normalizeExtractedEmail(raw: string): string {
+  return raw
+    .replace(/%20/gi, "")
+    .replace(/^[^a-z0-9]+/i, "")
+    .toLowerCase();
+}
+
 export function extractPlausibleEmails(text: string): string[] {
   const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
   const found = text.match(EMAIL_RE) ?? [];
   const uniq = new Set<string>();
   for (const raw of found) {
-    const email = raw.toLowerCase();
+    const email = normalizeExtractedEmail(raw);
     if (checkRecipientEmailSyntax(email).ok) uniq.add(email);
   }
   return [...uniq];

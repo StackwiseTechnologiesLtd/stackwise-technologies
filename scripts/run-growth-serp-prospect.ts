@@ -20,6 +20,7 @@ loadEnv();
 
 import { firecrawlHealth } from "../src/lib/integrations/firecrawl-client";
 import { runSerpProspectDiscover } from "../src/lib/growth/serp-prospect-discover";
+import { serpProspectRowsToCsv } from "../src/lib/growth/serp-prospect-review";
 import {
   serpProspectRegions,
   type SerpProspectRegion,
@@ -40,6 +41,16 @@ function parseRegion(): SerpProspectRegion | undefined {
   throw new Error(`Unknown --region ${raw} (use us, ca, eu)`);
 }
 
+function parseRegionsList(): SerpProspectRegion[] | undefined {
+  const raw = argValue("--regions");
+  if (!raw) return undefined;
+  return raw.split(",").map((part) => {
+    const r = part.trim();
+    if (r === "us" || r === "ca" || r === "eu") return r;
+    throw new Error(`Unknown region in --regions: ${r}`);
+  });
+}
+
 async function main() {
   if (!(await firecrawlHealth())) {
     console.error(
@@ -49,32 +60,44 @@ async function main() {
   }
 
   const dryRun = process.argv.includes("--dry-run");
+  const reviewMode = process.argv.includes("--review");
   const region = parseRegion();
+  const regionsList = parseRegionsList();
   const customQuery = argValue("-q") ?? argValue("--query");
-  const regions = customQuery
-    ? serpProspectRegions(false, region ?? "us")
-    : serpProspectRegions(!region, region);
+  const preset = argValue("--preset") === "followup" ? "followup" : "default";
+  const regions = regionsList
+    ? regionsList
+    : customQuery
+      ? serpProspectRegions(false, region ?? "us")
+      : serpProspectRegions(!region, region);
   const queries = customQuery ? [customQuery] : undefined;
 
-  const maxQueries = Number.parseInt(argValue("--max-queries") ?? "6", 10);
-  const skipTop = Number.parseInt(argValue("--skip-top") ?? "10", 10);
-  const take = Number.parseInt(argValue("--take") ?? "8", 10);
-  const minWeak = Number.parseInt(argValue("--min-weak") ?? "36", 10);
-  const fetchLimit = Number.parseInt(argValue("--fetch-limit") ?? "24", 10);
+  const maxQueries = Number.parseInt(argValue("--max-queries") ?? (reviewMode ? "2" : "6"), 10);
+  const skipTop = Number.parseInt(argValue("--skip-top") ?? (reviewMode ? "4" : "10"), 10);
+  const take = Number.parseInt(argValue("--take") ?? (reviewMode ? "6" : "8"), 10);
+  const minWeak = Number.parseInt(argValue("--min-weak") ?? (reviewMode ? "0" : "36"), 10);
+  const fetchLimit = Number.parseInt(argValue("--fetch-limit") ?? (reviewMode ? "14" : "24"), 10);
 
   console.log(
-    `SERP prospect discover · regions=${regions.join(",")} dry=${dryRun} skipTop=${skipTop} take=${take} minWeak=${minWeak}\n`,
+    `SERP prospect discover · regions=${regions.join(",")} preset=${preset} review=${reviewMode} dry=${dryRun} skipTop=${skipTop} take=${take} minWeak=${minWeak}\n`,
   );
+
+  const reviewRows: import("../src/lib/growth/serp-prospect-review").SerpProspectReviewRow[] =
+    [];
 
   const result = await runSerpProspectDiscover({
     regions,
     queries,
+    queryPreset: preset,
     maxQueriesPerRegion: Number.isFinite(maxQueries) ? maxQueries : 6,
     fetchLimit: Number.isFinite(fetchLimit) ? fetchLimit : 24,
     skipTop: Number.isFinite(skipTop) ? skipTop : 10,
     take: Number.isFinite(take) ? take : 8,
     minWeakScore: Number.isFinite(minWeak) ? minWeak : 36,
     dryRun,
+    reviewMode,
+    reviewRows,
+    ingestReviewInbox: reviewMode && !dryRun,
   });
 
   console.log("Totals:", result.totals);
@@ -84,9 +107,30 @@ async function main() {
     );
   }
 
+  if (reviewRows.length > 0) {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const outDir = path.join(process.cwd(), "exports");
+    fs.mkdirSync(outDir, { recursive: true });
+    const outPath =
+      argValue("--csv") ?? path.join(outDir, `serp-prospect-review-${stamp}.csv`);
+    fs.writeFileSync(outPath, serpProspectRowsToCsv(reviewRows), "utf8");
+    console.log(`\nReview CSV (${reviewRows.length} rows): ${outPath}`);
+
+    const outreach = reviewRows.filter((row) => row.verdict === "outreach");
+    const manual = reviewRows.filter((row) => row.verdict === "manual_review");
+    const skip = reviewRows.filter((row) => row.verdict === "skip");
+    console.log(
+      `Verdicts: outreach=${outreach.length}, manual_review=${manual.length}, skip=${skip.length}`,
+    );
+    for (const row of [...outreach, ...manual].slice(0, 8)) {
+      console.log(
+        `  · [${row.verdict}] weak=${row.weakScore} ${row.emails || "phone-only"} — ${row.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 55)}`,
+      );
+    }
+  }
+
   if (!dryRun && result.totals.leadsCreated > 0) {
     console.log("\nReview: /admin/growth/inbox (channel: SERP prospects)");
-    console.log("Outreach: npm run growth:teddy-webdev:outreach -- --skip-discover --dry-run");
   }
 }
 

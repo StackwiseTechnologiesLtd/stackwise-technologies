@@ -99,3 +99,31 @@ export function serpProspectRegions(all: boolean, region?: SerpProspectRegion): 
   if (all || !region) return ["us", "ca", "eu"];
   return [region];
 }
+
+/** Narrower ICP for review runs (tier-3 US / family-owned, DE physio, CA independents). */
+export const SERP_PROSPECT_FOLLOWUP_QUERIES: Record<SerpProspectRegion, string[]> = {
+  us: [
+    "family owned roofing contractor Wichita Kansas",
+    "independent insurance agency Fargo North Dakota",
+    "family dental practice Topeka Kansas",
+    "locally owned HVAC company Lubbock Texas",
+  ],
+  ca: [
+    "family owned plumbing company Saskatoon Saskatchewan",
+    "independent accounting firm Kitchener Ontario",
+  ],
+  eu: [
+    "Physiotherapie Praxis München site:.de",
+    "osteopath clinic Bristol site:.co.uk",
+    "cabinet comptable Lyon site:.fr",
+  ],
+};
+
+export function serpProspectFollowUpQueries(
+  region: SerpProspectRegion,
+  max?: number,
+): string[] {
+  const list = SERP_PROSPECT_FOLLOWUP_QUERIES[region] ?? [];
+  const cap = Math.min(list.length, Math.max(1, max ?? list.length));
+  return list.slice(0, cap);
+}
