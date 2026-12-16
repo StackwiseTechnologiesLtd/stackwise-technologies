@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  demoteContentCalendarPostsToPrepared,
   listPreparedContentCalendarPosts,
   promoteContentCalendarPosts,
   startContentCalendarPosts,
@@ -45,13 +46,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "ids required" }, { status: 400 });
   }
 
-  const action = body.action === "start" ? "start" : "schedule";
+  const action =
+    body.action === "start"
+      ? "start"
+      : body.action === "prepare"
+        ? "prepare"
+        : "schedule";
 
   try {
     const updated =
       action === "start"
         ? await startContentCalendarPosts(ids)
-        : await promoteContentCalendarPosts(ids);
+        : action === "prepare"
+          ? await demoteContentCalendarPostsToPrepared(ids)
+          : await promoteContentCalendarPosts(ids);
     return NextResponse.json({ action, updated });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Update failed";

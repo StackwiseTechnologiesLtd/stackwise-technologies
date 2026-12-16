@@ -6,7 +6,7 @@ export default function ContentCalendarBacklogPage() {
     <div>
       <AdminPageHeader
         title="Prepared posts"
-        description="Inventory from plans. Start work (In progress on the grid) or commit a publish date (On calendar)."
+        description="Prepared scripts plus missed publish dates. Reschedule by editing a row, then commit — no bulk recycle required."
       />
       <ContentCalendarBacklogPanel />
     </div>

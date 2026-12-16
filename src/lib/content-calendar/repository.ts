@@ -117,13 +117,19 @@ export async function listContentCalendarPosts(options: {
             id, title, scheduled_on, scheduled_time, channel, status,
             ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
           FROM content_calendar_posts
-          WHERE (
-              scheduled_on >= ${options.from}::date
-              AND scheduled_on <= ${options.to}::date
+          WHERE NOT (
+              status IN ('scheduled', 'in_progress')
+              AND scheduled_on < CURRENT_DATE
             )
-            OR (
-              created_at::date >= ${options.from}::date
-              AND created_at::date <= ${options.to}::date
+            AND (
+              (
+                scheduled_on >= ${options.from}::date
+                AND scheduled_on <= ${options.to}::date
+              )
+              OR (
+                created_at::date >= ${options.from}::date
+                AND created_at::date <= ${options.to}::date
+              )
             )
           ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
         `
@@ -133,6 +139,10 @@ export async function listContentCalendarPosts(options: {
             ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
           FROM content_calendar_posts
           WHERE status IN ('in_progress', 'scheduled', 'published')
+            AND NOT (
+              status IN ('scheduled', 'in_progress')
+              AND scheduled_on < CURRENT_DATE
+            )
             AND (
               (
                 scheduled_on >= ${options.from}::date
@@ -495,27 +505,51 @@ export async function listPreparedContentCalendarPosts(options: {
   channel?: ContentCalendarChannel;
   limit?: number;
   offset?: number;
-}): Promise<{ posts: ContentCalendarPost[]; total: number }> {
+}): Promise<{ posts: ContentCalendarPost[]; total: number; missedCount: number }> {
   await ready();
   const sql = getSql();
   const limit = Math.min(200, Math.max(1, options.limit ?? 50));
   const offset = Math.max(0, options.offset ?? 0);
   const channel = options.channel;
 
-  const countRows = asRows<{ n: number }>(
+  const countRows = asRows<{ n: number; missed: number }>(
     channel
       ? await sql`
-          SELECT COUNT(*)::int AS n
+          SELECT
+            COUNT(*)::int AS n,
+            COUNT(*) FILTER (
+              WHERE status IN ('scheduled', 'in_progress')
+                AND scheduled_on < CURRENT_DATE
+            )::int AS missed
           FROM content_calendar_posts
-          WHERE status = 'draft' AND channel = ${channel}
+          WHERE channel = ${channel}
+            AND (
+              status = 'draft'
+              OR (
+                status IN ('scheduled', 'in_progress')
+                AND scheduled_on < CURRENT_DATE
+              )
+            )
         `
       : await sql`
-          SELECT COUNT(*)::int AS n
+          SELECT
+            COUNT(*)::int AS n,
+            COUNT(*) FILTER (
+              WHERE status IN ('scheduled', 'in_progress')
+                AND scheduled_on < CURRENT_DATE
+            )::int AS missed
           FROM content_calendar_posts
-          WHERE status = 'draft'
+          WHERE (
+            status = 'draft'
+            OR (
+              status IN ('scheduled', 'in_progress')
+              AND scheduled_on < CURRENT_DATE
+            )
+          )
         `,
   );
   const total = countRows[0]?.n ?? 0;
+  const missedCount = countRows[0]?.missed ?? 0;
 
   const postRows = asRows<PostRow>(
     channel
@@ -524,8 +558,23 @@ export async function listPreparedContentCalendarPosts(options: {
             id, title, scheduled_on, scheduled_time, channel, status,
             script, notes, accent, project_id, created_at, updated_at
           FROM content_calendar_posts
-          WHERE status = 'draft' AND channel = ${channel}
-          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+          WHERE channel = ${channel}
+            AND (
+              status = 'draft'
+              OR (
+                status IN ('scheduled', 'in_progress')
+                AND scheduled_on < CURRENT_DATE
+              )
+            )
+          ORDER BY
+            CASE
+              WHEN status IN ('scheduled', 'in_progress') AND scheduled_on < CURRENT_DATE
+              THEN 0
+              ELSE 1
+            END,
+            scheduled_on ASC,
+            scheduled_time NULLS LAST,
+            title ASC
           LIMIT ${limit} OFFSET ${offset}
         `
       : await sql`
@@ -533,13 +582,27 @@ export async function listPreparedContentCalendarPosts(options: {
             id, title, scheduled_on, scheduled_time, channel, status,
             script, notes, accent, project_id, created_at, updated_at
           FROM content_calendar_posts
-          WHERE status = 'draft'
-          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+          WHERE (
+            status = 'draft'
+            OR (
+              status IN ('scheduled', 'in_progress')
+              AND scheduled_on < CURRENT_DATE
+            )
+          )
+          ORDER BY
+            CASE
+              WHEN status IN ('scheduled', 'in_progress') AND scheduled_on < CURRENT_DATE
+              THEN 0
+              ELSE 1
+            END,
+            scheduled_on ASC,
+            scheduled_time NULLS LAST,
+            title ASC
           LIMIT ${limit} OFFSET ${offset}
         `,
   );
 
-  return { posts: postRows.map(mapPost), total };
+  return { posts: postRows.map(mapPost), total, missedCount };
 }
 
 async function setContentCalendarPostStatus(
@@ -569,6 +632,10 @@ export async function startContentCalendarPosts(ids: string[]): Promise<number> 
 
 export async function promoteContentCalendarPosts(ids: string[]): Promise<number> {
   return setContentCalendarPostStatus(ids, ["draft", "in_progress"], "scheduled");
+}
+
+export async function demoteContentCalendarPostsToPrepared(ids: string[]): Promise<number> {
+  return setContentCalendarPostStatus(ids, ["scheduled", "in_progress"], "draft");
 }
 
 export async function listExpiredContentCalendarPosts(options: {

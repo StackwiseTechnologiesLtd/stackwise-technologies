@@ -8,14 +8,28 @@ export function isMissedCommittedPost(
   return post.status === "scheduled" || post.status === "in_progress";
 }
 
+export function isMissedOnPublishDate(
+  post: Pick<ContentCalendarPost, "scheduledOn" | "status">,
+  todayIso: string,
+): boolean {
+  return isMissedCommittedPost(post) && post.scheduledOn < todayIso;
+}
+
+/** Past due but still committed (shows in Prepared backlog, not the grid). */
 export function isExpiredContentPost(
   post: Pick<ContentCalendarPost, "scheduledOn" | "status">,
   todayIso: string,
 ): boolean {
-  return (
-    isMissedCommittedPost(post) &&
-    post.scheduledOn < todayIso
-  );
+  return isMissedOnPublishDate(post, todayIso);
+}
+
+/** Prepared scripts + missed committed slots. */
+export function isBacklogInventoryPost(
+  post: Pick<ContentCalendarPost, "scheduledOn" | "status">,
+  todayIso: string,
+): boolean {
+  if (post.status === "draft") return true;
+  return isMissedOnPublishDate(post, todayIso);
 }
 
 export function daysOverdue(scheduledOn: string, todayIso: string): number {
