@@ -210,11 +210,19 @@ export function ContentCalendarBacklogPanel() {
             </button>
             <button
               type="button"
-              className={ADMIN_BTN_PRIMARY}
-              disabled={promoting || selected.size === 0}
-              onClick={() => void promoteSelected()}
+              className={ADMIN_BTN_SECONDARY}
+              disabled={busy !== null || selected.size === 0}
+              onClick={() => void batchAction("start")}
             >
-              {promoting ? "Promoting…" : "Add to calendar"}
+              {busy === "start" ? "Starting…" : "Start work"}
+            </button>
+            <button
+              type="button"
+              className={ADMIN_BTN_PRIMARY}
+              disabled={busy !== null || selected.size === 0}
+              onClick={() => void batchAction("schedule")}
+            >
+              {busy === "schedule" ? "Saving…" : "Commit to calendar"}
             </button>
           </div>
         }
