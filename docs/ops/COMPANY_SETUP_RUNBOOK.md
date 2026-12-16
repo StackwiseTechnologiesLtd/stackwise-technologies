@@ -2,7 +2,9 @@
 
 One checklist to bring **Marc + admin + production** to a daily operating state. Deep docs: [AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md), [MARC_AI_COMPANY_SETUP.md](./MARC_AI_COMPANY_SETUP.md), [AUTONOMOUS_OPERATOR.md](./AUTONOMOUS_OPERATOR.md).
 
-**Aligned:** 2026-12-14 — Agency **B–G** and IG **6.x** signed off; **Phase A** + integrations **Phase 0** still open.
+**Aligned:** 2026-12-16 — Agency **B–G** and IG **6.x** signed off; **Phase A** + integrations **Phase 0** still open.
+
+**Last automated pass (2026-12-16):** `npm run ops:company-setup` OK · `npm run ops:phase-a-check -- --prod --lint` OK (prod webhook + ingest). **Open before Phase A ☑:** reconnect **@trylooial** OAuth (delivery log shows invalid token) · refresh connector health (`npm run growth:harvest -- x` / `linkedin`, after `growth:connect` if needed) · Phase **0.T1** Ponytail attestation · optional IG **6.1.T4** re-prove after reconnect.
 
 ## 1. Local / Neon database
 

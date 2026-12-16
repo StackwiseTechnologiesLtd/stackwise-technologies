@@ -18,7 +18,7 @@ npm run db:migrate && npm run db:migrate:prod   # 46 migration files
 | ---- | --------- |
 | **0.T2** / tests | `npm test` green |
 | **0.T3** / **A.T4** | `check-no-secrets` exit 0 |
-| **0.T4** | `wrangler.jsonc` empty `vars`; secrets via `cf:secrets` |
+| **0.T4** | `wrangler.jsonc` `vars` — non-secrets only (e.g. Cal.com expiry); keys via `cf:secrets` |
 | **6.x regression** | `INSTAGRAM_SMOKE_BASE=http://localhost:3000 npm run integrations:instagram:smoke` (optional) |
 
 Instagram regression steps: [INSTAGRAM_PHASE_6_MANUAL.md](../integrations/INSTAGRAM_PHASE_6_MANUAL.md).
@@ -38,7 +38,7 @@ Instagram regression steps: [INSTAGRAM_PHASE_6_MANUAL.md](../integrations/INSTAG
 | 0.T1 | New agent chat; ask for unrelated large feature | Narrows scope / cites Ponytail |
 | 0.T2 | `npm run lint` && `npm test` | Green |
 | 0.T3 | `node scripts/check-no-secrets.mjs` | Exit 0 |
-| 0.T4 | `wrangler.jsonc` has empty `vars`, secrets via `cf:secrets` | No keys in git |
+| 0.T4 | `wrangler.jsonc` has no secrets in `vars` | `ops:phase-a-check` wrangler step OK |
 
 ## Agency A.T1–A.T6
 

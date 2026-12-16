@@ -40,13 +40,30 @@ function runNode(script) {
   return r.status === 0;
 }
 
-function wranglerVarsEmpty() {
+/** Non-secret Worker vars allowed in git (see docs/ops/CAL_COM.md). */
+const ALLOWED_WRANGLER_VAR_KEYS = new Set(["CAL_COM_API_KEY_EXPIRES_AT"]);
+
+function wranglerVarsSafe() {
   const file = path.join(process.cwd(), "wrangler.jsonc");
   const text = fs.readFileSync(file, "utf8");
-  const match = text.match(/"vars"\s*:\s*(\{[^}]*\})/);
+  const match = text.match(/"vars"\s*:\s*(\{[\s\S]*?\})/);
   if (!match) throw new Error("Could not parse vars in wrangler.jsonc");
-  const inner = match[1].replace(/\s/g, "");
-  if (inner !== "{}") throw new Error(`wrangler.jsonc vars must be empty, got ${match[1]}`);
+  const raw = match[1]
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(/,(\s*[}\]])/g, "$1");
+  let vars;
+  try {
+    vars = JSON.parse(raw);
+  } catch {
+    throw new Error(`Could not parse wrangler.jsonc vars JSON: ${match[1].slice(0, 80)}`);
+  }
+  const keys = Object.keys(vars);
+  const bad = keys.filter((k) => !ALLOWED_WRANGLER_VAR_KEYS.has(k));
+  if (bad.length) {
+    throw new Error(
+      `wrangler.jsonc vars must be empty or only ${[...ALLOWED_WRANGLER_VAR_KEYS].join(", ")}; extra: ${bad.join(", ")}`,
+    );
+  }
 }
 
 async function probeMetaWebhook(host, slug, verifyToken) {
@@ -111,8 +128,8 @@ async function main() {
 
   allOk = (await step("check-no-secrets", async () => runNode("scripts/check-no-secrets.mjs"))) && allOk;
   allOk =
-    (await step("wrangler.jsonc vars empty", async () => {
-      wranglerVarsEmpty();
+    (await step("wrangler.jsonc vars (no secrets)", async () => {
+      wranglerVarsSafe();
     })) && allOk;
 
   if (withLint) {

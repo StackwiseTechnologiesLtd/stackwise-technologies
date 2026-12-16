@@ -35,7 +35,7 @@ Sidebar **Agency → Marc chats** lists threads; expand **Slack delivery log** a
 ## Foundation before more “act” tools
 
 1. **[INTEGRATIONS_BUILD_PLAN.md](../INTEGRATIONS_BUILD_PLAN.md)** — Phases **1–5** and **6.1–6.4** signed off (2026-12-14). **Phase 0** row still open (Ponytail + automated discipline).
-2. **[AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md)** — **B–G** signed off; **Phase A** remaining: ingest smoke (**A.T5**), connector cadence (**A.T6**).
+2. **[AGENCY_OPS_BUILD_PLAN.md](../AGENCY_OPS_BUILD_PLAN.md)** — **B–G** signed off; **Phase A** remaining: connector cadence (**A.T6**), Phase **0** row; **A.T5** ingest passes `ops:phase-a-check --prod` when `.env.prod` is set.
 
 Do not add new **asks** tools for paused social/harvest tracks until the user reopens them ([AI_COMPANY_ROADMAP.md](./AI_COMPANY_ROADMAP.md)). Revenue and delivery **reads** are in production.
 
