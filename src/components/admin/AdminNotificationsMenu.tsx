@@ -75,6 +75,11 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
   }, []);
 
   useEffect(() => {
+    if (!show) return;
+    void load();
+  }, [show, load]);
+
+  useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
@@ -129,7 +134,7 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
         >
           <div className="border-b border-[var(--admin-border)] px-3 py-2.5">
             <p className="text-sm font-semibold text-foreground">Notifications</p>
-            <p className="text-xs text-muted">Content calendar daily brief</p>
+            <p className="text-xs text-muted">Today&apos;s publish brief · missed slots live in Prepared</p>
           </div>
 
           <div className="max-h-[min(70vh,24rem)] overflow-y-auto px-3 py-3">
@@ -147,20 +152,39 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
                   </p>
                 ) : null}
                 <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
-                  {[
-                    ["Publish", preview.stats.dueToday],
-                    ["Work", preview.stats.workToday],
-                    ["Recycle", preview.stats.expired],
-                  ].map(([label, n]) => (
+                  {(
+                    [
+                      ["Publish", preview.stats.dueToday, false],
+                      ["Work", preview.stats.workToday, false],
+                      ["Missed", preview.stats.expired, true],
+                    ] as const
+                  ).map(([label, n, backlogHint]) => (
                     <div
                       key={label}
                       className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-1 py-1.5"
+                      title={
+                        backlogHint && n > 0
+                          ? "Committed slots past their date — open Prepared backlog"
+                          : undefined
+                      }
                     >
                       <div className="text-sm font-semibold tabular-nums text-foreground">{n}</div>
                       <div className="text-[9px] uppercase tracking-wide text-muted">{label}</div>
                     </div>
                   ))}
                 </div>
+                {preview.stats.expired > 0 ? (
+                  <p className="mt-2 text-[11px] text-muted">
+                    <Link
+                      href="/admin/content-calendar/backlog"
+                      className="font-medium text-foreground underline-offset-2 hover:underline"
+                      onClick={() => setOpen(false)}
+                    >
+                      Open Prepared backlog
+                    </Link>{" "}
+                    to reschedule missed rows (no bulk recycle required).
+                  </p>
+                ) : null}
                 {preview.quickItems.length > 0 ? (
                   <ul className="mt-3 space-y-2">
                     {preview.quickItems.map((item) => (
@@ -179,7 +203,7 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
                         <div className="min-w-0 flex-1">
                           <span className="font-medium text-foreground">{item.title}</span>
                           <span className="mt-0.5 block text-muted">
-                            {item.kind === "expired" ? "Missed · " : "Due · "}
+                            {item.kind === "expired" ? "In Prepared · missed · " : "Due · "}
                             {item.scheduledOn}
                           </span>
                         </div>
@@ -209,6 +233,14 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
               onClick={() => setOpen(false)}
             >
               Notification settings
+            </Link>
+            <Link
+              href="/admin/content-calendar/backlog"
+              role="menuitem"
+              className="rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-[var(--admin-nav-hover)]"
+              onClick={() => setOpen(false)}
+            >
+              Prepared backlog
             </Link>
             <Link
               href="/admin/content-calendar"
