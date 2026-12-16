@@ -16,18 +16,25 @@ export const contentCalendarChannelLabels: Record<ContentCalendarChannel, string
   other: "Other",
 };
 
-export const contentCalendarStatuses = ["draft", "scheduled", "published"] as const;
+export const contentCalendarStatuses = [
+  "draft",
+  "in_progress",
+  "scheduled",
+  "published",
+] as const;
 
 export type ContentCalendarStatus = (typeof contentCalendarStatuses)[number];
 
 export const contentCalendarStatusLabels: Record<ContentCalendarStatus, string> = {
   draft: "Prepared",
+  in_progress: "In progress",
   scheduled: "On calendar",
   published: "Published",
 };
 
 /** Shown on the month/week grid (not the prepared backlog). */
 export const contentCalendarCalendarStatuses: ContentCalendarStatus[] = [
+  "in_progress",
   "scheduled",
   "published",
 ];
@@ -35,7 +42,9 @@ export const contentCalendarCalendarStatuses: ContentCalendarStatus[] = [
 export function isContentCalendarOnGrid(
   status: ContentCalendarStatus,
 ): boolean {
-  return status === "scheduled" || status === "published";
+  return (
+    status === "in_progress" || status === "scheduled" || status === "published"
+  );
 }
 
 export type ContentCalendarAsset = {

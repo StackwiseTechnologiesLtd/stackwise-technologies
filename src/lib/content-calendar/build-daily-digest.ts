@@ -114,7 +114,8 @@ export function buildContentDailyDigest(options: {
       continue;
     }
 
-    const onCalendar = post.status === "scheduled";
+    const onCalendar =
+      post.status === "scheduled" || post.status === "in_progress";
     const isDueToday = onCalendar && post.scheduledOn === todayIso;
     const isWorkToday =
       onCalendar &&

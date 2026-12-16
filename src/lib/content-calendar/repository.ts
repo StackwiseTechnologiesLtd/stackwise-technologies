@@ -132,7 +132,7 @@ export async function listContentCalendarPosts(options: {
             id, title, scheduled_on, scheduled_time, channel, status,
             ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
           FROM content_calendar_posts
-          WHERE status IN ('scheduled', 'published')
+          WHERE status IN ('in_progress', 'scheduled', 'published')
             AND (
               (
                 scheduled_on >= ${options.from}::date
@@ -542,21 +542,33 @@ export async function listPreparedContentCalendarPosts(options: {
   return { posts: postRows.map(mapPost), total };
 }
 
-export async function promoteContentCalendarPosts(ids: string[]): Promise<number> {
-  if (ids.length === 0) return 0;
+async function setContentCalendarPostStatus(
+  ids: string[],
+  fromStatuses: ContentCalendarStatus[],
+  toStatus: ContentCalendarStatus,
+): Promise<number> {
+  if (ids.length === 0 || fromStatuses.length === 0) return 0;
   await ready();
   const sql = getSql();
   const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
   const rows = asRows<{ id: string }>(
     await sql`
       UPDATE content_calendar_posts
-      SET status = 'scheduled', updated_at = NOW()
+      SET status = ${toStatus}, updated_at = NOW()
       WHERE id = ANY(${unique}::uuid[])
-        AND status = 'draft'
+        AND status = ANY(${fromStatuses})
       RETURNING id
     `,
   );
   return rows.length;
+}
+
+export async function startContentCalendarPosts(ids: string[]): Promise<number> {
+  return setContentCalendarPostStatus(ids, ["draft"], "in_progress");
+}
+
+export async function promoteContentCalendarPosts(ids: string[]): Promise<number> {
+  return setContentCalendarPostStatus(ids, ["draft", "in_progress"], "scheduled");
 }
 
 export async function listExpiredContentCalendarPosts(options: {

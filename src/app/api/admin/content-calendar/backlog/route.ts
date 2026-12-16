@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   listPreparedContentCalendarPosts,
   promoteContentCalendarPosts,
+  startContentCalendarPosts,
 } from "@/lib/content-calendar/repository";
 import {
   contentCalendarChannels,
@@ -38,17 +39,22 @@ export async function POST(request: Request) {
   const ctx = await requireContentCalendarApiAccess();
   if (isContentCalendarApiError(ctx)) return ctx;
 
-  const body = (await request.json()) as { ids?: string[] };
+  const body = (await request.json()) as { ids?: string[]; action?: string };
   const ids = Array.isArray(body.ids) ? body.ids : [];
   if (ids.length === 0) {
     return NextResponse.json({ error: "ids required" }, { status: 400 });
   }
 
+  const action = body.action === "start" ? "start" : "schedule";
+
   try {
-    const promoted = await promoteContentCalendarPosts(ids);
-    return NextResponse.json({ promoted });
+    const updated =
+      action === "start"
+        ? await startContentCalendarPosts(ids)
+        : await promoteContentCalendarPosts(ids);
+    return NextResponse.json({ action, updated });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Promote failed";
+    const message = error instanceof Error ? error.message : "Update failed";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

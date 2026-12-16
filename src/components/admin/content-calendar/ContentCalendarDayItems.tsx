@@ -233,7 +233,7 @@ function StudioPostChip({
     <button
       type="button"
       draggable={placement === "due"}
-      className={`sw-cal-chip ${placementClass(placement)} ${post.status === "draft" && placement === "work" ? "draft" : ""} ${dragging ? "dragging" : ""}`}
+      className={`sw-cal-chip ${placementClass(placement)} ${chipStatusClass(post.status, placement)} ${dragging ? "dragging" : ""}`}
       style={{ "--post-accent": c } as CSSProperties}
       onClick={onOpen}
       onDragStart={(e) => {

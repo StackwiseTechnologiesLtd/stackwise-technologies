@@ -27,7 +27,7 @@ export function ContentCalendarBacklogPanel() {
   );
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [promoting, setPromoting] = useState(false);
+  const [busy, setBusy] = useState<"start" | "schedule" | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -117,40 +117,46 @@ export function ContentCalendarBacklogPanel() {
     ];
   }, [selected]);
 
-  async function promoteSelected() {
+  async function batchAction(action: "start" | "schedule") {
     const ids = [...selected];
     if (ids.length === 0) {
       toast.error("Select at least one post");
       return;
     }
-    setPromoting(true);
+    setBusy(action);
     try {
       const res = await fetch("/api/admin/content-calendar/backlog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids }),
+        body: JSON.stringify({ ids, action }),
       });
-      const data = (await res.json()) as { promoted?: number; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Promote failed");
+      const data = (await res.json()) as { updated?: number; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Update failed");
+      const n = data.updated ?? 0;
       toast.success(
-        data.promoted === 1
-          ? "1 post is on the calendar"
-          : `${data.promoted ?? 0} posts are on the calendar`,
+        action === "start"
+          ? n === 1
+            ? "1 post marked in progress"
+            : `${n} posts marked in progress`
+          : n === 1
+            ? "1 post committed on the calendar"
+            : `${n} posts committed on the calendar`,
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Promote failed");
+      toast.error(e instanceof Error ? e.message : "Update failed");
     } finally {
-      setPromoting(false);
+      setBusy(null);
     }
   }
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Prepared posts from scripts (e.g. December plan) live here until you promote them. The
-        calendar grid only shows <strong className="font-medium text-foreground">On calendar</strong>{" "}
-        and <strong className="font-medium text-foreground">Published</strong> posts.
+        Prepared posts from scripts live here until you start work or commit a publish date.
+        The grid shows <span className="text-foreground">In progress</span>,{" "}
+        <span className="text-foreground">On calendar</span>, and{" "}
+        <span className="text-foreground">Published</span>.
       </p>
 
       <AdminDataTable
