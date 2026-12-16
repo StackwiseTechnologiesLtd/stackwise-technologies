@@ -6,7 +6,15 @@ import {
   isGalleryImageAsset,
 } from "@/lib/content-calendar/asset-ui";
 import type { ContentCalendarPostDetail } from "@/lib/content-calendar/types";
-import type { CSSProperties, DragEvent, MutableRefObject } from "react";
+import {
+  type CSSProperties,
+  type DragEvent,
+  type MutableRefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export const CONTENT_CAL_DRAG_MIME = "application/x-stackwise-content-post";
 
@@ -118,15 +126,12 @@ export function ContentCalendarDayItems({
 
     if (scrapbookLayout === "stack") {
       return (
-        <div className="sw-cal-day-stack-wrap">
-          <div
-            className="sw-cal-day-stack"
-            style={{ "--stack-depth": visible.length } as CSSProperties}
-          >
-            {scrapCards}
-          </div>
-          {moreButton}
-        </div>
+        <ScrapbookDayStack
+          items={items}
+          drag={drag}
+          onOpen={onOpen}
+          onExpand={onExpand}
+        />
       );
     }
 
@@ -160,6 +165,153 @@ export function ContentCalendarDayItems({
   );
 }
 
+const SCRAPBOOK_STACK_LAYERS = 3;
+
+function ScrapbookDayStack({
+  items,
+  drag,
+  onOpen,
+  onExpand,
+}: {
+  items: ContentCalendarDayEntry[];
+  drag: ContentCalendarDragCallbacks;
+  onOpen: (id: string) => void;
+  onExpand?: () => void;
+}) {
+  const count = items.length;
+  const [active, setActive] = useState(0);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setActive((i) => (count === 0 ? 0 : i % count));
+  }, [count]);
+
+  const cycle = useCallback(
+    (delta: number) => {
+      if (count <= 1) return;
+      setActive((i) => (i + delta + count * 8) % count);
+    },
+    [count],
+  );
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || count <= 1) return;
+    const onWheel = (event: WheelEvent) => {
+      event.stopPropagation();
+      if (Math.abs(event.deltaY) < 10) return;
+      event.preventDefault();
+      cycle(event.deltaY > 0 ? 1 : -1);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [count, cycle]);
+
+  const layers = Math.min(SCRAPBOOK_STACK_LAYERS, count);
+
+  return (
+    <div
+      ref={wrapRef}
+      className="sw-cal-day-stack-wrap"
+      tabIndex={count > 1 ? 0 : undefined}
+      role={count > 1 ? "group" : undefined}
+      aria-label={
+        count > 1
+          ? `Posts for this day, ${active + 1} of ${count}. Arrow keys or scroll to flip the stack.`
+          : undefined
+      }
+      onKeyDown={
+        count > 1
+          ? (event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                event.preventDefault();
+                event.stopPropagation();
+                cycle(1);
+              } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                cycle(-1);
+              }
+            }
+          : undefined
+      }
+    >
+      <div
+        className="sw-cal-day-stack sw-cal-day-stack--deck"
+        style={{ "--stack-depth": layers } as CSSProperties}
+      >
+        {Array.from({ length: layers }, (_, layer) => {
+          const entry = items[(active + layer) % count]!;
+          const stackIndex = layers - 1 - layer;
+          const isFront = layer === 0;
+          return (
+            <ScrapbookPostCard
+              key={entry.post.id}
+              post={entry.post}
+              placement={entry.placement}
+              stackIndex={stackIndex}
+              stacked
+              isFront={isFront}
+              drag={drag}
+              onOpen={() => {
+                if (drag.skipClickRef.current) {
+                  drag.skipClickRef.current = false;
+                  return;
+                }
+                onOpen(entry.post.id);
+              }}
+              onBringForward={
+                isFront
+                  ? undefined
+                  : () => {
+                      setActive((active + layer) % count);
+                    }
+              }
+            />
+          );
+        })}
+      </div>
+
+      {count > 1 ? (
+        <div className="sw-cal-day-stack-ctrl" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="sw-cal-day-stack-flip"
+            aria-label="Previous post"
+            onClick={() => cycle(-1)}
+          >
+            ‹
+          </button>
+          <span className="sw-cal-day-stack-pos" aria-live="polite">
+            {active + 1}/{count}
+          </span>
+          <button
+            type="button"
+            className="sw-cal-day-stack-flip"
+            aria-label="Next post"
+            onClick={() => cycle(1)}
+          >
+            ›
+          </button>
+        </div>
+      ) : null}
+
+      {count > SCRAPBOOK_STACK_LAYERS && onExpand ? (
+        <button
+          type="button"
+          className="sw-cal-day-more"
+          onClick={(e) => {
+            e.stopPropagation();
+            onExpand();
+          }}
+        >
+          View all {count}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function placementClass(placement: ContentCalendarPlacement): string {
   return placement === "due" ? "sw-cal-placement--due" : "sw-cal-placement--work";
 }
@@ -178,15 +330,19 @@ function ScrapbookPostCard({
   placement,
   stackIndex = 0,
   stacked = false,
+  isFront = true,
   drag,
   onOpen,
+  onBringForward,
 }: {
   post: ContentCalendarPostDetail;
   placement: ContentCalendarPlacement;
   stackIndex?: number;
   stacked?: boolean;
+  isFront?: boolean;
   drag: ContentCalendarDragCallbacks;
   onOpen: () => void;
+  onBringForward?: () => void;
 }) {
   const thumb = firstImageAsset(post);
   const accent = post.accent || channelColor(post.channel);
@@ -205,15 +361,23 @@ function ScrapbookPostCard({
         opacity: dragging ? 0.45 : 1,
       } as CSSProperties);
   const stackClass = stacked ? " sw-cal-stack-card" : "";
+  const openHandler = () => {
+    if (onBringForward) {
+      onBringForward();
+      return;
+    }
+    onOpen();
+  };
 
   if (thumb) {
     return (
       <button
         type="button"
-        draggable={placement === "due"}
-        className={`sw-cal-polaroid${stackClass} ${placementClass(placement)} ${dragging ? "dragging" : ""}`}
+        draggable={placement === "due" && isFront}
+        data-stack-front={isFront ? "true" : "false"}
+        className={`sw-cal-polaroid${stackClass} ${placementClass(placement)} ${dragging ? "dragging" : ""} ${isFront ? "" : "sw-cal-stack-card--peek"}`}
         style={stackStyle}
-        onClick={onOpen}
+        onClick={openHandler}
         onDragStart={(e) => {
           e.dataTransfer.setData(drag.dragMime, post.id);
           e.dataTransfer.setData("text/plain", post.id);
@@ -236,8 +400,9 @@ function ScrapbookPostCard({
   return (
     <button
       type="button"
-      draggable={placement === "due"}
-      className={`sw-cal-scrap-note${stackClass} ${placementClass(placement)} ${dragging ? "opacity-45" : ""}`}
+      draggable={placement === "due" && isFront}
+      data-stack-front={isFront ? "true" : "false"}
+      className={`sw-cal-scrap-note${stackClass} ${placementClass(placement)} ${dragging ? "opacity-45" : ""} ${isFront ? "" : "sw-cal-stack-card--peek"}`}
       style={
         {
           ...stackStyle,
@@ -245,7 +410,8 @@ function ScrapbookPostCard({
           "--note-tilt": stackTilt,
         } as CSSProperties
       }
-      onClick={onOpen}
+      onClick={openHandler}
+      title={isFront ? post.title : `${post.title} — bring to front`}
       onDragStart={(e) => {
         e.dataTransfer.setData(drag.dragMime, post.id);
         e.dataTransfer.setData("text/plain", post.id);

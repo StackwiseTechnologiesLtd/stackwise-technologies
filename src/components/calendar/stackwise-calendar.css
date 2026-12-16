@@ -230,26 +230,45 @@
   position: relative;
   width: 100%;
   flex: 1 1 auto;
-  min-height: calc(3.1rem + (max(1, var(--stack-depth, 1)) - 1) * 0.62rem);
+  min-height: calc(4.35rem + (max(1, var(--stack-depth, 1)) - 1) * 0.5rem);
+  margin-bottom: 0.15rem;
 }
 
-.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-stack-card {
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-stack-card {
   position: absolute;
   left: 50%;
-  width: min(94%, 6.85rem);
+  width: min(92%, 6.65rem);
   max-width: 100%;
   margin: 0;
-  top: calc(var(--stack-index, 0) * 0.55rem);
-  z-index: calc(1 + var(--stack-index, 0));
-  --stack-fan: calc((var(--stack-index, 0) - 1) * 3px);
-  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--polaroid-tilt, 2deg));
+  top: calc(var(--stack-index, 0) * 0.5rem);
+  z-index: calc(4 + var(--stack-index, 0));
+  --stack-fan: calc((var(--stack-index, 0) - 1) * 4px);
+  --stack-scale: calc(1 - (var(--stack-depth, 1) - 1 - var(--stack-index, 0)) * 0.034);
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--polaroid-tilt, 2deg))
+    scale(var(--stack-scale));
   transform-origin: center top;
+  will-change: transform, top;
 }
 
-.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-scrap-note {
+.sw-cal-day-stack--deck > .sw-cal-stack-card {
+  transition:
+    top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-cal-day-stack--deck > .sw-cal-stack-card {
+    transition: none;
+  }
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-scrap-note {
   --note-tilt: var(--polaroid-tilt, 1deg);
-  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--note-tilt, 1deg));
-  max-width: 6.85rem;
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(var(--note-tilt, 1deg))
+    scale(var(--stack-scale));
+  max-width: 6.65rem;
   padding: 0.3rem 0.35rem;
   font-size: 0.58rem;
   line-height: 1.25;
@@ -260,14 +279,87 @@
   text-overflow: ellipsis;
 }
 
-.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-polaroid:hover,
-.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-scrap-note:hover {
-  z-index: 12;
-  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(0deg) scale(1.04);
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-stack-card[data-stack-front="false"] {
+  filter: saturate(0.9) brightness(0.97);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 4px 10px rgba(0, 0, 0, 0.07);
+  cursor: pointer;
 }
 
-.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack > .sw-cal-polaroid .sw-cal-polaroid-cap {
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-stack-card[data-stack-front="true"] {
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.1),
+    0 10px 22px rgba(0, 0, 0, 0.14);
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-polaroid:hover,
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-scrap-note:hover {
+  z-index: 14;
+  filter: saturate(1) brightness(1);
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-polaroid[data-stack-front="true"]:hover,
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-scrap-note[data-stack-front="true"]:hover {
+  transform: translate(calc(-50% + var(--stack-fan)), 0) rotate(0deg) scale(1.03);
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-stack-card--peek:hover {
+  transform: translate(calc(-50% + var(--stack-fan)), -1px) rotate(calc(var(--polaroid-tilt, 2deg) * 0.6))
+    scale(calc(var(--stack-scale) + 0.02));
+}
+
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-polaroid .sw-cal-polaroid-cap {
   font-size: 0.55rem;
+}
+
+.sw-cal-day-stack-wrap:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
+
+.sw-cal-day-stack-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding: 0.1rem 0.15rem 0.05rem;
+  position: relative;
+  z-index: 8;
+}
+
+.sw-cal-day-stack-flip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border-radius: 0.35rem;
+  border: 1px solid var(--admin-border, var(--sw-cal-divider));
+  background: color-mix(in srgb, var(--admin-surface, var(--sw-cal-surface)) 92%, var(--accent) 8%);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.sw-cal-day-stack-flip:hover {
+  background: var(--admin-nav-hover, var(--sw-cal-surface));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--admin-border));
+}
+
+.sw-cal-day-stack-pos {
+  min-width: 2.35rem;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--muted);
 }
 
 .sw-cal-day-more {
