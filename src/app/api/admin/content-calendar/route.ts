@@ -25,8 +25,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "from and to are required (YYYY-MM-DD)" }, { status: 400 });
   }
 
+  const includePrepared = searchParams.get("includePrepared") === "1";
+
   try {
-    const posts = await listContentCalendarPosts({ from, to });
+    const posts = await listContentCalendarPosts({ from, to, includePrepared });
     return NextResponse.json(
       { posts },
       {

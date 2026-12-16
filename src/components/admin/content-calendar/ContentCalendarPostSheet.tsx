@@ -46,7 +46,8 @@ export function ContentCalendarPostSheet({
   const [date, setDate] = useState(scheduledOn);
   const [time, setTime] = useState("");
   const [channel, setChannel] = useState<(typeof contentCalendarChannels)[number]>("instagram");
-  const [status, setStatus] = useState<(typeof contentCalendarStatuses)[number]>("draft");
+  const [status, setStatus] =
+    useState<(typeof contentCalendarStatuses)[number]>("scheduled");
   const [script, setScript] = useState("");
   const [notes, setNotes] = useState("");
   const [accent, setAccent] = useState("#e85d8a");

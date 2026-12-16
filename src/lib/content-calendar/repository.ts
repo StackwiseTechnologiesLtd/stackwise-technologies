@@ -104,25 +104,47 @@ function mapAsset(row: AssetRow): ContentCalendarAsset {
 export async function listContentCalendarPosts(options: {
   from: string;
   to: string;
+  /** When false (default), only scheduled + published posts appear on the grid. */
+  includePrepared?: boolean;
 }): Promise<ContentCalendarPostDetail[]> {
   await ready();
   const sql = getSql();
+  const includePrepared = options.includePrepared === true;
   const postRows = asRows<PostRow>(
-    await sql`
-      SELECT
-        id, title, scheduled_on, scheduled_time, channel, status,
-        ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
-      FROM content_calendar_posts
-      WHERE (
-          scheduled_on >= ${options.from}::date
-          AND scheduled_on <= ${options.to}::date
-        )
-        OR (
-          created_at::date >= ${options.from}::date
-          AND created_at::date <= ${options.to}::date
-        )
-      ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
-    `,
+    includePrepared
+      ? await sql`
+          SELECT
+            id, title, scheduled_on, scheduled_time, channel, status,
+            ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
+          FROM content_calendar_posts
+          WHERE (
+              scheduled_on >= ${options.from}::date
+              AND scheduled_on <= ${options.to}::date
+            )
+            OR (
+              created_at::date >= ${options.from}::date
+              AND created_at::date <= ${options.to}::date
+            )
+          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+        `
+      : await sql`
+          SELECT
+            id, title, scheduled_on, scheduled_time, channel, status,
+            ''::text AS script, ''::text AS notes, accent, project_id, created_at, updated_at
+          FROM content_calendar_posts
+          WHERE status IN ('scheduled', 'published')
+            AND (
+              (
+                scheduled_on >= ${options.from}::date
+                AND scheduled_on <= ${options.to}::date
+              )
+              OR (
+                created_at::date >= ${options.from}::date
+                AND created_at::date <= ${options.to}::date
+              )
+            )
+          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+        `,
   );
   if (postRows.length === 0) return [];
 
@@ -467,6 +489,74 @@ export async function getContentCalendarAssetBlob(assetId: string): Promise<{
   }
 
   return null;
+}
+
+export async function listPreparedContentCalendarPosts(options: {
+  channel?: ContentCalendarChannel;
+  limit?: number;
+  offset?: number;
+}): Promise<{ posts: ContentCalendarPost[]; total: number }> {
+  await ready();
+  const sql = getSql();
+  const limit = Math.min(200, Math.max(1, options.limit ?? 50));
+  const offset = Math.max(0, options.offset ?? 0);
+  const channel = options.channel;
+
+  const countRows = asRows<{ n: number }>(
+    channel
+      ? await sql`
+          SELECT COUNT(*)::int AS n
+          FROM content_calendar_posts
+          WHERE status = 'draft' AND channel = ${channel}
+        `
+      : await sql`
+          SELECT COUNT(*)::int AS n
+          FROM content_calendar_posts
+          WHERE status = 'draft'
+        `,
+  );
+  const total = countRows[0]?.n ?? 0;
+
+  const postRows = asRows<PostRow>(
+    channel
+      ? await sql`
+          SELECT
+            id, title, scheduled_on, scheduled_time, channel, status,
+            script, notes, accent, project_id, created_at, updated_at
+          FROM content_calendar_posts
+          WHERE status = 'draft' AND channel = ${channel}
+          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      : await sql`
+          SELECT
+            id, title, scheduled_on, scheduled_time, channel, status,
+            script, notes, accent, project_id, created_at, updated_at
+          FROM content_calendar_posts
+          WHERE status = 'draft'
+          ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC
+          LIMIT ${limit} OFFSET ${offset}
+        `,
+  );
+
+  return { posts: postRows.map(mapPost), total };
+}
+
+export async function promoteContentCalendarPosts(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  await ready();
+  const sql = getSql();
+  const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  const rows = asRows<{ id: string }>(
+    await sql`
+      UPDATE content_calendar_posts
+      SET status = 'scheduled', updated_at = NOW()
+      WHERE id = ANY(${unique}::uuid[])
+        AND status = 'draft'
+      RETURNING id
+    `,
+  );
+  return rows.length;
 }
 
 export async function listExpiredContentCalendarPosts(options: {

@@ -21,10 +21,22 @@ export const contentCalendarStatuses = ["draft", "scheduled", "published"] as co
 export type ContentCalendarStatus = (typeof contentCalendarStatuses)[number];
 
 export const contentCalendarStatusLabels: Record<ContentCalendarStatus, string> = {
-  draft: "Draft",
-  scheduled: "Scheduled",
+  draft: "Prepared",
+  scheduled: "On calendar",
   published: "Published",
 };
+
+/** Shown on the month/week grid (not the prepared backlog). */
+export const contentCalendarCalendarStatuses: ContentCalendarStatus[] = [
+  "scheduled",
+  "published",
+];
+
+export function isContentCalendarOnGrid(
+  status: ContentCalendarStatus,
+): boolean {
+  return status === "scheduled" || status === "published";
+}
 
 export type ContentCalendarAsset = {
   id: string;

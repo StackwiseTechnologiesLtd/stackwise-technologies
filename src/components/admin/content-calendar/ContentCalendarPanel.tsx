@@ -117,6 +117,7 @@ export function ContentCalendarPanel() {
   const [editId, setEditId] = useState<string | null>(null);
   const [draftDate, setDraftDate] = useState(TODAY_ISO);
   const [expandedDayIso, setExpandedDayIso] = useState<string | null>(null);
+  const [showPrepared, setShowPrepared] = useState(false);
 
   const range = useMemo(() => {
     if (mode === "month") return rangeForMonth(cursor);
@@ -146,8 +147,8 @@ export function ContentCalendarPanel() {
 
   const load = useCallback(
     async (options?: { force?: boolean }) => {
-      const cached = readContentCalendarCache(range.from, range.to);
-      const fresh = isContentCalendarCacheFresh(range.from, range.to);
+      const cached = readContentCalendarCache(range.from, range.to, showPrepared);
+      const fresh = isContentCalendarCacheFresh(range.from, range.to, showPrepared);
       if (cached && !options?.force) {
         setPosts(cached);
         setLoading(false);
@@ -160,6 +161,7 @@ export function ContentCalendarPanel() {
       try {
         const next = await fetchContentCalendarRange(range.from, range.to, {
           force: options?.force,
+          includePrepared: showPrepared,
         });
         setPosts(next);
       } catch (e) {
@@ -169,7 +171,7 @@ export function ContentCalendarPanel() {
         setRefreshing(false);
       }
     },
-    [range.from, range.to],
+    [range.from, range.to, showPrepared],
   );
 
   const clearPostQueryParam = useCallback(() => {

@@ -10,6 +10,11 @@ export const contentCalendarPortalNav: ContentCalendarNavItem[] = [
     label: "Calendar",
     description: "Month grid, scripts, and media",
   },
+  {
+    href: "/admin/content-calendar/backlog",
+    label: "Prepared",
+    description: "Script inventory — promote posts onto the calendar",
+  },
 ];
 
 export function contentCalendarPageTitle(pathname: string): string {

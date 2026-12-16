@@ -114,17 +114,22 @@ export function buildContentDailyDigest(options: {
       continue;
     }
 
-    const isDueToday = post.scheduledOn === todayIso && post.status !== "published";
+    const onCalendar = post.status === "scheduled";
+    const isDueToday = onCalendar && post.scheduledOn === todayIso;
     const isWorkToday =
+      onCalendar &&
       createdOnIso(post) === todayIso &&
-      post.scheduledOn > todayIso &&
-      post.status !== "published";
+      post.scheduledOn > todayIso;
 
     if (isDueToday) {
       dueToday.push({ ...line, kind: "due_today" });
     } else if (isWorkToday) {
       workToday.push({ ...line, kind: "work_today" });
-    } else if (post.scheduledOn > todayIso && post.scheduledOn <= toIso) {
+    } else if (
+      onCalendar &&
+      post.scheduledOn > todayIso &&
+      post.scheduledOn <= toIso
+    ) {
       upcoming.push({ ...line, kind: "upcoming" });
     }
   }
