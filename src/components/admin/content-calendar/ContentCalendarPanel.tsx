@@ -256,9 +256,9 @@ export function ContentCalendarPanel() {
         : mode === "week"
           ? rangeForWeek(nextCursor)
           : rangeForDay(nextCursor);
-    prefetchContentCalendarRange(prev.from, prev.to);
-    prefetchContentCalendarRange(next.from, next.to);
-  }, [cursor, mode]);
+    prefetchContentCalendarRange(prev.from, prev.to, showPrepared);
+    prefetchContentCalendarRange(next.from, next.to, showPrepared);
+  }, [cursor, mode, showPrepared]);
 
   function openNew(iso: string) {
     setEditId(null);
@@ -377,6 +377,8 @@ export function ContentCalendarPanel() {
           visual={visual}
           loading={loading}
           refreshing={refreshing}
+          showPrepared={showPrepared}
+          onShowPreparedChange={setShowPrepared}
           onToday={() => setCursor(startOfDay(new Date()))}
           onPrev={() => nav(-1)}
           onNext={() => nav(1)}
@@ -473,6 +475,8 @@ function CalendarToolbar({
   visual,
   loading,
   refreshing,
+  showPrepared,
+  onShowPreparedChange,
   onToday,
   onPrev,
   onNext,
@@ -487,6 +491,8 @@ function CalendarToolbar({
   visual: CalendarVisual;
   loading: boolean;
   refreshing: boolean;
+  showPrepared: boolean;
+  onShowPreparedChange: (v: boolean) => void;
   onToday: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -568,6 +574,15 @@ function CalendarToolbar({
             Month
           </button>
         </div>
+        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+          <input
+            type="checkbox"
+            checked={showPrepared}
+            onChange={(e) => onShowPreparedChange(e.target.checked)}
+            className="size-3.5 rounded border-[var(--admin-border)]"
+          />
+          Show prepared
+        </label>
         <div className="content-cal-seg flex overflow-hidden rounded-md border border-[var(--admin-border)] text-xs">
           <button
             type="button"

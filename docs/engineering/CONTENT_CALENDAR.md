@@ -11,6 +11,7 @@ Editors sign in at `/admin/login` with the whitelisted email (OTP), then use the
 ## Data
 
 - **Posts** — `content_calendar_posts` (title, `scheduled_on`, optional time, channel, status, script, notes, accent).
+- **Status** — `Prepared` (backlog / plan scripts), `On calendar` (committed on the grid), `Published`. The month grid loads **On calendar + Published** only; toggle **Show prepared** on the calendar or use **`/admin/content-calendar/backlog`** to promote rows onto the calendar.
 - **Media** — `content_calendar_assets` with R2 keys in production; `dev_data` BYTEA when the Worker R2 binding is absent (`next dev`).
 
 Migration: `migrations/0031_content_calendar.sql` — run `npm run db:migrate`.

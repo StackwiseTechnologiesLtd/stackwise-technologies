@@ -22,7 +22,9 @@ export function ContentCalendarBacklogPanel() {
   const [rows, setRows] = useState<BacklogRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [channel, setChannel] = useState<string>("all");
+  const [channel, setChannel] = useState<"all" | (typeof contentCalendarChannels)[number]>(
+    "all",
+  );
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [promoting, setPromoting] = useState(false);
@@ -177,18 +179,20 @@ export function ContentCalendarBacklogPanel() {
         }}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <StackwiseSelect
+            <StackwiseSelect<"all" | (typeof contentCalendarChannels)[number]>
               aria-label="Channel"
-              value={channel === "all" ? "" : (channel as (typeof contentCalendarChannels)[number])}
+              value={channel}
               onChange={(v) => {
-                setChannel(v || "all");
+                setChannel(v);
                 setPage(1);
               }}
-              placeholder="All channels"
-              options={contentCalendarChannels.map((ch) => ({
-                value: ch,
-                label: contentCalendarChannelLabels[ch],
-              }))}
+              options={[
+                { value: "all", label: "All channels" },
+                ...contentCalendarChannels.map((ch) => ({
+                  value: ch,
+                  label: contentCalendarChannelLabels[ch],
+                })),
+              ]}
             />
             <button
               type="button"

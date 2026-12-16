@@ -69,6 +69,34 @@ describe("content daily digest", () => {
     expect(slack).toContain("https://example.com/admin/content-calendar");
   });
 
+  it("skips prepared (draft) posts in due and upcoming", () => {
+    const payload = buildContentDailyDigest({
+      today: new Date("2026-12-07T12:00:00"),
+      baseUrl: "https://example.com",
+      prefs: basePrefs,
+      trendingX: [],
+      posts: [
+        {
+          id: "d",
+          title: "[dec-plan] Future",
+          scheduledOn: "2026-12-07",
+          scheduledTime: null,
+          channel: "instagram",
+          status: "draft",
+          script: "Not on calendar yet",
+          notes: "",
+          accent: "#e85d8a",
+          projectId: null,
+          createdAt: "2026-11-01T09:00:00.000Z",
+          updatedAt: "2026-11-01T09:00:00.000Z",
+          assets: [],
+        },
+      ],
+    });
+    expect(payload.dueToday).toHaveLength(0);
+    expect(payload.upcoming).toHaveLength(0);
+  });
+
   it("lists expired posts for recycle", () => {
     const payload = buildContentDailyDigest({
       today: new Date("2026-12-07T12:00:00"),
