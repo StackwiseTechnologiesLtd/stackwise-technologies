@@ -17,9 +17,11 @@ import { useCallback, useMemo, useState } from "react";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { StackwiseSelect } from "@/components/stackwise";
 
+import "./content-calendar.css";
+
 type BacklogRow = ContentCalendarPost;
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 const TODAY_ISO = isoDateLocal(startOfDay(new Date()));
 
 function backlogKind(row: BacklogRow): "missed" | "prepared" {
@@ -32,6 +34,7 @@ export function ContentCalendarBacklogPanel() {
   const [total, setTotal] = useState(0);
   const [missedCount, setMissedCount] = useState(0);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [channel, setChannel] = useState<"all" | (typeof contentCalendarChannels)[number]>(
     "all",
   );
@@ -45,8 +48,8 @@ export function ContentCalendarBacklogPanel() {
     setLoading(true);
     try {
       const q = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String((page - 1) * PAGE_SIZE),
+        limit: String(pageSize),
+        offset: String((page - 1) * pageSize),
       });
       if (channel !== "all") q.set("channel", channel);
       const res = await fetch(`/api/admin/content-calendar/backlog?${q}`, {
@@ -67,7 +70,7 @@ export function ContentCalendarBacklogPanel() {
     } finally {
       setLoading(false);
     }
-  }, [page, channel, toast]);
+  }, [page, pageSize, channel, toast]);
 
   useDeferredEffect(() => {
     void load();
@@ -78,10 +81,12 @@ export function ContentCalendarBacklogPanel() {
       {
         id: "pick",
         label: "",
-        className: "w-10",
+        width: "2.75rem",
+        className: "w-[2.75rem] max-w-[2.75rem]",
         render: (row) => (
           <input
             type="checkbox"
+            className="size-4 rounded border-[var(--admin-border)]"
             checked={selected.has(row.id)}
             aria-label={`Select ${row.title}`}
             onChange={(e) => {
@@ -100,50 +105,70 @@ export function ContentCalendarBacklogPanel() {
       {
         id: "kind",
         label: "Type",
+        width: "5.5rem",
+        className: "w-[5.5rem] max-w-[5.5rem]",
         sortValue: (row) => backlogKind(row),
         render: (row) =>
           backlogKind(row) === "missed" ? (
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Missed</span>
+            <span className="content-cal-backlog-pill content-cal-backlog-pill--missed">Missed</span>
           ) : (
-            <span className="text-xs text-muted">Prepared</span>
+            <span className="content-cal-backlog-pill">Prepared</span>
           ),
       },
       {
         id: "title",
         label: "Title",
+        width: "18%",
+        className: "min-w-0",
         sortValue: (row) => row.title,
         render: (row) => (
-          <span className="line-clamp-2 font-medium text-foreground">{row.title}</span>
+          <span className="block truncate font-medium text-foreground" title={row.title}>
+            {row.title}
+          </span>
         ),
       },
       {
         id: "channel",
         label: "Channel",
+        width: "6.25rem",
+        className: "w-[6.25rem] max-w-[6.25rem] whitespace-nowrap text-muted",
         sortValue: (row) => row.channel,
         render: (row) => contentCalendarChannelLabels[row.channel],
       },
       {
         id: "status",
         label: "Status",
+        width: "7.25rem",
+        className: "w-[7.25rem] max-w-[7.25rem] whitespace-nowrap text-xs text-muted",
         sortValue: (row) => row.status,
         render: (row) => contentCalendarStatusLabels[row.status],
       },
       {
         id: "planned",
-        label: "Planned date",
+        label: "Planned",
+        width: "8.5rem",
+        className: "w-[8.5rem] max-w-[8.5rem] whitespace-nowrap tabular-nums text-xs text-muted",
         sortValue: (row) => row.scheduledOn,
         render: (row) => (
-          <span className="tabular-nums text-muted">
-            {row.scheduledOn}
-            {row.scheduledTime ? ` ${row.scheduledTime}` : ""}
-          </span>
+          <>
+            <span className="block">{row.scheduledOn}</span>
+            {row.scheduledTime ? (
+              <span className="block text-[11px] opacity-80">{row.scheduledTime}</span>
+            ) : null}
+          </>
         ),
       },
       {
         id: "script",
         label: "Script",
+        className: "min-w-0",
         render: (row) => (
-          <span className="line-clamp-2 text-xs text-muted">{row.script.trim() || "—"}</span>
+          <span
+            className="line-clamp-2 text-xs leading-snug text-muted"
+            title={row.script.trim() || undefined}
+          >
+            {row.script.trim() || "—"}
+          </span>
         ),
       },
     ];
@@ -183,26 +208,85 @@ export function ContentCalendarBacklogPanel() {
     }
   }
 
+  const batchToolbar = (
+    <div className="content-cal-backlog-bar">
+      <div className="content-cal-backlog-channel">
+        <StackwiseSelect<"all" | (typeof contentCalendarChannels)[number]>
+          aria-label="Channel"
+          value={channel}
+          onChange={(v) => {
+            setChannel(v);
+            setPage(1);
+          }}
+          options={[
+            { value: "all", label: "All channels" },
+            ...contentCalendarChannels.map((ch) => ({
+              value: ch,
+              label: contentCalendarChannelLabels[ch],
+            })),
+          ]}
+        />
+      </div>
+      <div className="content-cal-backlog-batch">
+      <button
+        type="button"
+        className={ADMIN_BTN_SECONDARY}
+        disabled={selected.size === 0}
+        onClick={() => setSelected(new Set(rows.map((r) => r.id)))}
+      >
+        Select page
+      </button>
+      <button
+        type="button"
+        className={ADMIN_BTN_SECONDARY}
+        disabled={busy !== null || selected.size === 0}
+        onClick={() => void batchAction("prepare")}
+      >
+        {busy === "prepare" ? "Updating…" : "Return to prepared"}
+      </button>
+      <button
+        type="button"
+        className={ADMIN_BTN_SECONDARY}
+        disabled={busy !== null || selected.size === 0}
+        onClick={() => void batchAction("start")}
+      >
+        {busy === "start" ? "Starting…" : "Start work"}
+      </button>
+      <button
+        type="button"
+        className={ADMIN_BTN_PRIMARY}
+        disabled={busy !== null || selected.size === 0}
+        onClick={() => void batchAction("schedule")}
+      >
+        {busy === "schedule" ? "Saving…" : "Commit to calendar"}
+      </button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        Scripts and slots that are not on the live grid: <span className="text-foreground">Prepared</span>{" "}
-        from plans, plus <span className="text-foreground">Missed</span> committed posts past their publish
-        date (open a row to set a new date, then commit). The calendar only shows current or future committed
-        slots.
+    <div className="content-cal-backlog">
+      <div className="content-cal-backlog-intro">
+        <p>
+          Scripts and slots that are not on the live grid: prepared inventory from plans, plus missed
+          committed posts (open a row to set a new date, then commit).
+        </p>
         {missedCount > 0 ? (
-          <span className="mt-1 block text-amber-800 dark:text-amber-300">
-            {missedCount} missed slot{missedCount === 1 ? "" : "s"} listed first below.
-          </span>
+          <p className="content-cal-backlog-missed-note">
+            {missedCount} missed slot{missedCount === 1 ? "" : "s"} sort to the top of the table.
+          </p>
         ) : null}
-      </p>
+      </div>
 
       <AdminDataTable
         rows={rows}
         rowKey={(row) => row.id}
         columns={columns}
         defaultOrderBy="planned"
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
+        fixedLayout
+        dense
+        minWidth="100%"
         empty={
           loading
             ? "Loading…"
@@ -210,9 +294,11 @@ export function ContentCalendarBacklogPanel() {
         }
         serverPage={{
           page,
-          pageSize: PAGE_SIZE,
+          pageSize,
           totalItems: total,
           onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+          pageSizeOptions: PAGE_SIZE_OPTIONS,
         }}
         searchText={(row) => `${row.title} ${row.script} ${row.notes}`}
         searchPlaceholder="Search backlog"
@@ -221,57 +307,7 @@ export function ContentCalendarBacklogPanel() {
           setEditId(row.id);
           setSheetOpen(true);
         }}
-        toolbar={
-          <div className="flex flex-wrap items-center gap-2">
-            <StackwiseSelect<"all" | (typeof contentCalendarChannels)[number]>
-              aria-label="Channel"
-              value={channel}
-              onChange={(v) => {
-                setChannel(v);
-                setPage(1);
-              }}
-              options={[
-                { value: "all", label: "All channels" },
-                ...contentCalendarChannels.map((ch) => ({
-                  value: ch,
-                  label: contentCalendarChannelLabels[ch],
-                })),
-              ]}
-            />
-            <button
-              type="button"
-              className={ADMIN_BTN_SECONDARY}
-              disabled={selected.size === 0}
-              onClick={() => setSelected(new Set(rows.map((r) => r.id)))}
-            >
-              Select page
-            </button>
-            <button
-              type="button"
-              className={ADMIN_BTN_SECONDARY}
-              disabled={busy !== null || selected.size === 0}
-              onClick={() => void batchAction("prepare")}
-            >
-              {busy === "prepare" ? "Updating…" : "Return to prepared"}
-            </button>
-            <button
-              type="button"
-              className={ADMIN_BTN_SECONDARY}
-              disabled={busy !== null || selected.size === 0}
-              onClick={() => void batchAction("start")}
-            >
-              {busy === "start" ? "Starting…" : "Start work"}
-            </button>
-            <button
-              type="button"
-              className={ADMIN_BTN_PRIMARY}
-              disabled={busy !== null || selected.size === 0}
-              onClick={() => void batchAction("schedule")}
-            >
-              {busy === "schedule" ? "Saving…" : "Commit to calendar"}
-            </button>
-          </div>
-        }
+        header={batchToolbar}
       />
 
       {sheetOpen && editId ? (

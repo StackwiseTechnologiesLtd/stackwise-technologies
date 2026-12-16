@@ -10,7 +10,9 @@ export type AdminTableColumn<T> = {
   label: string;
   sortValue?: (row: T) => string | number | null | undefined;
   align?: "left" | "right";
+  /** Applied to header and body cells; use with `fixedLayout` + `width`. */
   className?: string;
+  width?: string;
   render: (row: T) => ReactNode;
 };
 
@@ -19,6 +21,8 @@ type ServerPage = {
   pageSize: number;
   totalItems: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  pageSizeOptions?: number[];
 };
 
 export function AdminDataTable<T>({
@@ -41,6 +45,7 @@ export function AdminDataTable<T>({
   header,
   dense = false,
   hideRefresh = false,
+  fixedLayout = false,
 }: {
   rows: T[];
   columns: AdminTableColumn<T>[];
@@ -65,6 +70,8 @@ export function AdminDataTable<T>({
   header?: ReactNode;
   dense?: boolean;
   hideRefresh?: boolean;
+  /** `table-fixed` + column `width` for predictable column sizing. */
+  fixedLayout?: boolean;
 }) {
   const router = useRouter();
   const showSearch = searchable ?? Boolean(searchText);
@@ -75,14 +82,12 @@ export function AdminDataTable<T>({
   const [order, setOrder] = useState<"asc" | "desc">(defaultOrder);
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(pageSize);
-  const rowSizeOptions = useMemo(
-    () =>
-      [pageSize, 10, 25, 50]
-        .filter((option, index, all) => all.indexOf(option) === index)
-        .sort((a, b) => a - b)
-        .map((option) => ({ value: String(option), label: String(option) })),
-    [pageSize],
-  );
+  const rowSizeOptions = useMemo(() => {
+    const base = serverPage?.pageSizeOptions ?? [pageSize, 10, 25, 50, 100];
+    return [...new Set(base)]
+      .sort((a, b) => a - b)
+      .map((option) => ({ value: String(option), label: String(option) }));
+  }, [pageSize, serverPage?.pageSizeOptions]);
 
   const sortColumn = columns.find((column) => column.id === orderBy && column.sortValue);
 
@@ -179,7 +184,17 @@ export function AdminDataTable<T>({
 
       <div className={`${showToolbar ? "mt-3" : ""} overflow-x-auto rounded-lg border border-[var(--admin-border)]`}>
         {header ? <div className="border-b border-[var(--admin-border)]">{header}</div> : null}
-        <table className={`w-full text-left ${dense ? "text-[13px]" : "text-sm"}`} style={{ minWidth }}>
+        <table
+          className={`w-full text-left ${fixedLayout ? "table-fixed" : ""} ${dense ? "text-[13px]" : "text-sm"}`}
+          style={{ minWidth: fixedLayout ? undefined : minWidth }}
+        >
+          {fixedLayout ? (
+            <colgroup>
+              {columns.map((column) => (
+                <col key={column.id} style={column.width ? { width: column.width } : undefined} />
+              ))}
+            </colgroup>
+          ) : null}
           <thead className="text-xs text-muted">
             <tr className="border-b border-[var(--admin-border)]">
               {columns.map((column) => {
@@ -187,7 +202,7 @@ export function AdminDataTable<T>({
                 return (
                   <th
                     key={column.id}
-                    className={`px-3 py-2 font-medium ${column.align === "right" ? "text-right" : "text-left"}`}
+                    className={`px-3 py-2 font-medium ${column.align === "right" ? "text-right" : "text-left"} ${column.className ?? ""}`}
                   >
                     {column.sortValue ? (
                       <button
@@ -249,18 +264,24 @@ export function AdminDataTable<T>({
       </div>
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {serverPage ? (
+        {serverPage && !serverPage.onPageSizeChange ? (
           <span />
         ) : (
           <div className="flex items-center gap-2 text-xs text-muted">
-            <span>Rows</span>
+            <span>Rows per page</span>
             <span className="w-24">
               <StackwiseSelect
                 aria-label="Rows per page"
-                value={String(rowsPerPage)}
+                value={String(serverPage?.pageSize ?? rowsPerPage)}
                 onChange={(value) => {
-                  setRowsPerPage(Number(value));
-                  setPage(1);
+                  const next = Number(value);
+                  if (serverPage?.onPageSizeChange) {
+                    serverPage.onPageSizeChange(next);
+                    serverPage.onPageChange(1);
+                  } else {
+                    setRowsPerPage(next);
+                    setPage(1);
+                  }
                 }}
                 options={rowSizeOptions}
               />
