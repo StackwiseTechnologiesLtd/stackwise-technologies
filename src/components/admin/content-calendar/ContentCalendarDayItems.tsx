@@ -6,6 +6,7 @@ import {
   isGalleryImageAsset,
 } from "@/lib/content-calendar/asset-ui";
 import type { ContentCalendarPostDetail } from "@/lib/content-calendar/types";
+import { BTN_PRESS } from "@/lib/ui/buttons";
 import {
   type CSSProperties,
   type DragEvent,
@@ -273,12 +274,20 @@ function ScrapbookDayStack({
       </div>
 
       {count > 1 ? (
-        <div className="sw-cal-day-stack-ctrl" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sw-cal-day-stack-ctrl"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
-            className="sw-cal-day-stack-flip"
+            className={`sw-cal-day-stack-flip ${BTN_PRESS}`}
             aria-label="Previous post"
-            onClick={() => cycle(-1)}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              cycle(-1);
+            }}
           >
             ‹
           </button>
@@ -287,9 +296,13 @@ function ScrapbookDayStack({
           </span>
           <button
             type="button"
-            className="sw-cal-day-stack-flip"
+            className={`sw-cal-day-stack-flip ${BTN_PRESS}`}
             aria-label="Next post"
-            onClick={() => cycle(1)}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              cycle(1);
+            }}
           >
             ›
           </button>

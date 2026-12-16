@@ -224,14 +224,18 @@
   align-items: stretch;
   width: 100%;
   min-height: 0;
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 1.65rem;
 }
 
 .sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack {
   position: relative;
+  z-index: 1;
   width: 100%;
   flex: 1 1 auto;
-  min-height: calc(4.35rem + (max(1, var(--stack-depth, 1)) - 1) * 0.5rem);
-  margin-bottom: 0.15rem;
+  min-height: calc(5.75rem + (max(1, var(--stack-depth, 1)) - 1) * 0.5rem);
+  max-height: calc(100% - 0.25rem);
 }
 
 .sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-stack-card {
@@ -295,7 +299,7 @@
 
 .sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-polaroid:hover,
 .sw-cal--scrapbook .sw-cal-g .sw-cal-day-body .sw-cal-day-stack--deck > .sw-cal-scrap-note:hover {
-  z-index: 14;
+  z-index: 6;
   filter: saturate(1) brightness(1);
 }
 
@@ -324,32 +328,84 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  margin-top: auto;
-  padding: 0.1rem 0.15rem 0.05rem;
-  position: relative;
-  z-index: 8;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 0.4rem 0.1rem 0.08rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--sw-cal-scrap-paper, var(--admin-surface)) 96%, transparent) 48%,
+    transparent
+  );
+}
+
+.sw-cal-day-stack-wrap:hover .sw-cal-day-stack-ctrl,
+.sw-cal-day-stack-wrap:focus-within .sw-cal-day-stack-ctrl,
+.sw-cal--scrapbook .sw-cal-g .sw-cal-day:hover .sw-cal-day-stack-ctrl {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (hover: none) {
+  .sw-cal-day-stack-ctrl {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
 }
 
 .sw-cal-day-stack-flip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1;
-  border-radius: 0.35rem;
+  border-radius: 0.4rem;
   border: 1px solid var(--admin-border, var(--sw-cal-divider));
-  background: color-mix(in srgb, var(--admin-surface, var(--sw-cal-surface)) 92%, var(--accent) 8%);
+  background: var(--admin-surface, var(--sw-cal-surface));
   color: var(--foreground);
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  touch-action: manipulation;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .sw-cal-day-stack-flip:hover {
-  background: var(--admin-nav-hover, var(--sw-cal-surface));
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--admin-border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--admin-surface, var(--sw-cal-surface)));
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.sw-cal-day-stack-flip:active {
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, #000);
+  color: #fff;
+  transform: scale(0.98);
+  opacity: 0.95;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.sw-cal-day-stack-flip:focus-visible {
+  outline: 2px solid var(--admin-focus, var(--accent));
+  outline-offset: 2px;
 }
 
 .sw-cal-day-stack-pos {
@@ -359,12 +415,13 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--foreground) 72%, var(--muted));
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--sw-cal-scrap-paper, var(--admin-surface)) 80%, transparent);
 }
 
 .sw-cal-day-more {
   position: relative;
-  z-index: 5;
+  z-index: 21;
   margin-top: 0.15rem;
   padding: 0 0.1rem;
   text-align: left;
