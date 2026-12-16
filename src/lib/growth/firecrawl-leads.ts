@@ -69,7 +69,7 @@ function isRedditUrl(url: string): boolean {
 
 /** Low-signal hosts for Teddy / company email discovery (builders, marketplaces). */
 const DISCOVERY_URL_BLOCK_RE =
-  /(?:^|\.)(?:wix\.com|webneed\.com|squarespace\.com|weebly\.com|godaddy\.com|shopify\.com|wordpress\.com|fiverr\.com|upwork\.com|indeed\.com|glassdoor\.com|clutch\.co|microsoft\.com|live\.com|google\.com|facebook\.com|linkedin\.com|youtube\.com|wikipedia\.org|amazon\.com)$/i;
+  /(?:^|\.)(?:wix\.com|webneed\.com|squarespace\.com|weebly\.com|godaddy\.com|shopify\.com|wordpress\.com|fiverr\.com|upwork\.com|indeed\.com|glassdoor\.com|clutch\.co|microsoft\.com|live\.com|google\.com|facebook\.com|linkedin\.com|youtube\.com|wikipedia\.org|amazon\.com|yelp\.com|angi\.com|bbb\.org)$/i;
 
 /** The site's /contact page, when the result itself has no address. */
 function contactPageUrl(pageUrl: string): string | null {

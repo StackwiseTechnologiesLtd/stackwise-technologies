@@ -229,11 +229,13 @@ export async function discoverSerpProspectsForQuery(options: {
   const hits = await firecrawlSearch(options.query, {
     limit: fetchLimit,
     maxLimit: 30,
-    scrapeMarkdown: true,
+    scrapeMarkdown: false,
   });
   summary.hitsFetched = hits.length;
 
-  const slice = hits.slice(skipTop, skipTop + take);
+  const effectiveSkip =
+    hits.length <= skipTop ? Math.max(0, Math.floor(hits.length / 3)) : skipTop;
+  const slice = hits.slice(effectiveSkip, effectiveSkip + take);
   summary.hitsAfterSlice = slice.length;
 
   for (let serpRank = 0; serpRank < slice.length; serpRank += 1) {
@@ -243,11 +245,14 @@ export async function discoverSerpProspectsForQuery(options: {
       continue;
     }
 
+    const { text, errors: textErrors } = await pageTextForHit(hit);
+    summary.errors.push(...textErrors);
+
     const weakness = assessWebsiteWeakness({
       url: hit.url,
       title: hit.title,
       description: hit.description,
-      markdown: hit.markdown,
+      markdown: text,
     });
 
     if (weakness.score < minWeak) {
@@ -256,9 +261,6 @@ export async function discoverSerpProspectsForQuery(options: {
     }
     summary.weakPassed += 1;
     summary.pagesScanned += 1;
-
-    const { text, errors: textErrors } = await pageTextForHit(hit);
-    summary.errors.push(...textErrors);
 
     const ingest = await ingestHitEmails(hit, text, {
       query: options.query,

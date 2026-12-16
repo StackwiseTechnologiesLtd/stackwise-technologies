@@ -50,8 +50,10 @@ async function main() {
 
   const dryRun = process.argv.includes("--dry-run");
   const region = parseRegion();
-  const regions = serpProspectRegions(!region, region);
   const customQuery = argValue("-q") ?? argValue("--query");
+  const regions = customQuery
+    ? serpProspectRegions(false, region ?? "us")
+    : serpProspectRegions(!region, region);
   const queries = customQuery ? [customQuery] : undefined;
 
   const maxQueries = Number.parseInt(argValue("--max-queries") ?? "6", 10);
