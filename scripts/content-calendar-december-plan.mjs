@@ -304,10 +304,16 @@ function planDays() {
   return { todayIso: isoDay(todayStart), days };
 }
 
+function planStatusForDaysUntil(daysUntilDue) {
+  if (daysUntilDue <= 3) return "scheduled";
+  if (daysUntilDue <= 14) return "in_progress";
+  return "draft";
+}
+
 function postFromCelebration(celebration, scheduledOn, todayIso, time, globalIndex) {
   const brand = BRANDS[celebration.brandKey];
   const daysUntilDue = daysBetween(todayIso, scheduledOn);
-  const status = daysUntilDue <= 3 ? "scheduled" : "draft";
+  const status = planStatusForDaysUntil(daysUntilDue);
   const workOn = workOnForScheduled(scheduledOn, todayIso);
   const isDecember = scheduledOn.startsWith(`${YEAR}-12-`);
   return {
@@ -353,7 +359,7 @@ function buildPosts(todayIso, scheduleDays) {
       const brand = BRANDS[brandKey];
       const channel = CHANNELS[(dayIndex + slot) % CHANNELS.length];
       const daysUntilDue = daysBetween(todayIso, scheduledOn);
-      const status = daysUntilDue <= 3 ? "scheduled" : "draft";
+      const status = planStatusForDaysUntil(daysUntilDue);
       const workOn = workOnForScheduled(scheduledOn, todayIso);
 
       const rotating =

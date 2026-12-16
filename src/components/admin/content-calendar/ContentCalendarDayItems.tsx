@@ -136,6 +136,15 @@ function placementClass(placement: ContentCalendarPlacement): string {
   return placement === "due" ? "sw-cal-placement--due" : "sw-cal-placement--work";
 }
 
+function chipStatusClass(
+  status: ContentCalendarPostDetail["status"],
+  placement: ContentCalendarPlacement,
+): string {
+  if (status === "in_progress") return "in-progress";
+  if (status === "draft" && placement === "work") return "draft";
+  return "";
+}
+
 function ScrapbookPostCard({
   post,
   placement,

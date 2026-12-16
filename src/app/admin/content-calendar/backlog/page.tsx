@@ -6,7 +6,7 @@ export default function ContentCalendarBacklogPage() {
     <div>
       <AdminPageHeader
         title="Prepared posts"
-        description="Inventory from plans and drafts. Promote selected rows to show them on the calendar (status becomes On calendar)."
+        description="Inventory from plans. Start work (In progress on the grid) or commit a publish date (On calendar)."
       />
       <ContentCalendarBacklogPanel />
     </div>

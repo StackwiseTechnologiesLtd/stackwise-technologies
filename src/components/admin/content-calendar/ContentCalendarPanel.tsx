@@ -536,6 +536,10 @@ function CalendarToolbar({
             <span className="content-cal-legend-frame content-cal-legend-frame--due" />
             Due
           </span>
+          <span className="inline-flex items-center gap-1.5" title="Validated — production started">
+            <span className="content-cal-legend-frame content-cal-legend-frame--progress" />
+            In progress
+          </span>
           {channels.length > 0
             ? channels.slice(0, 4).map((ch) => (
                 <span key={ch} className="inline-flex items-center gap-1.5">

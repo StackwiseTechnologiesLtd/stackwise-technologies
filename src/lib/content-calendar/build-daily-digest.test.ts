@@ -97,6 +97,33 @@ describe("content daily digest", () => {
     expect(payload.upcoming).toHaveLength(0);
   });
 
+  it("includes in progress posts in due today", () => {
+    const payload = buildContentDailyDigest({
+      today: new Date("2026-12-07T12:00:00"),
+      baseUrl: "https://example.com",
+      prefs: basePrefs,
+      trendingX: [],
+      posts: [
+        {
+          id: "ip",
+          title: "WIP slot",
+          scheduledOn: "2026-12-07",
+          scheduledTime: null,
+          channel: "instagram",
+          status: "in_progress",
+          script: "Filming today",
+          notes: "",
+          accent: "#e85d8a",
+          projectId: null,
+          createdAt: "2026-12-01T09:00:00.000Z",
+          updatedAt: "2026-12-01T09:00:00.000Z",
+          assets: [],
+        },
+      ],
+    });
+    expect(payload.dueToday).toHaveLength(1);
+  });
+
   it("lists expired posts for recycle", () => {
     const payload = buildContentDailyDigest({
       today: new Date("2026-12-07T12:00:00"),

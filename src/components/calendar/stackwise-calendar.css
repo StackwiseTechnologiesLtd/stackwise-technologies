@@ -244,6 +244,13 @@
   border-style: dashed;
 }
 
+.sw-cal-chip.in-progress {
+  border-style: solid;
+  border-width: 2px;
+  padding-inline: calc(0.4rem - 1px);
+  background: color-mix(in srgb, var(--post-accent, var(--accent)) 14%, var(--sw-cal-surface));
+}
+
 /* Work day (creating) = solid inset; due day = dotted outline */
 .sw-cal-chip.sw-cal-placement--work {
   border-style: solid;
