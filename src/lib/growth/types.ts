@@ -13,6 +13,7 @@ export const leadSources = [
   "freehire",
   "linkedin_jobs",
   "firecrawl",
+  "serp_prospect",
   "instagram",
 ] as const;
 export type LeadSource = (typeof leadSources)[number];

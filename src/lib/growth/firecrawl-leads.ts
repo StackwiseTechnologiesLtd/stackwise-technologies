@@ -82,7 +82,7 @@ function contactPageUrl(pageUrl: string): string | null {
   }
 }
 
-function isBlockedDiscoveryUrl(url: string): boolean {
+export function isBlockedDiscoveryUrl(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
     return DISCOVERY_URL_BLOCK_RE.test(host);

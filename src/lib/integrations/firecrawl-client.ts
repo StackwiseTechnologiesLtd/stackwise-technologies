@@ -75,9 +75,10 @@ async function firecrawlPost(
 /** Web search + optional markdown scrape via self-hosted Firecrawl. */
 export async function firecrawlSearch(
   query: string,
-  options?: { limit?: number; scrapeMarkdown?: boolean },
+  options?: { limit?: number; scrapeMarkdown?: boolean; maxLimit?: number },
 ): Promise<FirecrawlSearchHit[]> {
-  const limit = Math.min(20, Math.max(1, options?.limit ?? 10));
+  const cap = Math.min(30, Math.max(1, options?.maxLimit ?? 20));
+  const limit = Math.min(cap, Math.max(1, options?.limit ?? 10));
   const res = await firecrawlPost(
     ["/v2/search", "/v1/search"],
     {
