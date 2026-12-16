@@ -182,7 +182,6 @@ export function InvoicesWorkspace({
   const openTotal = open.reduce((sum, link) => sum + link.amountUsd, 0);
   const monthTotal = paidThisMonth.reduce((sum, link) => sum + link.amountUsd, 0);
   const paidTotal = paid.reduce((sum, link) => sum + link.amountUsd, 0);
-  const draftTotal = drafts.reduce((sum, link) => sum + link.amountUsd, 0);
 
   async function copyLink(link: PaymentLink) {
     try {
@@ -396,7 +395,7 @@ export function InvoicesWorkspace({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Metric
             label="Outstanding"
             value={usd(openTotal)}
@@ -417,13 +416,6 @@ export function InvoicesWorkspace({
             caption={`${paid.length} paid in total`}
             series={sumInMonths(paid, (link) => link.paidAt)}
             color="#e7e5e4"
-          />
-          <Metric
-            label="Drafts"
-            value={usd(draftTotal)}
-            caption={`${drafts.length} not sent yet`}
-            series={sumInMonths(drafts, (link) => link.createdAt)}
-            color="#a8a29e"
           />
       </div>
 

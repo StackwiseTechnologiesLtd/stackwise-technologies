@@ -63,6 +63,34 @@ ${book}
 
 Stackwise Technologies`,
     },
+    {
+      recipientEmail: "info@danecowichita.com",
+      recipientName: "Wichita Roofing Pros",
+      subjectLine: "wichitaroofingpros.com contact email",
+      bodyText: `Hi Wichita Roofing Pros team,
+
+We were looking at roofing contractors in Wichita and opened wichitaroofingpros.com. Your structured data still lists info@danecowichita.com while the public site brands Wichita Roofing Pros. That kind of mismatch shows up when people copy an address from search results or a browser plugin.
+
+We help local teams align contact details, forms, and the path to an inspection request. If you want a second opinion, we can walk through the site on a short call.
+
+${book}
+
+Stackwise Technologies`,
+    },
+    {
+      recipientEmail: "brad@grandslamagency.com",
+      recipientName: "Brad",
+      subjectLine: "grandslamagency.com contact flow",
+      bodyText: `Hi Brad,
+
+We were reviewing independent agencies around Fargo and opened grandslamagency.com. The site runs WordPress with Gravity Forms on the contact side, which usually means small layout or field tweaks turn into plugin work rather than a quick edit.
+
+We maintain sites like this for small teams. If you want a quick look at what visitors hit first and how the contact form behaves, we can cover that on a 30-minute call.
+
+${book}
+
+Stackwise Technologies`,
+    },
   ];
 }
 
@@ -77,12 +105,24 @@ async function main() {
   }
 
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
-  const onlyEmail = onlyArg?.split("=")[1]?.trim().toLowerCase();
+  const onlyEmails = onlyArg
+    ?.split("=")[1]
+    ?.split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const pendingOnly = process.argv.includes("--pending");
   let rows = serpProspectOutreach();
-  if (onlyEmail) {
-    rows = rows.filter((r) => r.recipientEmail.toLowerCase() === onlyEmail);
+  if (pendingOnly) {
+    const alreadySent = new Set([
+      "yahnke@insurer.com",
+      "taylor@tundrainsurance.com",
+    ]);
+    rows = rows.filter((r) => !alreadySent.has(r.recipientEmail.toLowerCase()));
+  } else if (onlyEmails?.length) {
+    const allow = new Set(onlyEmails);
+    rows = rows.filter((r) => allow.has(r.recipientEmail.toLowerCase()));
     if (rows.length === 0) {
-      console.error(`No draft for ${onlyEmail}`);
+      console.error(`No draft for: ${onlyEmails.join(", ")}`);
       process.exit(1);
     }
   }
