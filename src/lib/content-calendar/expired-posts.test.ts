@@ -18,6 +18,12 @@ describe("expired content posts", () => {
     expect(
       isExpiredContentPost({ scheduledOn: "2026-12-08", status: "scheduled" }, "2026-12-07"),
     ).toBe(false);
+    expect(
+      isExpiredContentPost({ scheduledOn: "2026-12-01", status: "draft" }, "2026-12-07"),
+    ).toBe(false);
+    expect(
+      isExpiredContentPost({ scheduledOn: "2026-12-01", status: "in_progress" }, "2026-12-07"),
+    ).toBe(true);
   });
 
   it("computes days overdue", () => {

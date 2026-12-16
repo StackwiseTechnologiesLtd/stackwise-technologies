@@ -3,7 +3,7 @@
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import type { ContentCalendarPost } from "@/lib/content-calendar/types";
 import { invalidateContentCalendarCache } from "@/lib/content-calendar/client-cache";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 export function ContentCalendarExpiredBanner({ onRecycled }: { onRecycled?: () => void }) {
@@ -64,8 +64,8 @@ export function ContentCalendarExpiredBanner({ onRecycled }: { onRecycled?: () =
   return (
     <div className="content-cal-expired-banner" role="status">
       <p className="text-sm font-medium text-foreground">
-        {posts.length} missed post{posts.length === 1 ? "" : "s"} still in the calendar — scripts are
-        ready to recycle.
+        {posts.length} committed slot{posts.length === 1 ? "" : "s"} missed their publish date —
+        reschedule or open from the grid.
       </p>
       <p className="mt-1 text-xs text-muted">
         Oldest: {posts[0]?.scheduledOn}

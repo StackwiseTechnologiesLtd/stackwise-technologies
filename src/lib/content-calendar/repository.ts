@@ -585,7 +585,7 @@ export async function listExpiredContentCalendarPosts(options: {
         id, title, scheduled_on, scheduled_time, channel, status,
         script, notes, accent, project_id, created_at, updated_at
       FROM content_calendar_posts
-      WHERE status != 'published'
+      WHERE status IN ('scheduled', 'in_progress')
         AND scheduled_on < ${options.before}::date
         AND scheduled_on >= ${options.from}::date
       ORDER BY scheduled_on ASC, scheduled_time NULLS LAST, title ASC

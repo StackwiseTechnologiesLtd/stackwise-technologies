@@ -1,11 +1,21 @@
 import { addDays, isoDateLocal, parseIsoDay, startOfDay } from "@/lib/content-calendar/dates";
 import type { ContentCalendarPost } from "@/lib/content-calendar/types";
 
+/** Committed on the grid (not Prepared backlog). */
+export function isMissedCommittedPost(
+  post: Pick<ContentCalendarPost, "status">,
+): boolean {
+  return post.status === "scheduled" || post.status === "in_progress";
+}
+
 export function isExpiredContentPost(
   post: Pick<ContentCalendarPost, "scheduledOn" | "status">,
   todayIso: string,
 ): boolean {
-  return post.status !== "published" && post.scheduledOn < todayIso;
+  return (
+    isMissedCommittedPost(post) &&
+    post.scheduledOn < todayIso
+  );
 }
 
 export function daysOverdue(scheduledOn: string, todayIso: string): number {
