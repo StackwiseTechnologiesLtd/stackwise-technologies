@@ -10,6 +10,7 @@ export type TriageSample = {
 function sourceLabel(source: string): string {
   if (source === "huginn") return "Huginn";
   if (source === "firecrawl") return "Web discover";
+  if (source === "serp_prospect") return "SERP prospect";
   if (source === "harvest") return "Harvest";
   if (source === "instagram") return "Instagram";
   if (source === "manual") return "Manual";

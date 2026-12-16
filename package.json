@@ -83,6 +83,7 @@
     "integrations:firecrawl:down": "node scripts/integrations-firecrawl-down.mjs",
     "integrations:firecrawl:status": "node scripts/integrations-firecrawl-status.mjs",
     "growth:firecrawl:discover": "node scripts/growth-firecrawl-discover.mjs",
+    "growth:serp-prospect": "node scripts/growth-serp-prospect.mjs",
     "growth:reddit:discover": "node scripts/growth-reddit-discover.mjs",
     "growth:teddy-webdev:discover": "node scripts/growth-teddy-webdev-discover.mjs",
     "growth:teddy-webdev:outreach": "node scripts/growth-teddy-webdev-outreach.mjs",

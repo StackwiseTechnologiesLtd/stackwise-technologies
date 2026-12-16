@@ -8,6 +8,7 @@ const sourceLabels: Record<LeadSource, string> = {
   freehire: "Jobs",
   linkedin_jobs: "LinkedIn Jobs",
   firecrawl: "Firecrawl",
+  serp_prospect: "SERP prospect",
   manual: "manual capture",
   instagram: "Instagram DM",
 };

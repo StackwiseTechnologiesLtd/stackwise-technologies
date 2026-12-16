@@ -16,6 +16,7 @@ const INGEST_SOURCES = [
   "manual",
   "harvest",
   "firecrawl",
+  "serp_prospect",
 ] as const;
 
 function formatWhen(iso: string): string {
@@ -90,6 +91,7 @@ function labelForSource(source: string): string {
   if (source === "linkedin_jobs") return "LinkedIn Jobs";
   if (source === "harvest") return "Harvest";
   if (source === "firecrawl") return "Web discover";
+  if (source === "serp_prospect") return "SERP prospect";
   if (source === "manual") return "Manual capture";
   return source;
 }

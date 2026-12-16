@@ -10,6 +10,7 @@ const labels: Record<LeadSource, string> = {
   freehire: "Jobs (freehire)",
   linkedin_jobs: "Jobs (LinkedIn)",
   firecrawl: "Web scrape",
+  serp_prospect: "SERP prospects",
   manual: "Manual",
   instagram: "Instagram",
 };

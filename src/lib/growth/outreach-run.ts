@@ -387,7 +387,9 @@ export async function runOutreachCampaign(
       if (status !== "no_email" && status !== "invalid_email") {
         const scoreReasons = parseReasons(lead.score_reasons);
         const skipScore =
-          lead.lead_source === "firecrawl" || process.env.GROWTH_OUTREACH_SKIP_SCORE === "1";
+          lead.lead_source === "firecrawl" ||
+          lead.lead_source === "serp_prospect" ||
+          process.env.GROWTH_OUTREACH_SKIP_SCORE === "1";
         const fit = assessOutreachLeadFit({
           compositeScore: lead.composite_score,
           scoreReasons,

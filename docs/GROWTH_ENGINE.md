@@ -114,6 +114,28 @@ If the UI shows **Session expired** or **Login or verification needed**, run `gr
 | Login window opens but times out | LinkedIn checkpoint / no `li_at` cookie | Finish verification in the Chromium window; or CLI: `npm run growth:connect -- linkedin` |
 | Works locally, fails on **stackwisetechnologies.com** | Worker Browser Rendering | Confirm `browser` binding deployed; or set `GROWTH_CONNECT_VIEWER_BASE` relay |
 
+## SERP prospect discover (US / CA / EU)
+
+Automates “deeper Google results + weak website” prospecting into Growth (`lead_source: serp_prospect`). Uses **Firecrawl search** (same stack as `growth:firecrawl:discover`), skips the top N hits (default 10 ≈ pages 1–2), scores each homepage for builder/thin/stale signals, scrapes contact email, ingests to **Growth → Inbox** (filter **SERP prospects**).
+
+**Prerequisites:** Firecrawl up (`npm run integrations:firecrawl:up`) or Cloud API env; `DATABASE_URL` for ingest.
+
+```bash
+# Preview without writing leads
+npm run growth:serp-prospect -- --region=us --dry-run
+
+# US only, 4 keyword×city queries
+npm run growth:serp-prospect -- --region=us --max-queries=4
+
+# All regions (US + CA + EU rotation)
+npm run growth:serp-prospect
+
+# Custom query
+npm run growth:serp-prospect -- -q="roofing company Columbus Ohio"
+```
+
+Tunables: `--skip-top=10` `--take=8` `--min-weak=36` `--fetch-limit=24`. Outreach drafts: filter inbox by **SERP prospects**, promote to CRM, run approvals flow ([AGENCY_OPERATING_MODEL.md](./ops/AGENCY_OPERATING_MODEL.md)). Comply with CAN-SPAM / CASL / GDPR before sending cold email.
+
 ## Local connector CLI
 
 From the repo root, with `npm run dev` (or production `GROWTH_API_BASE`) running:
