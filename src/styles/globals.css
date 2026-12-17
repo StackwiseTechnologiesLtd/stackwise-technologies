@@ -89,6 +89,10 @@ body {
   --admin-surface: #111111;
   --admin-surface-hover: #1a1a1a;
   --admin-border: #262626;
+  /* Legacy public tokens used in Growth/CRM panels → align with admin chrome */
+  --line: var(--admin-border);
+  --panel: var(--admin-surface);
+  --panel-hover: var(--admin-surface-hover);
   --admin-muted: #b3b3bd;
   --admin-subtle: #8e8e98;
   --admin-warn: #e0b56a;

@@ -257,7 +257,7 @@ export function PaymentLinkBuilder({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-24 md:pb-0">
       <div>
         <h1 className="text-2xl font-semibold">Create payment link</h1>
         <p className="mt-1 text-sm text-muted">
@@ -265,9 +265,9 @@ export function PaymentLinkBuilder({
         </p>
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(360px,540px)]">
+      <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(360px,540px)]">
         <div className="space-y-8">
-          <section className="grid gap-6 rounded-xl border border-line bg-panel p-6 md:grid-cols-2">
+          <section className="grid gap-6 rounded-xl border border-line bg-panel p-4 sm:p-6 md:grid-cols-2">
             <label className="block space-y-2">
               <span className="text-sm text-muted">Customer name</span>
               <input
@@ -329,12 +329,12 @@ export function PaymentLinkBuilder({
             </div>
           </section>
 
-          <section className="rounded-xl border border-line bg-panel p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <section className="rounded-xl border border-line bg-panel p-4 sm:p-6">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <h2 className="font-medium">Services</h2>
               <StackwiseSelect
                 aria-label="Add service from catalog"
-                className="min-w-[14rem]"
+                className="w-full min-w-0 sm:min-w-[14rem] sm:w-auto"
                 value={catalogPick}
                 onChange={(id) => {
                   addService(id);
@@ -404,7 +404,7 @@ export function PaymentLinkBuilder({
                     <button
                       type="button"
                       onClick={() => removeItem(item.key)}
-                      className={`self-end ${ADMIN_BTN_GHOST}`}
+                      className={`w-full sm:w-auto sm:self-end ${ADMIN_BTN_GHOST}`}
                     >
                       Remove
                     </button>
@@ -414,7 +414,7 @@ export function PaymentLinkBuilder({
             )}
           </section>
 
-          <section className="rounded-xl border border-line bg-panel p-6">
+          <section className="rounded-xl border border-line bg-panel p-4 sm:p-6">
             <label className="block space-y-2">
               <span className="text-sm text-muted">Notes (optional)</span>
               <textarea
@@ -462,7 +462,7 @@ export function PaymentLinkBuilder({
             </div>
           </section>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="hidden flex-wrap gap-3 md:flex">
             <button
               type="button"
               disabled={loading || items.length === 0}
@@ -482,7 +482,7 @@ export function PaymentLinkBuilder({
           </div>
         </div>
 
-        <aside className="space-y-4 xl:sticky xl:top-8 xl:self-start">
+        <aside className="order-first space-y-4 xl:order-none xl:sticky xl:top-8 xl:self-start">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-medium">Live preview</h2>
@@ -535,6 +535,25 @@ export function PaymentLinkBuilder({
             </div>
           )}
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-[var(--admin-bg,#0b0b0b)]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+        <button
+          type="button"
+          disabled={loading || items.length === 0}
+          onClick={() => submit(false)}
+          className={`flex-1 ${ADMIN_BTN_PRIMARY}`}
+        >
+          {loading ? "Creating…" : sendEmail ? "Create & send" : "Create link"}
+        </button>
+        <button
+          type="button"
+          disabled={loading || items.length === 0}
+          onClick={() => submit(true)}
+          className={`shrink-0 ${ADMIN_BTN_SECONDARY}`}
+        >
+          Draft
+        </button>
       </div>
     </div>
   );

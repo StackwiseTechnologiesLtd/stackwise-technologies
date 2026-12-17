@@ -50,6 +50,14 @@ Import named constants — keeps panels aligned with Overview / CRM.
 
 **Forms:** prefer `@/components/stackwise` pickers — see [STACKWISE_UI.md](./STACKWISE_UI.md).
 
+## Mobile (admin shell)
+
+- **`AdminDataTable`:** below `md`, rows render as stacked cards; keep desktop table for wide data.
+- **Tab strips:** horizontal scroll (`overflow-x-auto`, `shrink-0` tabs, `touch-manipulation`) instead of wrapping into many rows.
+- **Tokens:** inside `.admin-shell`, legacy `border-line` / `bg-panel` map to `--admin-border` / `--admin-surface` in `globals.css` so Growth/CRM panels match chrome.
+- **Modals / sheets:** prefer `items-end` + `rounded-t-2xl` on small screens, `100dvh` max height, `env(safe-area-inset-*)` padding.
+- **PWA:** `public/manifest.webmanifest` (`start_url` `/admin`); delivery uses `manifest-delivery.webmanifest`. Icons in `public/icons/`.
+
 ## Sub-navigation pattern
 
 When a sidebar item has multiple screens, add a **tab strip** under the breadcrumb (inside page content):

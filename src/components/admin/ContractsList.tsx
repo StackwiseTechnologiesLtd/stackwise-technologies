@@ -57,8 +57,11 @@ export function ContractsList({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-end">
-        <Link href="/admin/contracts/new" className={ADMIN_BTN_PRIMARY}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <Link
+          href="/admin/contracts/new"
+          className={`${ADMIN_BTN_PRIMARY} w-full justify-center sm:w-auto`}
+        >
           New agreement
         </Link>
       </div>
@@ -72,14 +75,18 @@ export function ContractsList({
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-1" role="tablist" aria-label="Agreement status">
+      <div
+        className="mt-4 -mx-1 flex gap-1 overflow-x-auto pb-px scrollbar-none"
+        role="tablist"
+        aria-label="Agreement status"
+      >
         {FILTERS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={filter === item.id}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm ${
+            className={`inline-flex shrink-0 touch-manipulation items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm sm:py-1 ${
               filter === item.id
                 ? "bg-[var(--admin-nav-active)] text-foreground"
                 : "text-muted hover:text-foreground"

@@ -94,7 +94,7 @@ export function CrmWorkspace({
         onChange={onLeadSourceChange}
       />
       <div
-        className="inline-flex rounded-lg border border-line bg-black/30 p-0.5"
+        className="flex w-full rounded-lg border border-line bg-black/30 p-0.5 sm:inline-flex sm:w-auto"
         role="tablist"
         aria-label="CRM view"
       >
@@ -111,7 +111,7 @@ export function CrmWorkspace({
               type="button"
               role="tab"
               aria-selected={active}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`min-h-10 flex-1 touch-manipulation rounded-md px-3 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:flex-none sm:py-1.5 ${
                 active
                   ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                   : "text-muted hover:text-foreground"

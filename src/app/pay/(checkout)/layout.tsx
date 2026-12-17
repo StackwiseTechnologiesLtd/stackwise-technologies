@@ -24,6 +24,13 @@ export const metadata = createPageMetadata({
   noIndex: true,
 });
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+  themeColor: "#000000",
+};
+
 export default function PayCheckoutLayout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -32,7 +39,15 @@ export default function PayCheckoutLayout({ children }: { children: ReactNode })
     >
       <body className="min-h-full font-sans">
         <ClientProviders>
-          <div className="mx-auto w-full max-w-[210mm] px-4 py-10">{children}</div>
+          <div
+            className="mx-auto w-full max-w-[210mm] px-4 py-8 sm:py-10"
+            style={{
+              paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+              paddingTop: "max(1.5rem, env(safe-area-inset-top))",
+            }}
+          >
+            {children}
+          </div>
         </ClientProviders>
       </body>
     </html>

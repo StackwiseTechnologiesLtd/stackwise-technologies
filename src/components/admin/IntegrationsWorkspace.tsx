@@ -122,8 +122,8 @@ export function IntegrationsWorkspace() {
 
   return (
     <div className={`mx-auto max-w-6xl ${openApp ? "lg:pr-[min(24rem,38vw)]" : ""}`}>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <header className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Integrations
           </h1>
@@ -141,7 +141,12 @@ export function IntegrationsWorkspace() {
             </p>
           ) : null}
         </div>
-        <AdminActionButton busy={loading} busyLabel="Refreshing…" onClick={() => void load()}>
+        <AdminActionButton
+          busy={loading}
+          busyLabel="Refreshing…"
+          onClick={() => void load()}
+          className="w-full justify-center sm:w-auto"
+        >
           Refresh
         </AdminActionButton>
       </header>
