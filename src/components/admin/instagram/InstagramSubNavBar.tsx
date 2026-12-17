@@ -36,7 +36,7 @@ export function InstagramSubNavBar({ access }: { access: InstagramSubNavAccess }
             key={item.href}
             href={item.href}
             title={item.description}
-            className={`shrink-0 rounded-t-md border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`shrink-0 touch-manipulation rounded-t-md border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
               active
                 ? "border-accent text-foreground"
                 : "border-transparent text-muted hover:border-[var(--admin-border)] hover:text-foreground"

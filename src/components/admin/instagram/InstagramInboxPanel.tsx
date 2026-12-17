@@ -8,8 +8,11 @@ import type {
 } from "@/lib/instagram/types";
 import { ADMIN_BTN_PRIMARY, ADMIN_INPUT } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
+
+const INBOX_NARROW_MEDIA = "(max-width: 1023px)";
 
 const CONVERSATION_PAGE_SIZE = 20;
 const MESSAGE_PAGE_SIZE = 50;
@@ -25,6 +28,7 @@ function formatWhen(iso: string): string {
 export function InstagramInboxPanel() {
   const searchParams = useSearchParams();
   const toast = useToast();
+  const narrow = useMediaQuery(INBOX_NARROW_MEDIA);
   const [conversations, setConversations] = useState<InstagramConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<InstagramInboxMessage[]>([]);
@@ -62,6 +66,7 @@ export function InstagramInboxPanel() {
       setConversationTotalPages(data.totalPages);
       setSelectedId((prev) => {
         if (prev && data.conversations.some((c) => c.id === prev)) return prev;
+        if (narrow) return prev;
         return data.conversations[0]?.id ?? null;
       });
     } catch (err) {
@@ -69,7 +74,7 @@ export function InstagramInboxPanel() {
     } finally {
       setLoadingList(false);
     }
-  }, [contactSearch, conversationPage, toast]);
+  }, [contactSearch, conversationPage, narrow, toast]);
 
   useDeferredEffect(() => {
     setConversationPage(1);
@@ -171,6 +176,8 @@ export function InstagramInboxPanel() {
   }
 
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
+  const showList = !narrow || !selectedId;
+  const showThread = !narrow || Boolean(selectedId);
 
   return (
     <div className="space-y-4">
@@ -181,6 +188,7 @@ export function InstagramInboxPanel() {
       </p>
 
       <div className="grid min-h-[28rem] gap-4 lg:grid-cols-[minmax(12rem,16rem)_1fr]">
+        {showList ? (
         <aside className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]">
           <div className="space-y-2 border-b border-[var(--admin-border)] px-3 py-2">
             <p className="text-xs font-medium text-muted">Contacts</p>
@@ -204,7 +212,7 @@ export function InstagramInboxPanel() {
                 <li key={c.id}>
                   <button
                     type="button"
-                    className={`w-full border-b border-[var(--admin-border)] px-3 py-3 text-left text-sm transition-colors hover:bg-[var(--admin-nav-hover)] ${
+                    className={`w-full border-b border-[var(--admin-border)] px-3 py-3 text-left text-sm transition-colors hover:bg-[var(--admin-nav-hover)] touch-manipulation min-h-[3.25rem] ${
                       selectedId === c.id ? "bg-[var(--admin-nav-hover)]" : ""
                     }`}
                     onClick={() => setSelectedId(c.id)}
@@ -233,12 +241,24 @@ export function InstagramInboxPanel() {
             />
           </div>
         </aside>
+        ) : null}
 
+        {showThread ? (
         <section className="flex min-h-[28rem] flex-col rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]">
           {selected ? (
             <>
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--admin-border)] px-4 py-3">
-                <div>
+                {narrow ? (
+                  <button
+                    type="button"
+                    className="mr-1 grid size-10 shrink-0 place-items-center rounded-lg border border-[var(--admin-border)] text-muted touch-manipulation hover:bg-[var(--admin-nav-hover)] hover:text-foreground"
+                    aria-label="Back to contacts"
+                    onClick={() => setSelectedId(null)}
+                  >
+                    ‹
+                  </button>
+                ) : null}
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
                     {selected.participantUsername
                       ? `@${selected.participantUsername}`
@@ -249,7 +269,7 @@ export function InstagramInboxPanel() {
                 <button
                   type="button"
                   disabled={promoting}
-                  className={ADMIN_BTN_PRIMARY}
+                  className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
                   onClick={() => {
                     void (async () => {
                       setPromoting(true);
@@ -310,7 +330,7 @@ export function InstagramInboxPanel() {
               ) : null}
               <form
                 onSubmit={sendReply}
-                className="flex gap-2 border-t border-[var(--admin-border)] p-3"
+                className="flex flex-col gap-2 border-t border-[var(--admin-border)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row"
               >
                 <textarea
                   value={compose}
@@ -322,7 +342,7 @@ export function InstagramInboxPanel() {
                 <button
                   type="submit"
                   disabled={sending || !compose.trim()}
-                  className={`self-end ${ADMIN_BTN_PRIMARY}`}
+                  className={`w-full sm:w-auto sm:self-end ${ADMIN_BTN_PRIMARY}`}
                 >
                   {sending ? "Sending…" : "Send"}
                 </button>
@@ -334,6 +354,7 @@ export function InstagramInboxPanel() {
             </p>
           )}
         </section>
+        ) : null}
       </div>
     </div>
   );

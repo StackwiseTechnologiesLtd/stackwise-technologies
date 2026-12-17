@@ -102,7 +102,7 @@ export function ContractRecord({
         <Link
           href="/admin/contracts"
           aria-label="Close agreement"
-          className="grid size-8 place-items-center rounded-lg text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground"
+          className="grid size-10 touch-manipulation place-items-center rounded-lg text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground sm:size-8"
         >
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M6 6l12 12M18 6 6 18" />
@@ -254,7 +254,11 @@ export function ContractRecord({
         </aside>
 
         <section className="min-w-0">
-          <div className="flex flex-wrap gap-1 border-b border-[var(--admin-border)]" role="tablist">
+          <div
+            className="-mx-0.5 flex gap-0.5 overflow-x-auto border-b border-[var(--admin-border)] pb-px scrollbar-none"
+            role="tablist"
+            aria-label="Agreement sections"
+          >
             <MainTab current={main} id="overview" onSelect={setMain}>
               Overview
             </MainTab>
@@ -774,7 +778,7 @@ function MainTab({
       type="button"
       role="tab"
       aria-selected={selected}
-      className={`rounded-t-lg px-2.5 py-2 text-sm ${selected ? "border-b-2 border-foreground text-foreground" : "text-muted hover:text-foreground"}`}
+      className={`shrink-0 touch-manipulation rounded-t-lg px-2.5 py-2.5 text-sm sm:py-2 ${selected ? "border-b-2 border-foreground text-foreground" : "text-muted hover:text-foreground"}`}
       onClick={() => onSelect(id)}
     >
       {children}

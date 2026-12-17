@@ -12,7 +12,9 @@ export function ClientProviders({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
-      <PwaRegister />
+      <Suspense fallback={null}>
+        <PwaRegister />
+      </Suspense>
       {children}
     </ToastProvider>
   );

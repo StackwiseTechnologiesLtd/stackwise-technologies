@@ -27,6 +27,37 @@ type DigestPreview = {
   error?: string;
 };
 
+const EMPTY_DIGEST_STATS = {
+  dueToday: 0,
+  workToday: 0,
+  expired: 0,
+  upcoming: 0,
+  trending: 0,
+} as const;
+
+function emptyDigestPreview(error?: string): DigestPreview {
+  return {
+    subject: "",
+    preheader: "",
+    displayDate: "",
+    digestEnabled: false,
+    stats: { ...EMPTY_DIGEST_STATS },
+    quickItems: [],
+    error,
+  };
+}
+
+async function fetchDigestPreview(): Promise<DigestPreview> {
+  try {
+    const res = await fetch("/api/admin/content-calendar/digest-preview");
+    const data = (await res.json()) as DigestPreview & { error?: string };
+    if (!res.ok) return emptyDigestPreview(data.error ?? "Could not load");
+    return data;
+  } catch {
+    return emptyDigestPreview("Could not load");
+  }
+}
+
 export function AdminNotificationsMenu({ show }: { show: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -44,31 +75,7 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/content-calendar/digest-preview");
-      const data = (await res.json()) as DigestPreview & { error?: string };
-      if (!res.ok) {
-        setPreview({
-          subject: "",
-          preheader: "",
-          displayDate: "",
-          digestEnabled: false,
-          stats: { dueToday: 0, workToday: 0, expired: 0, upcoming: 0, trending: 0 },
-          quickItems: [],
-          error: data.error ?? "Could not load",
-        });
-        return;
-      }
-      setPreview(data);
-    } catch {
-      setPreview({
-        subject: "",
-        preheader: "",
-        displayDate: "",
-        digestEnabled: false,
-        stats: { dueToday: 0, workToday: 0, expired: 0, upcoming: 0, trending: 0 },
-        quickItems: [],
-        error: "Could not load",
-      });
+      setPreview(await fetchDigestPreview());
     } finally {
       setLoading(false);
     }
@@ -76,8 +83,14 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
 
   useEffect(() => {
     if (!show) return;
-    void load();
-  }, [show, load]);
+    let cancelled = false;
+    void fetchDigestPreview().then((data) => {
+      if (!cancelled) setPreview(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [show]);
 
   useEffect(() => {
     if (!open) return;
@@ -130,7 +143,7 @@ export function AdminNotificationsMenu({ show }: { show: boolean }) {
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl"
+          className="fixed inset-x-3 top-[calc(env(safe-area-inset-top,0px)+3.5rem)] z-50 max-h-[min(70dvh,24rem)] overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+0.5rem)] sm:w-[min(100vw-2rem,22rem)] sm:max-h-none"
         >
           <div className="border-b border-[var(--admin-border)] px-3 py-2.5">
             <p className="text-sm font-semibold text-foreground">Notifications</p>

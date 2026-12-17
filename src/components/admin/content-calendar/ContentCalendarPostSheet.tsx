@@ -205,7 +205,7 @@ export function ContentCalendarPostSheet({
     <ThemedBackdrop onClose={onClose}>
       <div
         data-content-cal-post-sheet
-        className="flex max-h-[min(92vh,52rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl"
+        className="flex max-h-[min(92dvh,52rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:rounded-xl"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] px-5 py-4">
           <div>
@@ -318,7 +318,7 @@ export function ContentCalendarPostSheet({
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--admin-border)] px-5 py-4">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--admin-border)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
           <div>
             {!isNew ? (
               <button
