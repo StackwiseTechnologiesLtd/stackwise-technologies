@@ -362,6 +362,8 @@ export function AdminShell({
           </div>
         </header>
 
+        <AdminPwaInstallHint />
+
         {menuOpen ? (
           <>
             <button
