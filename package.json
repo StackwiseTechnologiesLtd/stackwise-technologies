@@ -39,6 +39,7 @@
     "agency:alerts": "node scripts/agency-alerts.mjs",
     "agency:alerts:preview": "npx tsx --tsconfig scripts/tsconfig.ops.json scripts/agency-alerts-preview.ts",
     "demos:remove": "node scripts/remove-agreement-demos.mjs",
+    "demos:delivery": "node scripts/seed-delivery-demo-projects.mjs",
     "agency:invoice-reminders": "node scripts/agency-invoice-reminders.mjs",
     "ops:slack": "npx tsx scripts/ops-slack-agent.ts",
     "cf:whoami": "wrangler whoami",

@@ -86,7 +86,8 @@ export function AgencyProjectPortalInvites({ projectId }: { projectId: string })
       <div>
         <h2 className="text-sm font-semibold">Client delivery portal</h2>
         <p className="mt-1 text-xs text-muted">
-          Magic link (90 days) — read-only milestones. No admin login for the client.
+          Private link (90 days) + email verification. Only the invited address can open milestones
+          (OTP in email or one-tap link with code).
         </p>
       </div>
 
