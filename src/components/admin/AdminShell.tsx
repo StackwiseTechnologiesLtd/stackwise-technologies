@@ -7,7 +7,7 @@ import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import Mark from "@/components/Mark";
 import { useToast } from "@/components/ToastProvider";
 import {
-  adminNavSections,
+  getAdminNavSections,
   adminBreadcrumbArea,
   adminPageTitle,
   isNavActive,
@@ -78,7 +78,7 @@ function SidebarNav({
 
   return (
     <nav className="flex flex-col gap-4 px-2 py-3" aria-label="Admin">
-      {adminNavSections.map((section) => {
+      {getAdminNavSections().map((section) => {
         const visibleItems = section.items.filter((item) => {
           if (!restrictOperator || !portalAccess) return true;
           return isAdminNavHrefAllowed(item.href, portalAccess);

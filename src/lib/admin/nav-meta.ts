@@ -1,5 +1,8 @@
 import { contentCalendarPageTitle } from "@/lib/admin/content-calendar-nav";
+import { isAdminDevPreviewsEnabled } from "@/lib/admin/dev-previews";
 import { instagramPageTitle } from "@/lib/admin/instagram-nav";
+
+const DEV_ONLY_ADMIN_NAV_HREFS = new Set(["/admin/brand/email-samples"]);
 
 function instagramPortalTitle(pathname: string): string {
   return instagramPageTitle(pathname);
@@ -163,7 +166,15 @@ export const adminNavSections: AdminNavSection[] = [
   },
 ];
 
-/** @deprecated Use adminNavSections — flat list for tests or legacy callers. */
+export function getAdminNavSections(): AdminNavSection[] {
+  if (isAdminDevPreviewsEnabled()) return adminNavSections;
+  return adminNavSections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !DEV_ONLY_ADMIN_NAV_HREFS.has(item.href)),
+  }));
+}
+
+/** @deprecated Use getAdminNavSections — flat list for tests or legacy callers. */
 export const adminNavPrimary: AdminNavItem[] = adminNavSections.flatMap((s) => s.items);
 
 /** @deprecated Renamed to adminPipelineNavChildren */

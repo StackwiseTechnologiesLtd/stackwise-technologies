@@ -10,6 +10,8 @@ import {
   type AgencyProjectMilestone,
   type AgencyProjectStatus,
 } from "@/lib/agency/types";
+import { isAdminDevPreviewsEnabled } from "@/lib/admin/dev-previews";
+import { isDemoDeliveryProjectId } from "@/lib/agency/sample-delivery-projects";
 import { getOpportunityDetail } from "@/lib/crm/repository";
 
 async function ready() {
@@ -107,7 +109,7 @@ export async function listAgencyProjectsForAdmin(options?: {
   );
   const statsByProject = new Map(statRows.map((row) => [row.project_id, row]));
 
-  return projects.map((project) => {
+  const items = projects.map((project) => {
     const stats = statsByProject.get(project.id);
     return {
       ...project,
@@ -116,6 +118,9 @@ export async function listAgencyProjectsForAdmin(options?: {
       nextDueAt: stats?.next_due_at ?? null,
     };
   });
+
+  if (isAdminDevPreviewsEnabled()) return items;
+  return items.filter((p) => !isDemoDeliveryProjectId(p.id));
 }
 
 export async function listAgencyProjects(options?: {

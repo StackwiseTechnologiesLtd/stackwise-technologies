@@ -5,6 +5,13 @@ export const SAMPLE_DELIVERY_PROJECT_IDS = {
   lifecycle: "22222222-2222-4222-8222-222222222202",
 } as const;
 
+const DEMO_DELIVERY_PROJECT_IDS = new Set<string>(Object.values(SAMPLE_DELIVERY_PROJECT_IDS));
+
+export function isDemoDeliveryProjectId(id: string | null | undefined): boolean {
+  if (!id) return false;
+  return DEMO_DELIVERY_PROJECT_IDS.has(id);
+}
+
 function isoDaysFromNow(days: number): string {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() + days);

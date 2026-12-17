@@ -106,11 +106,7 @@ export const PORTAL_SCOPE_GROUPS: PortalScopeGroup[] = [
         id: "brand.guidelines",
         label: "Brand guidelines",
         description: "Edit internal brand systems",
-        paths: [
-          "/admin/brand-guidelines",
-          "/admin/brand/components",
-          "/admin/brand/email-samples",
-        ],
+        paths: ["/admin/brand-guidelines", "/admin/brand/components"],
       },
       {
         id: "brand.portal_admin",
