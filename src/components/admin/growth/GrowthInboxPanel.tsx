@@ -232,7 +232,7 @@ export function GrowthInboxPanel({
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-gradient-to-br from-panel/90 to-black/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-panel-inset)] sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-lg font-semibold tracking-tight">
             {jobsInbox
@@ -284,7 +284,7 @@ export function GrowthInboxPanel({
       </div>
 
       {sortedItems.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-panel/40 p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-canvas)] p-8 text-center sm:p-12">
           <p className="text-sm text-muted">
             {linkedInInbox
               ? "No LinkedIn leads match this filter. Run LinkedIn harvest below, or check Inbox (All) if leads were captured before platform tagging."
@@ -325,11 +325,11 @@ export function GrowthInboxPanel({
             return (
               <li
                 key={lead.id}
-                className="overflow-hidden rounded-2xl border border-line bg-panel/60 shadow-sm shadow-black/20"
+                className="overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-panel-inset)]"
               >
                 <button
                   type="button"
-                  className="flex w-full items-start justify-between gap-3 p-4 text-left hover:bg-black/20"
+                  className="flex w-full touch-manipulation items-start justify-between gap-3 p-4 text-left hover:bg-[var(--admin-surface-hover)]"
                   onClick={() => toggleExpanded(lead.id)}
                   aria-expanded={isOpen}
                 >
@@ -388,9 +388,9 @@ export function GrowthInboxPanel({
                 </button>
 
                 {isOpen ? (
-                  <div className="border-t border-line">
+                  <div className="border-t border-[var(--admin-border)]">
                     <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                      <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
+                      <div className="border-b border-[var(--admin-border)] p-4 sm:p-5 lg:border-b-0 lg:border-r">
                         <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
                           <PromoteToCrmButton leadId={lead.id} />
                           <DraftAgreementLink

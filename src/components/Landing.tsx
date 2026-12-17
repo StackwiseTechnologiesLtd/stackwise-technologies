@@ -347,8 +347,8 @@ function CompareTable({
       </h2>
       <p className="mt-4 max-w-2xl text-muted sm:text-lg">{copy.subtitle}</p>
       <p className="mt-3 text-sm text-muted">{copy.scroll}</p>
-      <div className="mt-10 overflow-x-auto rounded-2xl border border-white/10">
-        <table className="w-full min-w-xl border-collapse text-left text-sm">
+      <div className="-mx-1 overflow-x-auto rounded-2xl border border-white/10 overscroll-x-contain sm:mx-0">
+        <table className="w-full min-w-[20rem] border-collapse text-left text-sm sm:min-w-xl">
           <thead>
             <tr className="border-b border-white/10 text-muted">
               {copy.columns.map((column) => (

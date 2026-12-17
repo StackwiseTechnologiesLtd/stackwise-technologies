@@ -70,9 +70,26 @@
 
 .content-cal-email-preview-frame {
   display: block;
-  min-height: 32rem;
-  height: 70vh;
+  min-height: 16rem;
+  height: min(70vh, 48rem);
   max-height: 48rem;
+}
+
+@media (max-width: 639px) {
+  .content-cal-email-preview-frame {
+    min-height: 12rem;
+    height: 55vh;
+    max-height: 24rem;
+  }
+
+  .content-cal-panel-head {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .content-cal-nav-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 
 .content-cal-digest-settings--page {

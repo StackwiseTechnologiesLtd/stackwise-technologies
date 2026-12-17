@@ -54,7 +54,7 @@ export default function SiteNav({
             href={bookingUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 touch-manipulation items-center rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 sm:min-h-0"
           >
             {copy.book}
           </a>

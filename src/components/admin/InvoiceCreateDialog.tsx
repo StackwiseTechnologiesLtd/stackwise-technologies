@@ -252,12 +252,13 @@ export function InvoiceCreateDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="invoice-create-title"
-        className="grid max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl lg:grid-cols-[280px_minmax(0,1fr)]"
+        className="grid max-h-[min(96dvh,100%)] w-full max-w-4xl overflow-hidden rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl lg:grid-cols-[280px_minmax(0,1fr)]"
+        style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
       >
         <div className="hidden items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(120,80,160,0.35),_transparent_55%)] p-6 lg:flex">
           <article className="w-full rounded-xl border border-white/10 bg-black/40 p-4 text-sm">
@@ -524,7 +525,7 @@ export function InvoiceCreateDialog({
                 type="button"
                 disabled={!canContinue}
                 onClick={() => setStep((current) => (current === 3 ? 3 : ((current + 1) as 1 | 2 | 3)))}
-                className="h-10 min-w-36 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white disabled:opacity-40"
+                className="h-11 min-w-[9rem] touch-manipulation rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white disabled:opacity-40 sm:min-w-36 sm:h-10"
               >
                 Continue
               </button>
@@ -533,7 +534,7 @@ export function InvoiceCreateDialog({
                 type="button"
                 disabled={!canContinue || saving}
                 onClick={() => void writeInvoice()}
-                className="h-10 min-w-36 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white disabled:opacity-40"
+                className="h-11 min-w-[9rem] touch-manipulation rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white disabled:opacity-40 sm:min-w-36 sm:h-10"
               >
                 {saving ? "Writing…" : "Write invoice"}
               </button>

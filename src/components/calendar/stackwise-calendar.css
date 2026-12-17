@@ -57,6 +57,23 @@
   background: var(--sw-cal-scrap-paper);
 }
 
+@media (max-width: 639px) {
+  .sw-cal-day {
+    min-height: 5.25rem;
+    padding: 0.3rem;
+  }
+
+  .sw-cal--scrapbook .sw-cal-g .sw-cal-day {
+    min-height: 8.25rem;
+  }
+
+  .sw-cal-h div {
+    padding: 0.35rem 0.15rem;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+}
+
 .sw-cal-day:nth-child(7n) {
   border-right: 0;
 }

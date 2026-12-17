@@ -29,11 +29,11 @@ export function DeliveryPortalView({
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1 border-b border-line pb-6">
+      <header className="space-y-1 border-b border-line pb-5 sm:pb-6">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">{SITE_NAME}</p>
-        <h1 className="text-2xl font-semibold text-foreground">{project.title}</h1>
+        <h1 className="text-xl font-semibold leading-snug text-foreground sm:text-2xl">{project.title}</h1>
         <p className="text-sm text-muted">{project.clientName}</p>
-        <div className="flex flex-wrap gap-4 pt-2 text-sm">
+        <div className="flex flex-col gap-2 pt-2 text-sm sm:flex-row sm:flex-wrap sm:gap-4">
           <span>
             Status:{" "}
             <strong className="font-medium text-foreground">

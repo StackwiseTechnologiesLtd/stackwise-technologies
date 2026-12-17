@@ -163,7 +163,7 @@ export function AdminMarcConversations() {
         </div>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-white/10 bg-[#171717] px-3 text-sm text-[#fafafa] hover:bg-[#222]"
+          className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-md border border-white/10 bg-[#171717] px-3 text-sm text-[#fafafa] hover:bg-[#222] sm:w-auto sm:min-h-9"
           onClick={() => router.push("/admin?new=1")}
         >
           New chat
@@ -246,7 +246,7 @@ export function AdminMarcConversations() {
                     href={thread.slackContinueUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex shrink-0 items-center border-l border-white/10 px-3 text-xs text-[#a3a3a3] hover:bg-white/5 hover:text-white"
+                    className="flex shrink-0 touch-manipulation items-center border-l border-white/10 px-3 py-3 text-xs text-[#a3a3a3] hover:bg-white/5 hover:text-white sm:py-0"
                     onClick={(event) => event.stopPropagation()}
                   >
                     Open Slack

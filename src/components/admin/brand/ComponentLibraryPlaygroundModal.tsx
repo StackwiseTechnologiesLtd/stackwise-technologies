@@ -49,7 +49,7 @@ export function ComponentLibraryPlaygroundModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="component-playground-title"
-        className={`relative flex h-auto w-full max-h-[min(92dvh,56rem)] flex-col overflow-visible rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:rounded-2xl ${layout.dialogMaxWidth}`}
+        className={`relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden rounded-none border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:h-auto sm:max-h-[min(92dvh,56rem)] sm:overflow-visible sm:rounded-2xl ${layout.dialogMaxWidth}`}
         style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-[var(--admin-border)] px-4 py-3 sm:px-5 sm:py-4">
@@ -63,7 +63,7 @@ export function ComponentLibraryPlaygroundModal({
             Close
           </button>
         </header>
-        <div className={`overscroll-contain rounded-b-2xl ${layout.bodyClass}`}>
+        <div className={`min-h-0 flex-1 overscroll-contain sm:rounded-b-2xl ${layout.bodyClass}`}>
           <div className={`mx-auto flex w-full max-w-full justify-center ${layout.innerClass}`}>{children}</div>
         </div>
       </div>

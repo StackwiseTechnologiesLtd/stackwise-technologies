@@ -80,7 +80,21 @@ export function AgencyFunnelPanel({ initialDays = 30 }: { initialDays?: FunnelWi
             <Stat label={`Won in ${days}d`} value={report.wonInWindow} />
           </div>
 
-          <section className="overflow-x-auto rounded-xl border border-[var(--admin-border)]">
+          <ul className="divide-y divide-[var(--admin-border)] rounded-xl border border-[var(--admin-border)] md:hidden">
+            {report.stages
+              .filter((row) => row.activeCount > 0 || row.createdInWindow > 0)
+              .map((row) => (
+                <li key={row.stage} className="px-4 py-3 text-sm">
+                  <p className="font-medium text-foreground">{row.label}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    <span className="tabular-nums">{row.activeCount}</span> active ·{" "}
+                    <span className="tabular-nums">{row.createdInWindow}</span> new ({days}d)
+                  </p>
+                </li>
+              ))}
+          </ul>
+
+          <section className="hidden overflow-x-auto rounded-xl border border-[var(--admin-border)] md:block">
             <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="border-b border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-muted">
                 <tr>

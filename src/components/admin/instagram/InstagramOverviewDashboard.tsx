@@ -572,7 +572,7 @@ export function InstagramOverviewDashboard() {
             <p className="border-b border-[var(--admin-border)] px-5 py-2 text-[11px] text-muted">
               Keyword matches on connected accounts only.
             </p>
-            <ul className="max-h-[28rem] divide-y divide-line/60 overflow-y-auto">
+            <ul className="max-h-[28rem] divide-y divide-[var(--admin-border)] overflow-y-auto">
               {(data?.recentDeliveries ?? []).length === 0 ? (
                 <li className="px-5 py-12 text-center text-sm text-muted">
                   Triggers and replies will show up here.

@@ -250,8 +250,8 @@ export function GrowthOutreachPanel() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-line bg-panel p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-panel-inset)] sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div>
             <h3 className="text-base font-semibold tracking-tight">Campaign</h3>
             <p className="mt-1 max-w-2xl text-sm text-muted">

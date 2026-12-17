@@ -1,6 +1,7 @@
 "use client";
 
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { PwaRegister } from "@/components/PwaRegister";
 import { ToastProvider } from "@/components/ToastProvider";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -11,6 +12,7 @@ export function ClientProviders({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
+      <PwaRegister />
       {children}
     </ToastProvider>
   );

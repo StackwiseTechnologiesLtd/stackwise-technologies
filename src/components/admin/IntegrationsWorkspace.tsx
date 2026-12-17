@@ -200,7 +200,7 @@ export function IntegrationsWorkspace() {
       </div>
 
       <div
-        className="mt-4 flex flex-wrap gap-1 border-b border-[var(--admin-border)]"
+        className="-mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-[var(--admin-border)] pb-px scrollbar-none"
         role="tablist"
         aria-label="Integration categories"
       >
@@ -210,7 +210,7 @@ export function IntegrationsWorkspace() {
             type="button"
             role="tab"
             aria-selected={tab === item}
-            className={`-mb-px rounded-t-md border-b-2 px-3 py-2 text-sm transition-colors ${
+            className={`-mb-px shrink-0 touch-manipulation rounded-t-md border-b-2 px-3 py-2.5 text-sm transition-colors sm:py-2 ${
               tab === item
                 ? "border-[var(--admin-focus)] font-medium text-foreground"
                 : "border-transparent text-muted hover:text-foreground"
@@ -228,7 +228,7 @@ export function IntegrationsWorkspace() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search integrations"
           aria-label="Search integrations"
-          className={`${ADMIN_INPUT} mt-4 max-w-sm`}
+          className={`${ADMIN_INPUT} mt-4 w-full max-w-full sm:max-w-sm`}
         />
       ) : null}
 
@@ -367,8 +367,16 @@ export function IntegrationsWorkspace() {
       )}
 
       {openApp ? (
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 top-12 z-30 bg-black/55 lg:hidden"
+            aria-label="Close integration details"
+            onClick={() => setSelectedId(null)}
+          />
         <aside
-          className="fixed top-14 right-0 bottom-0 z-30 flex w-[min(100%,24rem)] flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl"
+          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-none flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl max-lg:top-12 sm:max-w-md lg:top-14 lg:w-[min(100%,24rem)]"
+          style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
           aria-label={`${openApp.name} details`}
         >
           <header className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] px-4 py-4">
@@ -413,12 +421,13 @@ export function IntegrationsWorkspace() {
           <div className="border-t border-[var(--admin-border)] p-4">
             <Link
               href={integrationActionHref(openApp, openConnected)}
-              className={ADMIN_BTN_PRIMARY}
+              className={`${ADMIN_BTN_PRIMARY} w-full justify-center`}
             >
               {statusLabel(openApp, openConnected)}
             </Link>
           </div>
         </aside>
+        </>
       ) : null}
     </div>
   );

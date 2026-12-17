@@ -15,12 +15,27 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata = createPageMetadata({
-  title: `Delivery status | ${SITE_NAME}`,
-  description: `Project delivery status for ${SITE_NAME} clients.`,
-  path: "/delivery",
-  noIndex: true,
-});
+export const metadata = {
+  ...createPageMetadata({
+    title: `Delivery status | ${SITE_NAME}`,
+    description: `Project delivery status for ${SITE_NAME} clients.`,
+    path: "/delivery",
+    noIndex: true,
+  }),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent" as const,
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+  themeColor: "#0a0a0c",
+};
 
 export default function DeliveryLayout({ children }: { children: ReactNode }) {
   return (
@@ -30,7 +45,15 @@ export default function DeliveryLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>
-          <div className="mx-auto w-full max-w-lg px-4 py-10">{children}</div>
+          <div
+            className="mx-auto w-full max-w-lg px-4 py-8 sm:py-10"
+            style={{
+              paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+              paddingTop: "max(2rem, env(safe-area-inset-top))",
+            }}
+          >
+            {children}
+          </div>
         </ClientProviders>
       </body>
     </html>

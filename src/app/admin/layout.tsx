@@ -25,18 +25,30 @@ const hedvig = Hedvig_Letters_Serif({
   weight: "400",
 });
 
-export const metadata = createPageMetadata({
-  title: "Admin | Stackwise Technologies",
-  description:
-    "Stackwise agency console — revenue, pipeline, brand portals, and client automation.",
-  path: "/admin",
-  noIndex: true,
-});
+export const metadata = {
+  ...createPageMetadata({
+    title: "Admin | Stackwise Technologies",
+    description:
+      "Stackwise agency console — revenue, pipeline, brand portals, and client automation.",
+    path: "/admin",
+    noIndex: true,
+  }),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Stackwise",
+    statusBarStyle: "black-translucent" as const,
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
+};
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover" as const,
+  themeColor: "#0a0a0c",
 };
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
