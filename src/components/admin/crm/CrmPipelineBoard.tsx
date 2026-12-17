@@ -9,7 +9,7 @@ import { leadSourceBadgeLabel } from "@/components/admin/growth/GrowthLeadSource
 import { formatShortRelativeTime } from "@/lib/format-relative-time";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { crmOpportunitiesQuery, type CrmSavedViewId } from "@/lib/crm/saved-views";
-import { ADMIN_INPUT } from "@/lib/ui/admin";
+import { StackwiseSelect } from "@/components/stackwise";
 import { useCallback, useMemo, useState } from "react";
 
 const boardStages: PipelineStatus[] = [
@@ -229,7 +229,7 @@ export function CrmPipelineBoard({
             <ul className="flex min-h-0 max-h-[min(70vh,32rem)] flex-col gap-2 overflow-y-auto overflow-x-hidden p-2">
               {cards.map((opp) => (
                 <li key={opp.id} className="min-w-0">
-                  <div className="overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] transition-colors hover:border-accent/40 hover:bg-[var(--admin-surface-hover)]">
+                  <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] transition-colors hover:border-accent/40 hover:bg-[var(--admin-surface-hover)]">
                     <button
                       type="button"
                       onClick={() => onSelectOpportunity?.(opp.id)}
@@ -258,25 +258,20 @@ export function CrmPipelineBoard({
                       onClick={(e) => e.stopPropagation()}
                       onPointerDown={(e) => e.stopPropagation()}
                     >
-                      <label className="sr-only" htmlFor={`stage-${opp.id}`}>
-                        Stage for {opp.name}
-                      </label>
-                      <select
-                        id={`stage-${opp.id}`}
-                        className={`${ADMIN_INPUT} w-full py-1 text-[11px]`}
+                      <StackwiseSelect<PipelineStatus>
+                        aria-label={`Stage for ${opp.name}`}
+                        compact
+                        portaled
                         value={opp.stage}
                         disabled={stageBusyId === opp.id}
-                        onChange={(e) => {
-                          const next = e.target.value as PipelineStatus;
+                        onChange={(next) => {
                           if (next !== opp.stage) void setOpportunityStage(opp.id, next);
                         }}
-                      >
-                        {boardStages.map((s) => (
-                          <option key={s} value={s}>
-                            {crmStageLabels[s]}
-                          </option>
-                        ))}
-                      </select>
+                        options={boardStages.map((s) => ({
+                          value: s,
+                          label: crmStageLabels[s],
+                        }))}
+                      />
                     </div>
                   </div>
                 </li>

@@ -3,6 +3,22 @@
   width: 100%;
 }
 
+.sw-dd-root--compact .sw-dd-trigger {
+  min-height: 1.85rem;
+  padding: 0.2rem 0.45rem;
+}
+
+.sw-dd-root--compact .sw-dd-trigger-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.sw-dd-panel--portaled {
+  top: auto;
+  left: auto;
+  right: auto;
+}
+
 .sw-dd-trigger {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 "use client";
 
+import { StackwiseSelect } from "@/components/stackwise";
 import type { ContentCalendarDigestPrefs } from "@/lib/content-calendar/digest-prefs-repository";
 import { ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
@@ -158,36 +159,34 @@ export function ContentCalendarDigestSettings({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-xs text-foreground">
-          <span>Upcoming days in email</span>
-          <select
-            className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1 text-xs"
-            value={prefs.lookAheadDays}
+        <div className="flex min-w-[10rem] flex-col gap-1">
+          <span className="text-xs text-foreground">Upcoming days in email</span>
+          <StackwiseSelect
+            aria-label="Upcoming days in digest email"
+            className="max-w-[6rem]"
+            value={String(prefs.lookAheadDays)}
             disabled={saving || !prefs.dailyDigestEnabled}
-            onChange={(e) => void patch({ lookAheadDays: Number(e.target.value) })}
-          >
-            {[3, 5, 7, 10, 14].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-xs text-foreground">
-          <span>Missed lookback (days)</span>
-          <select
-            className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1 text-xs"
-            value={prefs.expiredLookbackDays}
+            onChange={(v) => void patch({ lookAheadDays: Number(v) })}
+            options={[3, 5, 7, 10, 14].map((n) => ({
+              value: String(n),
+              label: String(n),
+            }))}
+          />
+        </div>
+        <div className="flex min-w-[10rem] flex-col gap-1">
+          <span className="text-xs text-foreground">Missed lookback (days)</span>
+          <StackwiseSelect
+            aria-label="Missed post lookback days"
+            className="max-w-[6rem]"
+            value={String(prefs.expiredLookbackDays)}
             disabled={saving || !prefs.dailyDigestEnabled || !prefs.includeExpiredRecycle}
-            onChange={(e) => void patch({ expiredLookbackDays: Number(e.target.value) })}
-          >
-            {[30, 45, 60, 90, 120].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => void patch({ expiredLookbackDays: Number(v) })}
+            options={[30, 45, 60, 90, 120].map((n) => ({
+              value: String(n),
+              label: String(n),
+            }))}
+          />
+        </div>
         <button
           type="button"
           className={ADMIN_BTN_SECONDARY}

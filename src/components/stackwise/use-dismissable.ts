@@ -6,11 +6,15 @@ export function useDismissable(
   open: boolean,
   onClose: () => void,
   rootRef: RefObject<HTMLElement | null>,
+  extraRef?: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) onClose();
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (extraRef?.current?.contains(target)) return;
+      onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -21,5 +25,5 @@ export function useDismissable(
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose, rootRef]);
+  }, [open, onClose, rootRef, extraRef]);
 }

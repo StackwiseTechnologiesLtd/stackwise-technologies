@@ -48,7 +48,7 @@ import {
 
 ## Dropdown reference UX
 
-- **StackwiseSelect** — trigger + panel; checkmark on selected row; optional search (country/phone-style lists).
+- **StackwiseSelect** — trigger + panel; checkmark on selected row; optional search (country/phone-style lists). Use `compact` on dense cards; `portaled` inside scroll/overflow regions (e.g. CRM kanban).
 - **StackwiseMultiSelect** — pills in trigger (`+N more` overflow); checkbox rows with avatar + handle + optional badge.
 
 Styles: `stackwise-dropdown.css` (focus ring uses `--admin-focus`).
