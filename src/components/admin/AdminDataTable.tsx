@@ -338,43 +338,43 @@ export function AdminDataTable<T>({
           </tbody>
         </table>
         </div>
-      </div>
 
-      {showPaginationFooter ? (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          {serverPage && !serverPage.onPageSizeChange ? (
-            <span className="hidden sm:block" aria-hidden />
-          ) : (
-            <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
-              <span className="shrink-0">Rows per page</span>
-              <span className="w-[4.75rem] shrink-0 sm:w-24">
-                <StackwiseSelect
-                  aria-label="Rows per page"
-                  value={String(serverPage?.pageSize ?? rowsPerPage)}
-                  onChange={(value) => {
-                    const next = Number(value);
-                    if (serverPage?.onPageSizeChange) {
-                      serverPage.onPageSizeChange(next);
-                      serverPage.onPageChange(1);
-                    } else {
-                      setRowsPerPage(next);
-                      setPage(1);
-                    }
-                  }}
-                  options={rowSizeOptions}
-                />
-              </span>
-            </div>
-          )}
-          <AdminPanelPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            pageSize={size}
-            onPageChange={changePage}
-          />
-        </div>
-      ) : null}
+        {showPaginationFooter ? (
+          <div className="flex flex-col gap-2 border-t border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3">
+            {serverPage && !serverPage.onPageSizeChange ? (
+              <span className="hidden sm:block" aria-hidden />
+            ) : (
+              <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                <span className="shrink-0">Rows per page</span>
+                <span className="w-[4.75rem] shrink-0 sm:w-24">
+                  <StackwiseSelect
+                    aria-label="Rows per page"
+                    value={String(serverPage?.pageSize ?? rowsPerPage)}
+                    onChange={(value) => {
+                      const next = Number(value);
+                      if (serverPage?.onPageSizeChange) {
+                        serverPage.onPageSizeChange(next);
+                        serverPage.onPageChange(1);
+                      } else {
+                        setRowsPerPage(next);
+                        setPage(1);
+                      }
+                    }}
+                    options={rowSizeOptions}
+                  />
+                </span>
+              </div>
+            )}
+            <AdminPanelPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={size}
+              onPageChange={changePage}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
