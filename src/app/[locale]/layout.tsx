@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { ClientProviders } from "@/components/ClientProviders";
+import { LocaleDocumentLang } from "@/components/LocaleDocumentLang";
 import { createPageMetadata } from "@/lib/metadata";
 import { isLocale, locales, type Locale } from "@/lib/content";
 import "../../styles/globals.css";
@@ -130,13 +131,13 @@ export default async function LocaleLayout({
   const locale = raw as Locale;
 
   return (
-    <html
-      lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`marketing-site-root ${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
+      <LocaleDocumentLang locale={locale} />
+      <div className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>{children}</ClientProviders>
-      </body>
-    </html>
+      </div>
+    </div>
   );
 }

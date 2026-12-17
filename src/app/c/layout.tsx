@@ -27,15 +27,12 @@ export const metadata = createPageMetadata({
 
 export default function ContractPublicLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`contract-public-root ${geistSans.variable} ${geistMono.variable} min-h-full antialiased font-sans`}
     >
-      <body className="min-h-full font-sans">
-        <ClientProviders>
-          <div className="mx-auto w-full max-w-4xl px-4 py-10">{children}</div>
-        </ClientProviders>
-      </body>
-    </html>
+      <ClientProviders>
+        <div className="mx-auto w-full max-w-4xl px-4 py-10">{children}</div>
+      </ClientProviders>
+    </div>
   );
 }

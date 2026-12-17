@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Script from "next/script";
 import { Geist } from "next/font/google";
 import "@/styles/brand-guidelines/kargul-base.css";
 import "@/styles/brand-guidelines/kargul-modules.css";
@@ -26,19 +27,15 @@ const themeScript = `
 
 export default function BrandingLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
+    <div
       className={`brand-guidelines-root ${geistSans.variable}`}
       data-theme="dark"
       style={{ colorScheme: "dark" }}
-      suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <meta name="color-scheme" content="dark light" />
-        <meta name="theme-color" content="#111112" />
-      </head>
-      <body>{children}</body>
-    </html>
+      <Script id="brand-guidelines-theme" strategy="beforeInteractive">
+        {themeScript}
+      </Script>
+      {children}
+    </div>
   );
 }

@@ -42,11 +42,10 @@ export const viewport = {
 
 export default function DeliveryLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`delivery-portal-root ${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
+      <div className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>
           <div
             className="mx-auto w-full max-w-lg px-4 py-8 sm:py-10"
@@ -58,7 +57,7 @@ export default function DeliveryLayout({ children }: { children: ReactNode }) {
             {children}
           </div>
         </ClientProviders>
-      </body>
-    </html>
+      </div>
+    </div>
   );
 }

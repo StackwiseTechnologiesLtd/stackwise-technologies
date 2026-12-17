@@ -11,7 +11,8 @@ html.brand-guidelines-root {
   --color-sidebar-active: var(--selected);
 }
 
-html[data-theme="dark"].brand-guidelines-root {
+html[data-theme="dark"] .brand-guidelines-root,
+.brand-guidelines-root[data-theme="dark"] {
   --selected: #ffffff14;
   --color-sidebar-active: var(--selected);
 }

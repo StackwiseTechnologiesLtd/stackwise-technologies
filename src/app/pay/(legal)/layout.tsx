@@ -25,15 +25,12 @@ export const metadata = createPageMetadata({
 
 export default function PayLegalLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`pay-legal-root pay-legal ${geistSans.variable} ${geistMono.variable} min-h-full antialiased font-sans`}
     >
-      <body className="pay-legal min-h-full font-sans">
-        <ClientProviders>
-          <div className="mx-auto max-w-3xl px-4 py-10">{children}</div>
-        </ClientProviders>
-      </body>
-    </html>
+      <ClientProviders>
+        <div className="mx-auto max-w-3xl px-4 py-10">{children}</div>
+      </ClientProviders>
+    </div>
   );
 }

@@ -33,23 +33,20 @@ export const viewport = {
 
 export default function PayCheckoutLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`pay-checkout-root ${geistSans.variable} ${geistMono.variable} min-h-full antialiased font-sans`}
     >
-      <body className="min-h-full font-sans">
-        <ClientProviders>
-          <div
-            className="mx-auto w-full max-w-[210mm] px-4 py-8 sm:py-10"
-            style={{
-              paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
-              paddingTop: "max(1.5rem, env(safe-area-inset-top))",
-            }}
-          >
-            {children}
-          </div>
-        </ClientProviders>
-      </body>
-    </html>
+      <ClientProviders>
+        <div
+          className="mx-auto w-full max-w-[210mm] px-4 py-8 sm:py-10"
+          style={{
+            paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+            paddingTop: "max(1.5rem, env(safe-area-inset-top))",
+          }}
+        >
+          {children}
+        </div>
+      </ClientProviders>
+    </div>
   );
 }

@@ -23,17 +23,16 @@ export const metadata = createPageMetadata({
 
 export default function ApproveLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <div
+      className={`approve-root ${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
+      <div className="min-h-full bg-background font-sans text-foreground">
         <ClientProviders>
           <div className="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4 py-16">
             {children}
           </div>
         </ClientProviders>
-      </body>
-    </html>
+      </div>
+    </div>
   );
 }

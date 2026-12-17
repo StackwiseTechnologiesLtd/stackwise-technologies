@@ -5,5 +5,9 @@ export default function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  return children;
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-full antialiased">{children}</body>
+    </html>
+  );
 }
