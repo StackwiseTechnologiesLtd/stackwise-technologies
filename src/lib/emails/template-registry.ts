@@ -270,18 +270,24 @@ const deliveryPortalInvite001: EmailTemplateParts = {
 
 Here is your read-only delivery status for {{projectTitle}}:
 
-{{portalUrl}}
+One-tap (includes your verification code, valid 15 minutes):
+{{portalUrlWithCode}}
 
-This link is private. It expires in 90 days. If you need a new link, reply to your Stackwise contact.
+Or open the link and enter the code we sent to this inbox:
+{{portalUrl}}
+Code: {{accessCode}}
+
+Only this email address can request a new code. The invite expires in 90 days.
 
 — Stackwise Technologies`,
   html: `${stackwiseEmailOuterOpen(440, false)}
                 {{brandHeader}}
                 <p style="font-size:13px;margin:0 0 12px;">Hi {{clientName}},</p>
                 <div style="font-size:15px;font-weight:700;color:#541111;margin-bottom:8px;">{{projectTitle}}</div>
-                <p style="font-size:13px;color:#64748b;line-height:1.5;margin:0 0 16px;">Open your milestone list and status anytime — no admin login required.</p>
-                <a href="{{portalUrl}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:8px;padding:14px 20px;margin:16px 0;">View project status</a>
-                <p style="font-size:11px;color:#64748b;line-height:1.45;margin:0;border-top:1px solid #f1f5f9;padding-top:16px;">Private link — expires in 90 days. Do not forward publicly.</p>
+                <p style="font-size:13px;color:#64748b;line-height:1.5;margin:0 0 16px;">Your milestone list is private. Use the button below (code built in) or enter code <strong style="color:#0f172a;font-weight:700;">{{accessCode}}</strong> after opening the link — only for <strong style="color:#0f172a;">this email address</strong>.</p>
+                <a href="{{portalUrlWithCode}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:8px;padding:14px 20px;margin:16px 0;">Open project status</a>
+                <p style="font-size:12px;color:#64748b;line-height:1.5;margin:0 0 8px;text-align:center;"><a href="{{portalUrl}}" style="color:#64748b;">Open without code</a> (you will verify by email)</p>
+                <p style="font-size:11px;color:#64748b;line-height:1.45;margin:0;border-top:1px solid #f1f5f9;padding-top:16px;">Code expires in 15 minutes. Invite link expires in 90 days. Do not forward publicly.</p>
                 {{emailInCardFooter}}
 ${STACKWISE_EMAIL_OUTER_CLOSE}`,
 };

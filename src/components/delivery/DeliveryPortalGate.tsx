@@ -107,19 +107,17 @@ export function DeliveryPortalGate({
             void verify();
           }}
         >
-          {!initialCode && (
-            <label className="block text-sm">
-              <span className="font-medium text-foreground">Email</span>
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line bg-background px-3 py-2 text-sm"
-              />
-            </label>
-          )}
+          <label className="block text-sm">
+            <span className="font-medium text-foreground">Email</span>
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-line bg-background px-3 py-2 text-sm"
+            />
+          </label>
           <label className="block text-sm">
             <span className="font-medium text-foreground">Six-digit code</span>
             <input

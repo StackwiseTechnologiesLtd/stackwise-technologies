@@ -57,6 +57,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         clientName: detail.project.clientName,
         projectTitle: detail.project.title,
         portalUrl: created.portalUrl,
+        rawToken: created.rawToken,
       });
     }
 

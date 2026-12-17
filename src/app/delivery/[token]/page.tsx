@@ -2,10 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { DeliveryPortalGate } from "@/components/delivery/DeliveryPortalGate";
 import { DeliveryPortalView } from "@/components/delivery/DeliveryPortalView";
 import { verifyDeliveryPortalAccessCode } from "@/lib/agency/delivery-portal-otp";
-import {
-  getDeliveryPortalSession,
-  verifyDeliveryPortalSessionToken,
-} from "@/lib/agency/delivery-portal-session";
+import { getDeliveryPortalSession } from "@/lib/agency/delivery-portal-session";
 import { maskInviteEmail } from "@/lib/agency/mask-invite-email";
 import {
   peekDeliveryPortalInvite,
@@ -24,47 +21,43 @@ export default async function DeliveryPortalPage({
   const query = await searchParams;
   const peek = await peekDeliveryPortalInvite(token);
 
-  if (peek.status === "invalid") notFound();
-
-  if (peek.status === "expired" || peek.status === "revoked") {
+  if (peek.status !== "ok") {
+    if (peek.status === "invalid") notFound();
     return (
-      <motion.div className="rounded-xl border border-line bg-panel p-8 text-center">
+      <div className="rounded-xl border border-line bg-panel p-8 text-center">
         <h1 className="text-lg font-semibold">This link is no longer active</h1>
         <p className="mt-2 text-sm text-muted">
           {peek.status === "expired"
             ? "The invite has expired. Ask Stackwise for a new delivery status link."
             : "Access was revoked. Contact your Stackwise project lead for an updated link."}
         </p>
-      </motion.div>
+      </div>
     );
   }
 
-  const code = query.code?.trim();
-  if (code) {
-    const session = await getDeliveryPortalSession();
-    const tokenHash = hashDeliveryPortalToken(token);
-    const sessionOk =
-      session &&
-      session.tokenHash === tokenHash &&
-      session.email.toLowerCase() === peek.invite.email.toLowerCase();
-    if (!sessionOk) {
-      await verifyDeliveryPortalAccessCode(token, code);
-    }
-    redirect(`/delivery/${token}`);
-  }
+  const inviteEmail = peek.invite.email;
 
   const session = await getDeliveryPortalSession();
   const tokenHash = hashDeliveryPortalToken(token);
   const sessionOk =
     session &&
     session.tokenHash === tokenHash &&
-    session.email.toLowerCase() === peek.invite.email.toLowerCase();
+    session.email.toLowerCase() === inviteEmail.toLowerCase();
+
+  const codeFromLink = query.code?.trim();
+  if (codeFromLink && !sessionOk) {
+    const verified = await verifyDeliveryPortalAccessCode(token, codeFromLink);
+    if (verified) redirect(`/delivery/${token}`);
+  } else if (codeFromLink && sessionOk) {
+    redirect(`/delivery/${token}`);
+  }
 
   if (!sessionOk) {
     return (
       <DeliveryPortalGate
         token={token}
-        maskedInviteEmail={maskInviteEmail(peek.invite.email)}
+        initialCode={codeFromLink}
+        maskedInviteEmail={maskInviteEmail(inviteEmail)}
       />
     );
   }

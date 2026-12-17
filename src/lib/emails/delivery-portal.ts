@@ -1,3 +1,4 @@
+import { issueDeliveryPortalAccessCode } from "@/lib/agency/delivery-portal-otp";
 import { sendEmail } from "@/lib/emails/sendEmail";
 
 const VERSION = "0.0.1";
@@ -11,11 +12,15 @@ export async function sendDeliveryPortalInviteEmail(params: {
   clientName: string;
   projectTitle: string;
   portalUrl: string;
+  rawToken: string;
 }): Promise<void> {
   const origin = siteUrl().replace(/\/$/, "");
   const portalUrl = params.portalUrl.startsWith("http")
     ? params.portalUrl
     : `${origin}${params.portalUrl}`;
+
+  const accessCode = await issueDeliveryPortalAccessCode(params.rawToken);
+  const portalUrlWithCode = `${portalUrl}?code=${accessCode}`;
 
   await sendEmail({
     to: params.to,
@@ -26,6 +31,8 @@ export async function sendDeliveryPortalInviteEmail(params: {
       clientName: params.clientName,
       projectTitle: params.projectTitle,
       portalUrl,
+      portalUrlWithCode,
+      accessCode,
     },
   });
 }

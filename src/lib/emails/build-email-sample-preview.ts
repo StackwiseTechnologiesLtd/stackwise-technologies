@@ -176,13 +176,18 @@ function sampleMetadata(id: EmailSampleId, base: string): Record<string, string 
         bodyText: "AI drafted a Services Agreement for Jane Client.\n\nApproving sends this draft to the client.",
         decideUrl: `${origin}/admin/approvals/sample-token?via=email`,
       };
-    case "delivery-portal-invite":
+    case "delivery-portal-invite": {
+      const portalUrl = `${origin}/delivery/${"a".repeat(64)}`;
+      const accessCode = "847291";
       return {
         brandSubtitle: "Project delivery",
         clientName: "Jane Client",
         projectTitle: "Acme marketing site relaunch",
-        portalUrl: `${origin}/delivery/sample-portal`,
+        portalUrl,
+        portalUrlWithCode: `${portalUrl}?code=${accessCode}`,
+        accessCode,
       };
+    }
     case "growth-outreach":
       return {
         brandSubtitle: "Engineering that delivers",
