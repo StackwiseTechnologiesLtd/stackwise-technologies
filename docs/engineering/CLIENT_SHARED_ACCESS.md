@@ -11,10 +11,13 @@ Pages we send to clients outside admin must not rely on URL secrecy alone.
 
 Dev: OTP is logged when SMTP fails (`[delivery-portal] code=…`).
 
-## Sample data
+## Dev-only fixtures
 
-- **In-browser fixtures:** `/admin/projects/samples` (no DB).
-- **Neon seed:** `npm run demos:delivery` — two projects, portal URLs printed to the terminal.
+Sample delivery projects and the transactional **email preview gallery** are available only when `NODE_ENV=development` (or `ADMIN_DEV_PREVIEWS=1` on staging). Production returns 404 and hides nav links.
+
+- `/admin/projects/samples` — static portal layout fixtures.
+- `/admin/brand/email-samples` — template HTML with fixture metadata.
+- `npm run demos:delivery` — seeds demo project UUIDs into Neon (listed only in dev).
 
 ## Not yet gated the same way
 

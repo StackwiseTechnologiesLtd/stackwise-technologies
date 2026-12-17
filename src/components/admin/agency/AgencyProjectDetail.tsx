@@ -19,6 +19,7 @@ import { useCallback, useState } from "react";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AgencyProjectPortalInvites } from "@/components/admin/agency/AgencyProjectPortalInvites";
 import { DeliveryPortalView } from "@/components/delivery/DeliveryPortalView";
+import { isAdminDevPreviewsEnabled } from "@/lib/admin/dev-previews";
 
 function formatDue(iso: string | null): string {
   if (!iso) return "No due date";
@@ -305,12 +306,14 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
         <div className="mx-auto max-w-lg overflow-hidden rounded-xl border border-[var(--admin-border)] bg-background p-4 sm:p-6">
           <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} />
         </div>
-        <p className="text-xs text-muted">
-          Fixture examples:{" "}
-          <Link href="/admin/projects/samples" className="text-accent hover:underline">
-            Sample delivery projects
-          </Link>
-        </p>
+        {isAdminDevPreviewsEnabled() ? (
+          <p className="text-xs text-muted">
+            Local fixtures:{" "}
+            <Link href="/admin/projects/samples" className="text-accent hover:underline">
+              Sample delivery projects
+            </Link>
+          </p>
+        ) : null}
       </section>
 
       <AgencyProjectPortalInvites projectId={project.id} />

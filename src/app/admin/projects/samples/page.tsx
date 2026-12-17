@@ -1,13 +1,15 @@
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DeliveryPortalView } from "@/components/delivery/DeliveryPortalView";
 import { deliveryProjectSampleCatalog } from "@/lib/agency/sample-delivery-projects";
+import { isAdminDevPreviewsEnabled } from "@/lib/admin/dev-previews";
 import { getAdminSession } from "@/lib/auth/session";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProjectSamplesPage() {
+  if (!isAdminDevPreviewsEnabled()) notFound();
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
 

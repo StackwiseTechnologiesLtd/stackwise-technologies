@@ -186,6 +186,7 @@ export async function getProjectByOpportunityId(
 export async function getAgencyProjectDetail(
   id: string,
 ): Promise<AgencyProjectDetail | null> {
+  if (!isAdminDevPreviewsEnabled() && isDemoDeliveryProjectId(id)) return null;
   await ready();
   const sql = getSql();
   const projectRows = asRows<ProjectRow>(

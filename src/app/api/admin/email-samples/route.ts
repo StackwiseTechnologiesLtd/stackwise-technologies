@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdminDevPreviewsEnabled } from "@/lib/admin/dev-previews";
 import { getAdminSession } from "@/lib/auth/session";
 import {
   buildEmailSamplePreview,
@@ -7,6 +8,9 @@ import {
 import { isEmailSampleId } from "@/lib/emails/email-sample-catalog";
 
 export async function GET(req: Request) {
+  if (!isAdminDevPreviewsEnabled()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

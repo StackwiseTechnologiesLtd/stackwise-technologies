@@ -68,7 +68,7 @@ export function ContentCalendarEmailPreview() {
         <div>
           <h2 className="text-sm font-semibold text-foreground">Email preview</h2>
           <p className="mt-1 max-w-xl text-xs text-muted">
-            This is how your daily digest looks in the inbox (sample data from your calendar right now).
+            This is how your daily digest looks in the inbox, using your calendar right now.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
