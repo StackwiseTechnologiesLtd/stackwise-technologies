@@ -12,7 +12,7 @@ export default async function AdminProjectsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Projects"
-        description="Client delivery after a deal is won. Milestones due in the next 14 days surface on the agency overview."
+        description="Delivery projects in a sortable table. Clients track milestones on the private portal you invite from each project."
       />
       <p className="text-sm text-muted">
         <Link href="/admin/projects/samples" className="text-accent hover:underline">

@@ -6,6 +6,7 @@ import {
   type AgencyDueMilestone,
   type AgencyProject,
   type AgencyProjectDetail,
+  type AgencyProjectListItem,
   type AgencyProjectMilestone,
   type AgencyProjectStatus,
 } from "@/lib/agency/types";
@@ -73,6 +74,48 @@ function mapMilestone(row: MilestoneRow): AgencyProjectMilestone {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+type MilestoneStatsRow = {
+  project_id: string;
+  milestone_total: number;
+  milestone_done: number;
+  next_due_at: string | null;
+};
+
+export async function listAgencyProjectsForAdmin(options?: {
+  status?: AgencyProjectStatus | null;
+  assigneeEmail?: string | null;
+  limit?: number;
+}): Promise<AgencyProjectListItem[]> {
+  const projects = await listAgencyProjects(options);
+  if (projects.length === 0) return [];
+
+  await ready();
+  const sql = getSql();
+  const ids = projects.map((p) => p.id);
+  const statRows = asRows<MilestoneStatsRow>(
+    await sql`
+      SELECT project_id,
+        COUNT(*)::int AS milestone_total,
+        COUNT(*) FILTER (WHERE completed_at IS NOT NULL)::int AS milestone_done,
+        MIN(due_at) FILTER (WHERE completed_at IS NULL AND due_at IS NOT NULL) AS next_due_at
+      FROM agency_project_milestones
+      WHERE project_id = ANY(${ids}::uuid[])
+      GROUP BY project_id
+    `,
+  );
+  const statsByProject = new Map(statRows.map((row) => [row.project_id, row]));
+
+  return projects.map((project) => {
+    const stats = statsByProject.get(project.id);
+    return {
+      ...project,
+      milestoneTotal: stats?.milestone_total ?? 0,
+      milestoneDone: stats?.milestone_done ?? 0,
+      nextDueAt: stats?.next_due_at ?? null,
+    };
+  });
 }
 
 export async function listAgencyProjects(options?: {

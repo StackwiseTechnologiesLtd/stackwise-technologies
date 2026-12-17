@@ -46,6 +46,7 @@ export function AdminDataTable<T>({
   dense = false,
   hideRefresh = false,
   fixedLayout = false,
+  layout = "responsive",
 }: {
   rows: T[];
   columns: AdminTableColumn<T>[];
@@ -72,6 +73,8 @@ export function AdminDataTable<T>({
   hideRefresh?: boolean;
   /** `table-fixed` + column `width` for predictable column sizing. */
   fixedLayout?: boolean;
+  /** Keep column headers and rows on all breakpoints (horizontal scroll on small screens). */
+  layout?: "responsive" | "table";
 }) {
   const router = useRouter();
   const showSearch = searchable ?? Boolean(searchText);
@@ -195,7 +198,10 @@ export function AdminDataTable<T>({
         className={`${showToolbar ? "mt-3" : ""} overflow-hidden rounded-lg border border-[var(--admin-border)]`}
       >
         {header ? <div className="border-b border-[var(--admin-border)]">{header}</div> : null}
-        <ul className="divide-y divide-[var(--admin-border)] md:hidden" aria-label="Table rows">
+        <ul
+          className={`divide-y divide-[var(--admin-border)] ${layout === "table" ? "hidden" : "md:hidden"}`}
+          aria-label="Table rows"
+        >
           {visible.length === 0 ? (
             <li className="px-3 py-8 text-center text-sm text-muted">{empty}</li>
           ) : (
@@ -245,7 +251,9 @@ export function AdminDataTable<T>({
             })
           )}
         </ul>
-        <div className="hidden overflow-x-auto md:block">
+        <div
+          className={`overflow-x-auto ${layout === "table" ? "block" : "hidden md:block"}`}
+        >
         <table
           className={`w-full text-left ${fixedLayout ? "table-fixed" : ""} ${dense ? "text-[13px]" : "text-sm"}`}
           style={{ minWidth: fixedLayout ? undefined : minWidth }}

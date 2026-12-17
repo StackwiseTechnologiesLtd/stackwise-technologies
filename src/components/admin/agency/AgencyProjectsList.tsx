@@ -3,15 +3,27 @@
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import {
   agencyProjectStatusLabels,
-  type AgencyProject,
+  type AgencyProjectListItem,
 } from "@/lib/agency/types";
 import { formatShortRelativeTime } from "@/lib/format-relative-time";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+function formatNextDue(iso: string | null): string {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "—";
+  }
+}
+
 export function AgencyProjectsList() {
-  const [projects, setProjects] = useState<AgencyProject[]>([]);
+  const [projects, setProjects] = useState<AgencyProjectListItem[]>([]);
   const [mineOnly, setMineOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +36,7 @@ export function AgencyProjectsList() {
         `/api/admin/projects${mineOnly ? "?mine=1" : ""}`,
       );
       if (!res.ok) throw new Error("Could not load projects");
-      const json = (await res.json()) as { projects: AgencyProject[] };
+      const json = (await res.json()) as { projects: AgencyProjectListItem[] };
       setProjects(json.projects);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Load failed");
@@ -66,47 +78,88 @@ export function AgencyProjectsList() {
         Assigned to me
       </label>
       <AdminDataTable
-      rows={projects}
-      rowKey={(project) => project.id}
-      searchPlaceholder="Search projects"
-      onRefresh={load}
-      defaultOrderBy="updated"
-      defaultOrder="desc"
-      minWidth="32rem"
-      searchText={(project) => `${project.title} ${project.clientName} ${agencyProjectStatusLabels[project.status]}`}
-      columns={[
-        {
-          id: "title",
-          label: "Project",
-          sortValue: (project) => project.title,
-          render: (project) => (
-            <Link href={`/admin/projects/${project.id}`} className="font-medium text-accent hover:underline">
-              {project.title}
-            </Link>
-          ),
-        },
-        {
-          id: "client",
-          label: "Client",
-          sortValue: (project) => project.clientName,
-          render: (project) => <span className="text-muted">{project.clientName}</span>,
-        },
-        {
-          id: "status",
-          label: "Status",
-          sortValue: (project) => agencyProjectStatusLabels[project.status],
-          render: (project) => <span className="text-muted">{agencyProjectStatusLabels[project.status]}</span>,
-        },
-        {
-          id: "updated",
-          label: "Updated",
-          sortValue: (project) => project.updatedAt,
-          render: (project) => (
-            <span className="tabular-nums text-muted">{formatShortRelativeTime(project.updatedAt)}</span>
-          ),
-        },
-      ]}
-    />
+        rows={projects}
+        rowKey={(project) => project.id}
+        searchPlaceholder="Search projects"
+        onRefresh={load}
+        defaultOrderBy="updated"
+        defaultOrder="desc"
+        layout="table"
+        fixedLayout
+        minWidth="44rem"
+        searchText={(project) =>
+          `${project.title} ${project.clientName} ${project.assigneeEmail ?? ""} ${agencyProjectStatusLabels[project.status]}`
+        }
+        columns={[
+          {
+            id: "title",
+            label: "Project",
+            width: "32%",
+            sortValue: (project) => project.title,
+            render: (project) => (
+              <Link
+                href={`/admin/projects/${project.id}`}
+                className="font-medium text-accent hover:underline"
+              >
+                {project.title}
+              </Link>
+            ),
+          },
+          {
+            id: "client",
+            label: "Client",
+            width: "18%",
+            sortValue: (project) => project.clientName,
+            render: (project) => <span className="text-muted">{project.clientName}</span>,
+          },
+          {
+            id: "status",
+            label: "Status",
+            width: "12%",
+            sortValue: (project) => agencyProjectStatusLabels[project.status],
+            render: (project) => (
+              <span className="text-muted">{agencyProjectStatusLabels[project.status]}</span>
+            ),
+          },
+          {
+            id: "progress",
+            label: "Milestones",
+            width: "14%",
+            align: "right",
+            sortValue: (project) =>
+              project.milestoneTotal > 0
+                ? project.milestoneDone / project.milestoneTotal
+                : 0,
+            render: (project) => (
+              <span className="tabular-nums text-muted">
+                {project.milestoneDone}/{project.milestoneTotal}
+              </span>
+            ),
+          },
+          {
+            id: "nextDue",
+            label: "Next due",
+            width: "12%",
+            align: "right",
+            sortValue: (project) => project.nextDueAt ?? "",
+            render: (project) => (
+              <span className="tabular-nums text-muted">{formatNextDue(project.nextDueAt)}</span>
+            ),
+          },
+          {
+            id: "updated",
+            label: "Updated",
+            width: "12%",
+            align: "right",
+            sortValue: (project) => project.updatedAt,
+            render: (project) => (
+              <span className="tabular-nums text-muted">
+                {formatShortRelativeTime(project.updatedAt)}
+              </span>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

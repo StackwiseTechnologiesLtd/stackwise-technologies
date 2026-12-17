@@ -16,7 +16,9 @@ import { ADMIN_INPUT } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AgencyProjectPortalInvites } from "@/components/admin/agency/AgencyProjectPortalInvites";
+import { DeliveryPortalView } from "@/components/delivery/DeliveryPortalView";
 
 function formatDue(iso: string | null): string {
   if (!iso) return "No due date";
@@ -117,6 +119,11 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
   }
 
   const { project, milestones } = detail;
+  const updatedLabel = new Date(project.updatedAt).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
     <div className="space-y-6">
@@ -224,38 +231,86 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
         {milestones.length === 0 ? (
           <p className="text-sm text-muted">No milestones yet.</p>
         ) : (
-          <ul className="divide-y divide-[var(--admin-border)] rounded-lg border border-[var(--admin-border)]">
-            {milestones.map((m) => (
-              <li
-                key={m.id}
-                className={`flex items-start gap-3 px-3 py-2.5 text-sm ${
-                  m.completedAt ? "opacity-60" : ""
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={Boolean(m.completedAt)}
-                  disabled={busy}
-                  onChange={() => void toggleMilestone(m)}
-                  aria-label={`Complete ${m.title}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <p
+          <AdminDataTable
+            rows={milestones}
+            rowKey={(m) => m.id}
+            layout="table"
+            fixedLayout
+            hideRefresh
+            searchable={false}
+            minWidth="36rem"
+            columns={[
+              {
+                id: "done",
+                label: "Done",
+                width: "3.5rem",
+                render: (m) => (
+                  <input
+                    type="checkbox"
+                    checked={Boolean(m.completedAt)}
+                    disabled={busy}
+                    onChange={() => void toggleMilestone(m)}
+                    aria-label={`Complete ${m.title}`}
+                  />
+                ),
+              },
+              {
+                id: "title",
+                label: "Milestone",
+                sortValue: (m) => m.sortOrder,
+                render: (m) => (
+                  <span
                     className={
-                      m.completedAt
-                        ? "line-through text-muted"
-                        : "font-medium text-foreground"
+                      m.completedAt ? "line-through text-muted" : "font-medium text-foreground"
                     }
                   >
                     {m.title}
-                  </p>
-                  <p className="text-xs text-muted">{formatDue(m.dueAt)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  </span>
+                ),
+              },
+              {
+                id: "due",
+                label: "Due",
+                width: "11rem",
+                sortValue: (m) => m.dueAt ?? "",
+                render: (m) => (
+                  <span className="text-muted tabular-nums">{formatDue(m.dueAt)}</span>
+                ),
+              },
+              {
+                id: "completed",
+                label: "Completed",
+                width: "11rem",
+                align: "right",
+                sortValue: (m) => m.completedAt ?? "",
+                render: (m) => (
+                  <span className="text-muted tabular-nums">
+                    {m.completedAt ? formatDue(m.completedAt) : "—"}
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">What the client sees</h2>
+          <p className="mt-1 max-w-2xl text-xs text-muted">
+            Read-only delivery portal after they verify the invited email. Send an invite below;
+            preview updates as you edit milestones.
+          </p>
+        </div>
+        <div className="mx-auto max-w-lg overflow-hidden rounded-xl border border-[var(--admin-border)] bg-background p-4 sm:p-6">
+          <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} />
+        </div>
+        <p className="text-xs text-muted">
+          Fixture examples:{" "}
+          <Link href="/admin/projects/samples" className="text-accent hover:underline">
+            Sample delivery projects
+          </Link>
+        </p>
       </section>
 
       <AgencyProjectPortalInvites projectId={project.id} />

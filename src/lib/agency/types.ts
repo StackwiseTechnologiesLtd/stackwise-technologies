@@ -45,6 +45,13 @@ export type AgencyProjectDetail = {
   milestones: AgencyProjectMilestone[];
 };
 
+/** Project row for admin list (milestone rollups). */
+export type AgencyProjectListItem = AgencyProject & {
+  milestoneTotal: number;
+  milestoneDone: number;
+  nextDueAt: string | null;
+};
+
 export type AgencyDueMilestone = {
   milestoneId: string;
   projectId: string;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureProjectFromOpportunity, listAgencyProjects } from "@/lib/agency/projects";
+import { ensureProjectFromOpportunity, listAgencyProjectsForAdmin } from "@/lib/agency/projects";
 import { agencyProjectStatuses, type AgencyProjectStatus } from "@/lib/agency/types";
 import { isPortalApiError, requirePortalScopes } from "@/lib/admin/portal-api-auth";
 
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const mine = searchParams.get("mine") === "1";
 
   try {
-    const projects = await listAgencyProjects({
+    const projects = await listAgencyProjectsForAdmin({
       status,
       assigneeEmail: mine ? session.email : null,
     });
