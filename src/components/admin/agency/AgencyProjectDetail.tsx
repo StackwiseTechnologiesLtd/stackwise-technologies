@@ -296,26 +296,25 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
         )}
       </section>
 
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-sm font-semibold">What the client sees</h2>
-          <p className="mt-1 max-w-2xl text-xs text-muted">
-            Read-only delivery portal after they verify the invited email. Send an invite below;
-            preview updates as you edit milestones.
-          </p>
+      <details className="group rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
+          Client portal preview
+          <span className="ml-2 text-xs font-normal text-muted">(read-only — same after invite + OTP)</span>
+        </summary>
+        <div className="border-t border-[var(--admin-border)] px-4 pb-4 pt-3">
+          <div className="mx-auto max-w-lg overflow-hidden rounded-xl border border-[var(--admin-border)] bg-background p-4 sm:p-6">
+            <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} embedded />
+          </div>
+          {isAdminDevPreviewsEnabled() ? (
+            <p className="mt-3 text-xs text-muted">
+              Local fixtures:{" "}
+              <Link href="/admin/projects/samples" className="text-accent hover:underline">
+                Sample delivery projects
+              </Link>
+            </p>
+          ) : null}
         </div>
-        <div className="mx-auto max-w-lg overflow-hidden rounded-xl border border-[var(--admin-border)] bg-background p-4 sm:p-6">
-          <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} embedded />
-        </div>
-        {isAdminDevPreviewsEnabled() ? (
-          <p className="text-xs text-muted">
-            Local fixtures:{" "}
-            <Link href="/admin/projects/samples" className="text-accent hover:underline">
-              Sample delivery projects
-            </Link>
-          </p>
-        ) : null}
-      </section>
+      </details>
 
       <AgencyProjectPortalInvites projectId={project.id} />
     </div>

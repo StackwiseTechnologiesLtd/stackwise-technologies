@@ -362,8 +362,6 @@ export function AdminShell({
           </div>
         </header>
 
-        <AdminPwaInstallHint />
-
         {menuOpen ? (
           <>
             <button
@@ -392,21 +390,24 @@ export function AdminShell({
           </>
         ) : null}
 
-        <main
-          className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10"
-          style={{
-            paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
-          }}
-        >
-          <div
-            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ||
-            pathname.startsWith("/admin/brand/email-samples")
-              ? "max-w-[88rem]"
-              : "max-w-6xl"}`}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain">
+          <AdminPwaInstallHint />
+          <main
+            className="px-3 pt-5 pb-6 sm:px-6 sm:pt-8 sm:pb-8 lg:px-10"
+            style={{
+              paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+            }}
           >
-            {children}
-          </div>
-        </main>
+            <div
+              className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ||
+              pathname.startsWith("/admin/brand/email-samples")
+                ? "max-w-[88rem]"
+                : "max-w-6xl"}`}
+            >
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

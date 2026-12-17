@@ -60,9 +60,9 @@ export function AgencyProjectsList() {
   if (projects.length === 0) {
     return (
       <p className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 text-sm text-muted">
-        No delivery projects yet. Mark a CRM opportunity as{" "}
-        <strong className="text-foreground">Won</strong> to create one automatically,
-        or open a won deal and start a project from there.
+        No delivery projects yet. Use <strong className="text-foreground">New project</strong>{" "}
+        for referral or direct wins, or mark a CRM opportunity as{" "}
+        <strong className="text-foreground">Won</strong> to create one from the pipeline.
       </p>
     );
   }

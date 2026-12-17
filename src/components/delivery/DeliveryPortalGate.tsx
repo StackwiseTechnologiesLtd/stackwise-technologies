@@ -1,15 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 type Phase = "email" | "code" | "sending";
 
+type GateTarget =
+  | { kind: "token"; token: string }
+  | { kind: "project"; projectId: string };
+
 export function DeliveryPortalGate({
-  token,
+  target,
   initialCode,
   maskedInviteEmail,
 }: {
-  token: string;
+  target: GateTarget;
   initialCode?: string;
   maskedInviteEmail?: string;
 }) {
@@ -22,11 +26,27 @@ export function DeliveryPortalGate({
     initialCode ? "Code from your email — confirm and open." : null,
   );
 
+  const apiBase = useMemo(
+    () =>
+      target.kind === "token"
+        ? `/api/delivery/${target.token}/otp`
+        : `/api/delivery/p/${target.projectId}/otp`,
+    [target],
+  );
+
+  const successHref = useMemo(
+    () =>
+      target.kind === "token"
+        ? `/delivery/${target.token}`
+        : `/delivery/p/${target.projectId}`,
+    [target],
+  );
+
   const sendOtp = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/delivery/${token}/otp/send`, {
+      const res = await fetch(`${apiBase}/send`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email }),
@@ -42,26 +62,26 @@ export function DeliveryPortalGate({
     } finally {
       setBusy(false);
     }
-  }, [email, token]);
+  }, [apiBase, email]);
 
   const verify = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/delivery/${token}/otp/verify`, {
+      const res = await fetch(`${apiBase}/verify`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, otp: code }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Invalid code");
-      window.location.href = `/delivery/${token}`;
+      window.location.href = successHref;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid code");
     } finally {
       setBusy(false);
     }
-  }, [code, email, token]);
+  }, [apiBase, code, email, successHref]);
 
   return (
     <div className="rounded-xl border border-line bg-panel p-6 sm:p-8">
@@ -157,5 +177,20 @@ export function DeliveryPortalGate({
       {hint ? <p className="mt-4 text-xs text-muted">{hint}</p> : null}
       {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
     </div>
+  );
+}
+
+/** @deprecated Use target={{ kind: 'token', token }} */
+export function DeliveryPortalGateToken(props: {
+  token: string;
+  initialCode?: string;
+  maskedInviteEmail?: string;
+}) {
+  return (
+    <DeliveryPortalGate
+      target={{ kind: "token", token: props.token }}
+      initialCode={props.initialCode}
+      maskedInviteEmail={props.maskedInviteEmail}
+    />
   );
 }

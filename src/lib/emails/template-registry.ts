@@ -264,6 +264,32 @@ Approve or deny (the link opens a confirm step; opening this email does not send
 ${STACKWISE_EMAIL_OUTER_CLOSE}`,
 };
 
+const deliveryMilestoneComplete001: EmailTemplateParts = {
+  subject: "Milestone complete — {{projectTitle}}",
+  txt: `Hi {{clientName}},
+
+We completed a milestone on {{projectTitle}}:
+
+{{milestoneTitle}}
+
+View updated progress:
+{{portalUrlWithCode}}
+
+Or open {{portalUrl}} and enter code {{accessCode}} (invited email only).
+
+— Stackwise Technologies`,
+  html: `${stackwiseEmailOuterOpen(440, false)}
+                {{brandHeader}}
+                <p style="font-size:13px;margin:0 0 12px;">Hi {{clientName}},</p>
+                <div style="font-size:15px;font-weight:700;color:#541111;margin-bottom:8px;">{{projectTitle}}</div>
+                <p style="font-size:13px;color:#64748b;line-height:1.5;margin:0 0 12px;">We marked a milestone complete:</p>
+                <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 16px;">{{milestoneTitle}}</p>
+                <a href="{{portalUrlWithCode}}" style="display:block;text-align:center;background:#541111;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:8px;padding:14px 20px;margin:16px 0;">View delivery status</a>
+                <p style="font-size:11px;color:#64748b;line-height:1.45;margin:0;">Code <strong>{{accessCode}}</strong> expires in 15 minutes. Use the email address we invited.</p>
+                {{emailInCardFooter}}
+${STACKWISE_EMAIL_OUTER_CLOSE}`,
+};
+
 const deliveryPortalInvite001: EmailTemplateParts = {
   subject: "Project status — {{projectTitle}}",
   txt: `Hi {{clientName}},
@@ -306,6 +332,7 @@ const TEMPLATES: Record<string, Record<string, EmailTemplateParts>> = {
   "contract-accepted": { "0.0.1": contractAccepted001 },
   "growth-outreach": { "0.0.1": growthOutreach001 },
   "delivery-portal-invite": { "0.0.1": deliveryPortalInvite001 },
+  "delivery-milestone-complete": { "0.0.1": deliveryMilestoneComplete001 },
 };
 
 export function getEmailTemplate(

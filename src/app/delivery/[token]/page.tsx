@@ -40,8 +40,7 @@ export default async function DeliveryPortalPage({
   const session = await getDeliveryPortalSession();
   const tokenHash = hashDeliveryPortalToken(token);
   const sessionOk =
-    session &&
-    session.tokenHash === tokenHash &&
+    session?.tokenHash === tokenHash &&
     session.email.toLowerCase() === inviteEmail.toLowerCase();
 
   const codeFromLink = query.code?.trim();
@@ -55,7 +54,7 @@ export default async function DeliveryPortalPage({
   if (!sessionOk) {
     return (
       <DeliveryPortalGate
-        token={token}
+        target={{ kind: "token", token }}
         initialCode={codeFromLink}
         maskedInviteEmail={maskInviteEmail(inviteEmail)}
       />

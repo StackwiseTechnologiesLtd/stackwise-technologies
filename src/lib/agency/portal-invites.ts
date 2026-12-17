@@ -187,6 +187,74 @@ export async function peekDeliveryPortalInvite(
   };
 }
 
+export async function peekDeliveryPortalProject(
+  projectId: string,
+): Promise<{ status: "ok" } | { status: "invalid" }> {
+  const detail = await getAgencyProjectDetail(projectId);
+  if (!detail || detail.project.status === "archived") return { status: "invalid" };
+  return { status: "ok" };
+}
+
+export async function projectInviteEmailAllowed(
+  projectId: string,
+  emailInput: string,
+): Promise<string | null> {
+  const normalized = normalizeEmail(emailInput);
+  if (!normalized.includes("@")) return null;
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ email: string }>(
+    await sql`
+      SELECT email FROM agency_delivery_portal_invites
+      WHERE project_id = ${projectId}::uuid
+        AND LOWER(email) = ${normalized}
+        AND revoked_at IS NULL
+        AND expires_at > NOW()
+      LIMIT 1
+    `,
+  );
+  return rows[0]?.email ?? null;
+}
+
+export async function listActiveDeliveryPortalInviteEmails(
+  projectId: string,
+): Promise<string[]> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ email: string }>(
+    await sql`
+      SELECT email FROM agency_delivery_portal_invites
+      WHERE project_id = ${projectId}::uuid
+        AND revoked_at IS NULL
+        AND expires_at > NOW()
+      ORDER BY created_at ASC
+    `,
+  );
+  return rows.map((r) => r.email);
+}
+
+export async function resolveDeliveryPortalForProjectViewer(
+  projectId: string,
+  viewerEmail: string,
+): Promise<DeliveryPortalView | "invalid"> {
+  const allowed = await projectInviteEmailAllowed(projectId, viewerEmail);
+  if (!allowed) return "invalid";
+  const detail = await getAgencyProjectDetail(projectId);
+  if (!detail || detail.project.status === "archived") return "invalid";
+
+  await ready();
+  const sql = getSql();
+  await sql`
+    UPDATE agency_delivery_portal_invites
+    SET last_viewed_at = NOW()
+    WHERE project_id = ${projectId}::uuid
+      AND LOWER(email) = ${normalizeEmail(viewerEmail)}
+      AND revoked_at IS NULL
+  `;
+
+  return { ...detail, viewerEmail: allowed };
+}
+
 export async function resolveDeliveryPortalForVerifiedViewer(
   token: string,
   viewerEmail: string,

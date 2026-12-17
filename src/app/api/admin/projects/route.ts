@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { ensureProjectFromOpportunity, listAgencyProjectsForAdmin } from "@/lib/agency/projects";
+import {
+  createAgencyProject,
+  ensureProjectFromOpportunity,
+  listAgencyProjectsForAdmin,
+} from "@/lib/agency/projects";
 import { agencyProjectStatuses, type AgencyProjectStatus } from "@/lib/agency/types";
 import { isPortalApiError, requirePortalScopes } from "@/lib/admin/portal-api-auth";
 
@@ -31,13 +35,38 @@ export async function POST(request: Request) {
   const session = await requirePortalScopes("agency.projects");
   if (isPortalApiError(session)) return session;
 
-  const body = (await request.json()) as { opportunityId?: string };
-  if (!body.opportunityId?.trim()) {
-    return NextResponse.json({ error: "opportunityId is required" }, { status: 400 });
-  }
+  const body = (await request.json()) as {
+    opportunityId?: string;
+    title?: string;
+    clientName?: string;
+    status?: string;
+    assigneeEmail?: string | null;
+  };
 
   try {
-    const detail = await ensureProjectFromOpportunity(body.opportunityId.trim());
+    if (body.opportunityId?.trim()) {
+      const detail = await ensureProjectFromOpportunity(body.opportunityId.trim());
+      return NextResponse.json(detail);
+    }
+
+    const title = typeof body.title === "string" ? body.title : "";
+    const clientName = typeof body.clientName === "string" ? body.clientName : "";
+    if (!title.trim() || !clientName.trim()) {
+      return NextResponse.json(
+        { error: "Provide opportunityId or both title and clientName" },
+        { status: 400 },
+      );
+    }
+
+    const detail = await createAgencyProject({
+      title,
+      clientName,
+      status:
+        body.status && agencyProjectStatuses.includes(body.status as AgencyProjectStatus)
+          ? (body.status as AgencyProjectStatus)
+          : "active",
+      assigneeEmail: body.assigneeEmail ?? session.email,
+    });
     return NextResponse.json(detail);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Create failed";

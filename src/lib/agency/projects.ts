@@ -208,6 +208,47 @@ export async function getAgencyProjectDetail(
   };
 }
 
+export async function createAgencyProject(input: {
+  title: string;
+  clientName: string;
+  status?: AgencyProjectStatus;
+  assigneeEmail?: string | null;
+}): Promise<AgencyProjectDetail> {
+  const title = input.title.trim();
+  const clientName = input.clientName.trim();
+  if (!title) throw new Error("Project title is required");
+  if (!clientName) throw new Error("Client name is required");
+
+  const status = input.status ?? "active";
+  if (!agencyProjectStatuses.includes(status)) {
+    throw new Error("Invalid status");
+  }
+
+  await ready();
+  const sql = getSql();
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const assignee = input.assigneeEmail?.trim().toLowerCase() || null;
+
+  await sql`
+    INSERT INTO agency_projects (
+      id, title, client_name, status, assignee_email, created_at, updated_at
+    ) VALUES (
+      ${id}::uuid,
+      ${title},
+      ${clientName},
+      ${status},
+      ${assignee},
+      ${now}::timestamptz,
+      ${now}::timestamptz
+    )
+  `;
+
+  const detail = await getAgencyProjectDetail(id);
+  if (!detail) throw new Error("Project create failed");
+  return detail;
+}
+
 export async function ensureProjectFromOpportunity(
   opportunityId: string,
 ): Promise<AgencyProjectDetail> {

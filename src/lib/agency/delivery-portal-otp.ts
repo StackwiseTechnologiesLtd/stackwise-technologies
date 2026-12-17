@@ -9,11 +9,16 @@ import {
   hashDeliveryPortalToken,
   isDeliveryPortalToken,
 } from "@/lib/agency/portal-token";
-import { peekDeliveryPortalInvite } from "@/lib/agency/portal-invites";
 import {
+  createDeliveryPortalProjectSessionToken,
   createDeliveryPortalSessionToken,
   setDeliveryPortalSessionCookie,
 } from "@/lib/agency/delivery-portal-session";
+import {
+  peekDeliveryPortalInvite,
+  peekDeliveryPortalProject,
+  projectInviteEmailAllowed,
+} from "@/lib/agency/portal-invites";
 
 const OTP_TTL_MS = 15 * 60 * 1000;
 const isProduction = process.env.NODE_ENV === "production";
@@ -27,6 +32,10 @@ function generateOtp(): string {
 
 export async function deliveryPortalOtpSubjectHash(tokenHash: string): Promise<string> {
   return hashString(`delivery-portal:${tokenHash}`);
+}
+
+export async function deliveryPortalProjectOtpSubjectHash(projectId: string): Promise<string> {
+  return hashString(`delivery-portal-project:${projectId}`);
 }
 
 function normalizeInviteEmail(email: string): string {
@@ -212,6 +221,122 @@ export async function verifyDeliveryPortalAccessCode(
   await clearOtpVerifyAttempts(subjectHash);
   const email = normalizeInviteEmail(peek.invite.email);
   const sessionToken = await createDeliveryPortalSessionToken(tokenHash, email);
+  await setDeliveryPortalSessionCookie(sessionToken);
+  return { email };
+}
+
+export async function issueDeliveryPortalProjectAccessCode(projectId: string): Promise<string> {
+  const peek = await peekDeliveryPortalProject(projectId);
+  if (peek.status !== "ok") throw new Error("Project not available");
+  const subjectHash = await deliveryPortalProjectOtpSubjectHash(projectId);
+  const otp = generateOtp();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await storeOtp(subjectHash, otp, expiresAt);
+  if (!isProduction) {
+    console.info(`[delivery-portal] project access code=${otp} project=${projectId}`);
+  }
+  return otp;
+}
+
+export async function sendDeliveryPortalProjectLoginOtp(
+  projectId: string,
+  emailInput: string,
+): Promise<{ success: boolean; dispatched: boolean; sent: boolean }> {
+  const peek = await peekDeliveryPortalProject(projectId);
+  if (peek.status !== "ok") throw new Error("This project is not available");
+
+  const allowed = await projectInviteEmailAllowed(projectId, emailInput);
+  const normalized = normalizeAdminEmail(emailInput);
+  const subjectHash = await deliveryPortalProjectOtpSubjectHash(projectId);
+
+  if (!normalized || !allowed) {
+    if (!isProduction) {
+      console.info(`[delivery-portal] project OTP not sent — email not invited project=${projectId}`);
+    }
+    return { success: true, dispatched: false, sent: false };
+  }
+
+  await assertOtpNotLocked(subjectHash);
+  await assertOtpSendAllowed(subjectHash);
+
+  const otp = generateOtp();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await storeOtp(subjectHash, otp, expiresAt);
+
+  let sent = false;
+  try {
+    await sendEmail({
+      to: normalized,
+      template: "login-otp",
+      version: "0.0.1",
+      metadata: {
+        otp,
+        displayName: normalized.split("@")[0] ?? "there",
+        brandSubtitle: "Project delivery",
+        preheader: "Your delivery status verification code",
+        subject: `Your delivery status code: ${otp}`,
+      },
+    });
+    sent = true;
+    await markOtpSendSuccess(subjectHash);
+  } catch (error) {
+    if (!isProduction) {
+      console.info(`[delivery-portal] email failed, dev code=${otp}`, error);
+    } else {
+      throw error;
+    }
+  }
+
+  return { success: true, dispatched: true, sent };
+}
+
+export async function verifyDeliveryPortalProjectLoginOtp(
+  projectId: string,
+  emailInput: string,
+  otp: string,
+): Promise<{ email: string }> {
+  const peek = await peekDeliveryPortalProject(projectId);
+  if (peek.status !== "ok") throw new Error("This project is not available");
+
+  const allowed = await projectInviteEmailAllowed(projectId, emailInput);
+  const normalized = normalizeAdminEmail(emailInput);
+  if (!normalized || !allowed) {
+    throw new Error("Email does not match this invite");
+  }
+
+  const subjectHash = await deliveryPortalProjectOtpSubjectHash(projectId);
+  await assertOtpNotLocked(subjectHash);
+
+  const valid = await verifyStoredOtp(subjectHash, otp.trim());
+  if (!valid) {
+    await recordOtpVerifyFailure(subjectHash);
+    throw new Error("Invalid or expired code");
+  }
+
+  await clearOtpVerifyAttempts(subjectHash);
+  const sessionToken = await createDeliveryPortalProjectSessionToken(projectId, normalized);
+  await setDeliveryPortalSessionCookie(sessionToken);
+  return { email: normalized };
+}
+
+export async function verifyDeliveryPortalProjectAccessCode(
+  projectId: string,
+  otp: string,
+): Promise<{ email: string } | null> {
+  const peek = await peekDeliveryPortalProject(projectId);
+  if (peek.status !== "ok") return null;
+
+  const subjectHash = await deliveryPortalProjectOtpSubjectHash(projectId);
+  const valid = await verifyStoredOtp(subjectHash, otp.trim());
+  if (!valid) return null;
+
+  const { listActiveDeliveryPortalInviteEmails } = await import("@/lib/agency/portal-invites");
+  const emails = await listActiveDeliveryPortalInviteEmails(projectId);
+  if (emails.length !== 1) return null;
+
+  const email = normalizeInviteEmail(emails[0]);
+  await clearOtpVerifyAttempts(subjectHash);
+  const sessionToken = await createDeliveryPortalProjectSessionToken(projectId, email);
   await setDeliveryPortalSessionCookie(sessionToken);
   return { email };
 }

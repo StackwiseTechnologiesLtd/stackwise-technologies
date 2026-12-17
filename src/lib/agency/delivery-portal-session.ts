@@ -6,7 +6,10 @@ export const DELIVERY_PORTAL_COOKIE = "sw_delivery_portal";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type DeliveryPortalSession = {
-  tokenHash: string;
+  /** Magic-link invite (hashed token). */
+  tokenHash?: string;
+  /** Project id link (`/delivery/p/...`) for follow-up emails. */
+  projectId?: string;
   email: string;
   exp: number;
 };
@@ -35,18 +38,31 @@ async function sign(payload: string): Promise<string> {
     .join("");
 }
 
+function encodeSession(payload: DeliveryPortalSession): Promise<string> {
+  const encoded = encodeBase64Url(JSON.stringify(payload));
+  return sign(encoded).then((signature) => `${encoded}.${signature}`);
+}
+
 export async function createDeliveryPortalSessionToken(
   tokenHash: string,
   email: string,
 ): Promise<string> {
-  const payload: DeliveryPortalSession = {
+  return encodeSession({
     tokenHash,
     email,
     exp: Date.now() + SESSION_TTL_MS,
-  };
-  const encoded = encodeBase64Url(JSON.stringify(payload));
-  const signature = await sign(encoded);
-  return `${encoded}.${signature}`;
+  });
+}
+
+export async function createDeliveryPortalProjectSessionToken(
+  projectId: string,
+  email: string,
+): Promise<string> {
+  return encodeSession({
+    projectId,
+    email,
+    exp: Date.now() + SESSION_TTL_MS,
+  });
 }
 
 export async function verifyDeliveryPortalSessionToken(
@@ -66,7 +82,12 @@ export async function verifyDeliveryPortalSessionToken(
     if (mismatch !== 0) return null;
 
     const payload = JSON.parse(decodeBase64Url(encoded)) as DeliveryPortalSession;
-    if (!payload.tokenHash || !payload.email || !payload.exp || Date.now() > payload.exp) {
+    if (
+      !payload.email ||
+      !payload.exp ||
+      Date.now() > payload.exp ||
+      (!payload.tokenHash && !payload.projectId)
+    ) {
       return null;
     }
     return payload;
