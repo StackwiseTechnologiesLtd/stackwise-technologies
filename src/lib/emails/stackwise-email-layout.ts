@@ -36,6 +36,14 @@ export function stackwiseEmailIconUrl(base: string): string {
   return `${root}/icons/apple-touch-icon.png`;
 }
 
+/** Logo height aligned to brand title + subtitle block in the header. */
+export function stackwiseEmailBrandLogoPx(hasSubtitle: boolean): number {
+  const titleBlockPx = Math.round(22 * 1.15);
+  if (!hasSubtitle) return titleBlockPx;
+  const subtitleBlockPx = 4 + Math.round(13 * 1.4);
+  return titleBlockPx + subtitleBlockPx;
+}
+
 export function stackwiseEmailBrandHeaderHtml(options: {
   siteBase?: string;
   subtitle?: string;
@@ -43,6 +51,8 @@ export function stackwiseEmailBrandHeaderHtml(options: {
   const base = (options.siteBase ?? publicSiteBase()).replace(/\/$/, "");
   const iconUrl = stackwiseEmailIconUrl(base);
   const subtitle = options.subtitle?.trim() ?? "";
+  const logoPx = stackwiseEmailBrandLogoPx(Boolean(subtitle));
+  const logoRadius = Math.max(8, Math.round(logoPx * 0.22));
 
   const subtitleHtml = subtitle
     ? `<div style="font-size:13px;color:${STACKWISE_EMAIL.muted};margin-top:4px;line-height:1.4;">${escapeHtml(subtitle)}</div>`
@@ -50,8 +60,8 @@ export function stackwiseEmailBrandHeaderHtml(options: {
 
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 20px;padding-bottom:18px;border-bottom:1px solid ${STACKWISE_EMAIL.divider};">
     <tr>
-      <td width="40" valign="middle" style="padding-right:12px;">
-        <img src="${escapeHtml(iconUrl)}" width="32" height="32" alt="" style="display:block;border-radius:9px;width:32px;height:32px;" />
+      <td width="${logoPx + 12}" valign="middle" style="padding-right:12px;">
+        <img src="${escapeHtml(iconUrl)}" width="${logoPx}" height="${logoPx}" alt="" style="display:block;border-radius:${logoRadius}px;width:${logoPx}px;height:${logoPx}px;" />
       </td>
       <td valign="middle">
         <div style="font-size:22px;font-weight:700;color:${STACKWISE_EMAIL.brand};letter-spacing:-0.02em;line-height:1.15;">Stackwise</div>

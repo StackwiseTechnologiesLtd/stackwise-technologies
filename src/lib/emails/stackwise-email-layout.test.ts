@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatAgencyAttentionEmailBody,
   stackwiseEmailBrandHeaderHtml,
+  stackwiseEmailBrandLogoPx,
 } from "@/lib/emails/stackwise-email-layout";
 import { renderEmailTemplate } from "@/lib/emails/renderTemplate";
 
@@ -14,6 +15,9 @@ describe("stackwise email layout", () => {
     expect(html).toContain("https://stackwisetechnologies.com/icons/apple-touch-icon.png");
     expect(html).toContain("Stackwise");
     expect(html).toContain("Agency overview");
+    const logoPx = stackwiseEmailBrandLogoPx(true);
+    expect(html).toContain(`width="${logoPx}" height="${logoPx}"`);
+    expect(logoPx).toBeGreaterThan(32);
   });
 
   it("formats agency attention as stat row and cards", () => {
