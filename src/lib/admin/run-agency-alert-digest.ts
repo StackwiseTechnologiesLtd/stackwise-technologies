@@ -8,40 +8,7 @@ import {
 } from "@/lib/admin/agency-alert-config";
 import { getAgencyOverview } from "@/lib/admin/agency-overview";
 import { sendEmail } from "@/lib/emails/sendEmail";
-
-function formatItemLines(items: AgencyAttentionItem[], base: string): {
-  bodyText: string;
-  bodyHtml: string;
-} {
-  const lines = items.map((item) => {
-    const url = `${base}${item.href}`;
-    return `- ${item.label}\n  ${url}`;
-  });
-  const bodyText = lines.join("\n\n");
-
-  const lis = items
-    .map((item) => {
-      const url = `${base}${item.href}`;
-      const weight = item.tone === "danger" ? "700" : "600";
-      const color = item.tone === "danger" ? "#b91c1c" : "#541111";
-      return `<li style="margin:0 0 12px;font-size:13px;line-height:1.45;">
-  <span style="font-weight:${weight};color:${color};">${escapeHtml(item.label)}</span><br />
-  <a href="${escapeHtml(url)}" style="color:#64748b;font-size:12px;">${escapeHtml(url)}</a>
-</li>`;
-    })
-    .join("");
-
-  const bodyHtml = `<ul style="margin:0;padding-left:18px;">${lis}</ul>`;
-  return { bodyText, bodyHtml };
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { formatAgencyAttentionEmailBody } from "@/lib/emails/stackwise-email-layout";
 
 export type AgencyAlertDigestResult =
   | { ok: true; sent: boolean; itemCount: number; recipients: string[] }
@@ -77,7 +44,7 @@ export async function runAgencyAlertDigest(): Promise<AgencyAlertDigestResult> {
 
   const base = publicSiteBase();
   const overviewUrl = `${base}/admin`;
-  const { bodyText, bodyHtml } = formatItemLines(items, base);
+  const { bodyText, bodyHtml, preheader } = formatAgencyAttentionEmailBody(items, base);
 
   await sendEmail({
     to: recipients[0]!,
@@ -89,6 +56,10 @@ export async function runAgencyAlertDigest(): Promise<AgencyAlertDigestResult> {
       overviewUrl,
       bodyText,
       bodyHtml,
+      preheader,
+      emailEyebrow: "Needs attention",
+      brandSubtitle: "Agency overview · same list as Due soon on /admin",
+      footerBelowNote: "You receive this when the morning agency alert job finds open items.",
     },
   });
 

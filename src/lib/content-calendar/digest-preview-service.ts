@@ -39,6 +39,9 @@ export async function buildDigestPreviewForEmail(email: string) {
     const templateMeta = {
       digestSubject: formatted.subject,
       preheader: formatted.preheader,
+      emailEyebrow: "Daily brief",
+      brandSubtitle: `Content calendar · ${formatted.subject}`,
+      footerBelowNote: "You receive this because daily digest is enabled for your admin account.",
       bodyHtml: formatted.bodyHtml,
       bodyText: formatted.bodyText,
       calendarUrl: payload.calendarUrl,

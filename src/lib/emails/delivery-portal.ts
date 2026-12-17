@@ -22,6 +22,7 @@ export async function sendDeliveryPortalInviteEmail(params: {
     template: "delivery-portal-invite",
     version: VERSION,
     metadata: {
+      brandSubtitle: "Project delivery",
       clientName: params.clientName,
       projectTitle: params.projectTitle,
       portalUrl,

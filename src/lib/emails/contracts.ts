@@ -50,6 +50,7 @@ export async function sendContractAdminReviewEmail(
     template: "contract-admin-review",
     version: VERSION,
     metadata: {
+      brandSubtitle: "Agreements",
       headline: `Review draft ${engagement.reference}`,
       body: `AI drafted a ${kind} for ${engagement.customerName} (${engagement.customerEmail}). Review the text, edit if needed, then approve and send to the client.`,
       customerName: engagement.customerName,
@@ -71,6 +72,7 @@ export async function sendContractClientEmail(
     template: "contract-client",
     version: VERSION,
     metadata: {
+      brandSubtitle: "Agreements",
       headline: engagement.title,
       body: `Hi ${engagement.customerName}, please review your agreement with Stackwise. Use the link below to read the document and share any comments or requested changes.`,
       customerName: engagement.customerName,
@@ -95,6 +97,7 @@ export async function sendContractAcceptedNotifyEmail(
     template: "contract-accepted",
     version: VERSION,
     metadata: {
+      brandSubtitle: "Agreements",
       headline: `${engagement.reference} accepted`,
       body: `${engagement.acceptedByName ?? engagement.customerName} accepted the agreement. You can start delivery tracking and send invoices from the admin engagement page.`,
       customerName: engagement.customerName,
@@ -118,6 +121,7 @@ export async function sendContractFeedbackNotifyEmail(
     template: "contract-feedback",
     version: VERSION,
     metadata: {
+      brandSubtitle: "Agreements",
       headline: `Feedback on ${engagement.reference}`,
       body: `${engagement.customerName} left feedback on the agreement. Open the admin review page to read it and send an updated version when ready.`,
       customerName: engagement.customerName,

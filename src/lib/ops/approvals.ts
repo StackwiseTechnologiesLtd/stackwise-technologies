@@ -151,6 +151,7 @@ async function notifyApproval(input: {
       template: "ops-approval",
       version: "0.0.1",
       metadata: {
+        brandSubtitle: "Needs your permission",
         headline: input.title,
         bodyText: input.summary,
         bodyHtml: approvalSummaryHtml(input.summary),

@@ -47,6 +47,7 @@ function baseMetadata(link: PaymentLink) {
   const amountLocal = paidAmountLocal(link);
 
   return {
+    brandSubtitle: "Payments · Engineering that delivers",
     invoiceNumber: link.invoiceNumber,
     amountUsd: `$${amountUsd.toFixed(2)}`,
     amountLocal: formatMoney(amountLocal, link.currency),

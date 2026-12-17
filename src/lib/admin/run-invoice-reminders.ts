@@ -175,6 +175,7 @@ export async function runInvoicePaymentReminders(options?: {
           template: "invoice-reminder-owner-summary",
           version: "0.0.1",
           metadata: {
+            brandSubtitle: "Payment reminders",
             sentCount: sent,
             dayKey,
             bodyText,

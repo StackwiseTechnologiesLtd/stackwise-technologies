@@ -1,3 +1,4 @@
+import { enrichEmailMetadata } from "@/lib/emails/stackwise-email-layout";
 import { getEmailTemplate } from "@/lib/emails/template-registry";
 
 function interpolate(source: string, metadata: Record<string, unknown>) {
@@ -12,7 +13,7 @@ export function renderEmailTemplate(
   version: string,
   metadata: Record<string, unknown>,
 ) {
-  const enriched = { ...metadata };
+  const enriched = enrichEmailMetadata(metadata);
   const parts = getEmailTemplate(template, version);
   const textBody = interpolate(parts.txt, enriched);
   const subjectLine = interpolate(parts.subject, enriched);

@@ -48,6 +48,7 @@ export async function trySendGrowthOutreachEmail(input: {
       template: "growth-outreach",
       version: "0.0.1",
       metadata: {
+        brandSubtitle: "Engineering that delivers",
         displayName: (input.recipientName ?? "there").split(/\s+/)[0] || "there",
         subjectLine: input.subjectLine,
         bodyText,

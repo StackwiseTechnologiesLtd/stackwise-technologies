@@ -70,6 +70,8 @@ export async function sendAdminLoginOtp(email: string): Promise<{
       metadata: {
         otp,
         displayName: normalizedEmail.split("@")[0] ?? "there",
+        brandSubtitle: "Secure sign-in",
+        preheader: "Your Stackwise admin verification code",
         subject: `Your Stackwise code: ${otp}`,
       },
     });

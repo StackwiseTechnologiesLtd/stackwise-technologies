@@ -73,6 +73,8 @@ export async function sendBrandPortalLoginOtp(
       metadata: {
         otp,
         displayName: member.email.split("@")[0] ?? "there",
+        brandSubtitle: "Brand guidelines portal",
+        preheader: "Your Stackwise brand portal verification code",
         subject: `Your brand guidelines code: ${otp}`,
       },
     });

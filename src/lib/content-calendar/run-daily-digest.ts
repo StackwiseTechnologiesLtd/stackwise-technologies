@@ -104,6 +104,9 @@ export async function runContentDailyDigest(options?: {
       metadata: {
         digestSubject: formatted.subject,
         preheader: formatted.preheader,
+        emailEyebrow: "Daily brief",
+        brandSubtitle: `Content calendar · ${formatted.subject}`,
+        footerBelowNote: "You receive this because daily digest is enabled for your admin account.",
         bodyText: formatted.bodyText,
         bodyHtml: formatted.bodyHtml,
         calendarUrl: payload.calendarUrl,
