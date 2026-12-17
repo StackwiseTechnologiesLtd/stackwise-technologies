@@ -142,6 +142,15 @@ export function AdminDataTable<T>({
     setOrder("asc");
   }
 
+  const mobileTitleColumn = pickMobileTitleColumn(columns);
+  const mobileDetailColumns = columns.filter(
+    (column) =>
+      column.id !== mobileTitleColumn.id &&
+      column.id !== "n" &&
+      !column.className?.includes("w-10") &&
+      column.label !== "#",
+  );
+
   return (
     <div>
       {showToolbar ? <div className="flex flex-wrap items-center gap-3">
@@ -182,8 +191,61 @@ export function AdminDataTable<T>({
         </div>
       </div> : null}
 
-      <div className={`${showToolbar ? "mt-3" : ""} overflow-x-auto rounded-lg border border-[var(--admin-border)]`}>
+      <div
+        className={`${showToolbar ? "mt-3" : ""} overflow-hidden rounded-lg border border-[var(--admin-border)]`}
+      >
         {header ? <div className="border-b border-[var(--admin-border)]">{header}</div> : null}
+        <ul className="divide-y divide-[var(--admin-border)] md:hidden" aria-label="Table rows">
+          {visible.length === 0 ? (
+            <li className="px-3 py-8 text-center text-sm text-muted">{empty}</li>
+          ) : (
+            visible.map((row) => {
+              const interactive = Boolean(onRowClick);
+              const body = (
+                <>
+                  <div className="text-sm font-medium leading-snug">
+                    {mobileTitleColumn.render(row)}
+                  </div>
+                  {mobileDetailColumns.length > 0 ? (
+                    <dl className="mt-2 space-y-1.5">
+                      {mobileDetailColumns.map((column) => (
+                        <div
+                          key={column.id}
+                          className="flex items-start justify-between gap-3 text-xs"
+                        >
+                          <dt className="shrink-0 text-muted">{column.label}</dt>
+                          <dd
+                            className={`min-w-0 text-right ${column.align === "right" ? "" : ""}`}
+                          >
+                            {column.render(row)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                </>
+              );
+              return (
+                <li key={rowKey(row)}>
+                  {interactive ? (
+                    <button
+                      type="button"
+                      onClick={() => onRowClick?.(row)}
+                      className={`block w-full px-3 py-3 text-left touch-manipulation hover:bg-[var(--admin-surface-hover)] ${
+                        isRowSelected?.(row) ? "bg-white/10" : ""
+                      }`}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div className="px-3 py-3">{body}</div>
+                  )}
+                </li>
+              );
+            })
+          )}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
         <table
           className={`w-full text-left ${fixedLayout ? "table-fixed" : ""} ${dense ? "text-[13px]" : "text-sm"}`}
           style={{ minWidth: fixedLayout ? undefined : minWidth }}
@@ -261,6 +323,7 @@ export function AdminDataTable<T>({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -298,6 +361,22 @@ export function AdminDataTable<T>({
       </div>
     </div>
   );
+}
+
+function pickMobileTitleColumn<T>(columns: AdminTableColumn<T>[]): AdminTableColumn<T> {
+  const preferred = columns.find((column) =>
+    ["request", "customer", "invoice", "name", "title", "company"].includes(column.id),
+  );
+  if (preferred) return preferred;
+  const skipIndex = columns.find(
+    (column) =>
+      column.id === "n" || column.label === "#" || column.className?.includes("w-10"),
+  );
+  const fallback = columns.find(
+    (column) =>
+      column.id !== "n" && column.label !== "#" && !column.className?.includes("w-10"),
+  );
+  return fallback ?? skipIndex ?? columns[0];
 }
 
 function compareValues(

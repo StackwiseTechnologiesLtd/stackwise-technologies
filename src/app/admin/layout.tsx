@@ -33,6 +33,12 @@ export const metadata = createPageMetadata({
   noIndex: true,
 });
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+};
+
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const session = await getAdminSession();
   const user = session

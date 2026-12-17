@@ -212,15 +212,15 @@ export function CrmPipelineBoard({
           leads.
         </p>
       ) : (
-    <div className="flex gap-3 overflow-x-auto pb-2">
+    <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-2">
       {boardStages.map((stage) => {
         const cards = byStage.get(stage) ?? [];
         return (
           <div
             key={stage}
-            className="flex w-56 min-w-56 max-w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel/50"
+            className="flex w-[min(82vw,14rem)] min-w-[min(82vw,14rem)] max-w-[min(82vw,14rem)] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] sm:w-56 sm:min-w-56 sm:max-w-56"
           >
-            <div className="shrink-0 border-b border-line px-3 py-2">
+            <div className="shrink-0 border-b border-[var(--admin-border)] px-3 py-2">
               <p className="truncate text-xs font-semibold text-foreground">
                 {crmStageLabels[stage]}
               </p>
@@ -229,7 +229,7 @@ export function CrmPipelineBoard({
             <ul className="flex min-h-0 max-h-[min(70vh,32rem)] flex-col gap-2 overflow-y-auto overflow-x-hidden p-2">
               {cards.map((opp) => (
                 <li key={opp.id} className="min-w-0">
-                  <div className="overflow-hidden rounded-lg border border-line bg-black/35 transition-colors hover:border-accent/40 hover:bg-black/50">
+                  <div className="overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] transition-colors hover:border-accent/40 hover:bg-[var(--admin-surface-hover)]">
                     <button
                       type="button"
                       onClick={() => onSelectOpportunity?.(opp.id)}
@@ -254,7 +254,7 @@ export function CrmPipelineBoard({
                       </p>
                     </button>
                     <div
-                      className="border-t border-line/80 px-2 pb-2 pt-1"
+                      className="border-t border-[var(--admin-border)] px-2 pb-2 pt-1"
                       onClick={(e) => e.stopPropagation()}
                       onPointerDown={(e) => e.stopPropagation()}
                     >

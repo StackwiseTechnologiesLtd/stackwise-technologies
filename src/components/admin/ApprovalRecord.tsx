@@ -35,8 +35,8 @@ const PROMPTS = ["What's waiting?", "What should I check before I decide?"];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-2 py-1.5 text-sm">
-      <dt className="text-muted">{label}</dt>
+    <div className="grid grid-cols-1 gap-0.5 py-2 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-start sm:gap-2 sm:py-1.5">
+      <dt className="text-xs text-muted sm:text-sm">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </div>
   );
@@ -235,7 +235,7 @@ export function ApprovalRecord({
   const selected = waiting.find((item) => item.id === selectedId) ?? null;
 
   return (
-    <div className="relative flex h-[calc(100dvh-7.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)]">
+    <div className="relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)] max-lg:max-h-none lg:h-[calc(100dvh-7.5rem)] lg:min-h-[36rem]">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--admin-border)] px-3">
         <Link href="/admin/approvals" aria-label="Close" className="rounded-md px-2 py-1 text-sm text-muted hover:bg-[var(--admin-surface-hover)] hover:text-foreground">
           ×
@@ -263,7 +263,7 @@ export function ApprovalRecord({
         </p>
         <button
           type="button"
-          className={`ml-auto inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
+          className={`ml-auto inline-flex min-h-10 touch-manipulation items-center gap-1.5 rounded-md border px-2.5 text-sm ${chatOpen ? "border-[var(--admin-border)] bg-[var(--admin-nav-active)] text-foreground" : "border-[var(--admin-border)] text-muted hover:text-foreground"}`}
           aria-pressed={chatOpen}
           onClick={() => setChatOpen((open) => !open)}
         >
@@ -281,10 +281,10 @@ export function ApprovalRecord({
           {pendingDecision ? <span className="text-amber-200"> · Waiting on you</span> : null}
         </p>
         {pendingDecision ? (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               type="button"
-              className="inline-flex h-7 items-center rounded-md bg-white px-2.5 text-sm font-medium text-black disabled:opacity-60"
+              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md bg-white px-3 text-sm font-medium text-black disabled:opacity-60 sm:w-auto"
               disabled={busy !== null}
               onClick={() => void decide("approve")}
             >
@@ -292,7 +292,7 @@ export function ApprovalRecord({
             </button>
             <button
               type="button"
-              className="inline-flex h-7 items-center rounded-md border border-[var(--admin-border)] px-2.5 text-sm text-muted hover:text-foreground disabled:opacity-60"
+              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-[var(--admin-border)] px-3 text-sm text-muted hover:text-foreground disabled:opacity-60 sm:w-auto"
               disabled={busy !== null}
               onClick={() => void decide("deny")}
             >
@@ -451,7 +451,7 @@ export function ApprovalRecord({
         ) : null}
       </section>
       {chatOpen ? (
-        <aside className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[24rem] flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl">
+        <aside className="absolute inset-0 z-20 flex flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl sm:inset-y-0 sm:left-auto sm:w-full sm:max-w-[24rem]">
           <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] px-3">
             <p className="truncate text-sm text-muted">
               Marc <span className="px-1">/</span> <span className="text-foreground">This request</span>

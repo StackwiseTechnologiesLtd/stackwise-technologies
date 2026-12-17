@@ -77,7 +77,7 @@ function KpiCard({
   const inner = (
     <Box className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-panel-inset)] transition-colors hover:bg-[var(--admin-surface-hover)]">
       <p className="text-xs text-muted">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-foreground">
+      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
         {value}
       </p>
       <p
@@ -313,7 +313,7 @@ export function AgencyOverviewDashboard() {
           <p className="mt-1 text-sm text-muted">{dateHeadline()}</p>
         </Box>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-          <Link href="/admin/payment-links/new" className={ADMIN_BTN_PRIMARY}>
+          <Link href="/admin/payment-links/new" className={`${ADMIN_BTN_PRIMARY} w-full min-h-10 sm:w-auto`}>
             New payment link
           </Link>
         </div>
@@ -389,7 +389,7 @@ export function AgencyOverviewDashboard() {
             }
           >
             <nav
-              className="flex gap-1 border-b border-[var(--admin-border)] px-4 pt-2 sm:px-5"
+              className="-mx-1 flex gap-1 overflow-x-auto border-b border-[var(--admin-border)] px-4 pt-2 scrollbar-none sm:mx-0 sm:px-5"
               aria-label="Work queue tabs"
             >
               {(
@@ -402,7 +402,7 @@ export function AgencyOverviewDashboard() {
                   key={id}
                   type="button"
                   onClick={() => setWorkTab(id)}
-                  className={`rounded-t-md px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`shrink-0 touch-manipulation rounded-t-md px-3 py-2.5 text-xs font-medium transition-colors sm:py-2 ${
                     workTab === id
                       ? "border border-b-transparent border-[var(--admin-border)] border-t-[var(--accent)] bg-[var(--admin-canvas)] text-foreground"
                       : "text-muted hover:text-foreground"

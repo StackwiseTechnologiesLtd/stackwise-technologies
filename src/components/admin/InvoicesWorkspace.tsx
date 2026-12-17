@@ -332,25 +332,29 @@ export function InvoicesWorkspace({
           </Link>
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-lg font-medium">Invoices</h1>
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="inline-flex h-8 items-center rounded-lg bg-[var(--accent)] px-3 text-xs font-medium text-white"
+          className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-sm font-medium text-white sm:w-auto sm:text-xs"
         >
           New invoice
         </button>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-1" role="tablist">
+      <div
+        className="mt-4 -mx-1 flex gap-1 overflow-x-auto pb-px scrollbar-none"
+        role="tablist"
+        aria-label="Invoice buckets"
+      >
         {BUCKETS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={bucket === item.id}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm ${bucket === item.id
+            className={`inline-flex shrink-0 touch-manipulation items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm sm:py-1 ${bucket === item.id
               ? "bg-[var(--admin-nav-active)] text-foreground"
               : "text-muted hover:text-foreground"
               }`}
@@ -498,7 +502,7 @@ function InvoiceSheet({
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate font-mono text-sm">{link.invoiceNumber}</span>
           <StatusBadge status={link.status} />
-          <span className="hidden text-sm tabular-nums text-muted sm:inline">{usd(amount)}</span>
+          <span className="text-sm tabular-nums text-muted">{usd(amount)}</span>
         </div>
         <div className="flex items-center gap-1">
           <div className="relative" ref={menuRef}>

@@ -110,7 +110,7 @@ function Metric({
   color: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3">
+    <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-[11px] text-muted">{label}</p>
         <p className="mt-1 text-2xl font-medium leading-none tabular-nums">{value}</p>
@@ -122,7 +122,7 @@ function Metric({
         color={color}
         name="Requests"
         formatValue={(count) => String(Math.round(count))}
-        className="h-10 w-24 shrink-0"
+        className="h-10 w-full max-w-[6.5rem] shrink-0 sm:w-24"
       />
     </div>
   );
@@ -181,15 +181,19 @@ export function ApprovalsPanel() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        <div className="flex flex-wrap items-center" role="tablist">
+      <div className="flex flex-col gap-3">
+        <div
+          className="-mx-1 flex gap-0.5 overflow-x-auto pb-px scrollbar-none"
+          role="tablist"
+          aria-label="Approval buckets"
+        >
           {BUCKETS.map((item) => (
             <button
               key={item.id}
               type="button"
               role="tab"
               aria-selected={bucket === item.id}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-sm ${
+              className={`inline-flex shrink-0 touch-manipulation items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm ${
                 bucket === item.id
                   ? "border-foreground text-foreground"
                   : "border-transparent text-muted hover:text-foreground"
@@ -201,21 +205,23 @@ export function ApprovalsPanel() {
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search approvals"
-          aria-label="Search approvals"
-          className="ml-auto h-8 w-56 max-w-full rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-sm outline-none placeholder:text-muted"
-        />
-        <button
-          type="button"
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--admin-border)] px-3 text-xs font-medium hover:bg-[var(--admin-surface-hover)]"
-          onClick={() => void load()}
-        >
-          Refresh
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search approvals"
+            aria-label="Search approvals"
+            className="h-10 w-full min-w-0 rounded-lg border border-[var(--admin-border)] bg-transparent px-3 text-sm outline-none placeholder:text-muted sm:max-w-xs"
+          />
+          <button
+            type="button"
+            className="inline-flex h-10 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-[var(--admin-border)] px-3 text-xs font-medium hover:bg-[var(--admin-surface-hover)] sm:ml-auto"
+            onClick={() => void load()}
+          >
+            Refresh
+          </button>
+        </div>
       </div>
       <div className="mt-3">
         <AdminDataTable
@@ -229,7 +235,7 @@ export function ApprovalsPanel() {
           empty={loading ? "Loading approvals…" : "Nothing in this view."}
           onRowClick={(row) => router.push(`/admin/approvals/${row.id}`)}
           header={
-            <div className="grid sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-[var(--admin-border)]">
+            <div className="grid divide-y divide-[var(--admin-border)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
               <Metric
                 label="Waiting"
                 value={waiting.length}
