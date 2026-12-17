@@ -399,7 +399,13 @@ export function ContentCalendarPanel() {
             cursor={cursor}
             view={mode}
             visual={visual}
-            minMonthRowHeight={visual === "scrapbook" ? "12.5rem" : "7.5rem"}
+            minMonthRowHeight={
+              visual === "scrapbook"
+                ? isPhone
+                  ? "9.5rem"
+                  : "12.5rem"
+                : "7.5rem"
+            }
             dayActions={(iso) => <CalendarDayAddButton iso={iso} onNew={openNew} />}
             renderDayBody={(ctx) => {
               const items = postsByDay.get(ctx.iso) ?? [];
@@ -565,30 +571,51 @@ function CalendarToolbar({
             Month
           </button>
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
-          <input
-            type="checkbox"
-            checked={showPrepared}
-            onChange={(e) => onShowPreparedChange(e.target.checked)}
-            className="size-3.5 rounded border-[var(--admin-border)]"
-          />
-          Show prepared
-        </label>
-        <div className="content-cal-seg flex overflow-hidden rounded-md border border-[var(--admin-border)] text-xs">
-          <button
-            type="button"
-            className={visual === "studio" ? "on" : ""}
-            onClick={() => onVisual("studio")}
-          >
-            Studio
-          </button>
-          <button
-            type="button"
-            className={visual === "scrapbook" ? "on" : ""}
-            onClick={() => onVisual("scrapbook")}
-          >
-            Scrapbook
-          </button>
+        <div
+          className={
+            compactToolbar
+              ? "content-cal-toolbar-scroll basis-full"
+              : "flex flex-wrap items-center gap-2"
+          }
+        >
+          {!compactToolbar ? (
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+              <input
+                type="checkbox"
+                checked={showPrepared}
+                onChange={(e) => onShowPreparedChange(e.target.checked)}
+                className="size-3.5 rounded border-[var(--admin-border)]"
+              />
+              Show prepared
+            </label>
+          ) : null}
+          <div className="content-cal-seg flex overflow-hidden rounded-md border border-[var(--admin-border)] text-xs">
+            <button
+              type="button"
+              className={visual === "studio" ? "on" : ""}
+              onClick={() => onVisual("studio")}
+            >
+              Studio
+            </button>
+            <button
+              type="button"
+              className={visual === "scrapbook" ? "on" : ""}
+              onClick={() => onVisual("scrapbook")}
+            >
+              Scrapbook
+            </button>
+          </div>
+          {compactToolbar ? (
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+              <input
+                type="checkbox"
+                checked={showPrepared}
+                onChange={(e) => onShowPreparedChange(e.target.checked)}
+                className="size-4 rounded border-[var(--admin-border)]"
+              />
+              Prepared
+            </label>
+          ) : null}
         </div>
       </div>
       <span className="hidden flex-1 sm:inline" />

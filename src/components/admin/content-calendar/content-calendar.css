@@ -34,6 +34,38 @@
   gap: 0.65rem;
 }
 
+.content-cal-panel-head--compact .content-cal-toolbar-scroll {
+  display: flex;
+  width: 100%;
+  gap: 0.5rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.15rem;
+  scrollbar-width: none;
+}
+
+.content-cal-panel-head--compact .content-cal-toolbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.content-cal-panel-head--compact .content-cal-toolbar-scroll > .content-cal-seg {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.content-cal-panel-head--compact .content-cal-toolbar-scroll .content-cal-seg button {
+  min-height: 2.5rem;
+  min-width: 2.75rem;
+  touch-action: manipulation;
+}
+
+.content-cal-panel-head--compact .content-cal-toolbar-scroll > label {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 2.5rem;
+  align-items: center;
+}
+
 .content-cal-panel-head--compact .content-cal-seg {
   width: 100%;
 }

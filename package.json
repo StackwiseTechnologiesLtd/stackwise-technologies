@@ -19,6 +19,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:no-secrets": "node scripts/check-no-secrets.mjs",
+    "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "ops:phase-a-check": "node scripts/phase-a-check.mjs",
     "ops:phase-a-preflight": "node scripts/phase-a-preflight.mjs",
     "ops:autopilot": "node scripts/company-autopilot.mjs",

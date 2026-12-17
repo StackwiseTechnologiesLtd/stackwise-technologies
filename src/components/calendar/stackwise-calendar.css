@@ -64,7 +64,11 @@
   }
 
   .sw-cal--scrapbook .sw-cal-g .sw-cal-day {
-    min-height: 8.25rem;
+    min-height: 9.5rem;
+  }
+
+  .sw-cal-day-stack-wrap {
+    touch-action: pan-y pinch-zoom;
   }
 
   .sw-cal-h div {
@@ -377,6 +381,26 @@
     opacity: 1;
     pointer-events: auto;
     transform: none;
+    padding-bottom: 0.2rem;
+  }
+
+  .sw-cal-day-stack-flip {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.15rem;
+  }
+
+  .sw-cal-day-stack-pos {
+    min-width: 2.75rem;
+    font-size: 11px;
+  }
+
+  .sw-cal-day-more {
+    display: inline-block;
+    min-height: 2rem;
+    padding: 0.25rem 0.35rem;
+    font-size: 11px;
+    touch-action: manipulation;
   }
 }
 

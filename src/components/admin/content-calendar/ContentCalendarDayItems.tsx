@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type DragEvent,
   type MutableRefObject,
+  type TouchEvent,
   useCallback,
   useEffect,
   useRef,
@@ -182,10 +183,8 @@ function ScrapbookDayStack({
   const count = items.length;
   const [active, setActive] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setActive((i) => (count === 0 ? 0 : i % count));
-  }, [count]);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const safeActive = count > 0 ? active % count : 0;
 
   const cycle = useCallback(
     (delta: number) => {
@@ -210,15 +209,36 @@ function ScrapbookDayStack({
 
   const layers = Math.min(SCRAPBOOK_STACK_LAYERS, count);
 
+  const onTouchStart = (event: TouchEvent) => {
+    if (count <= 1) return;
+    const t = event.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const onTouchEnd = (event: TouchEvent) => {
+    if (count <= 1) return;
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = event.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return;
+    cycle(dx < 0 ? 1 : -1);
+  };
+
   return (
     <div
       ref={wrapRef}
       className="sw-cal-day-stack-wrap"
       tabIndex={count > 1 ? 0 : undefined}
       role={count > 1 ? "group" : undefined}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       aria-label={
         count > 1
-          ? `Posts for this day, ${active + 1} of ${count}. Arrow keys or scroll to flip the stack.`
+          ? `Posts for this day, ${safeActive + 1} of ${count}. Swipe, arrow keys, or scroll to flip the stack.`
           : undefined
       }
       onKeyDown={
@@ -242,7 +262,7 @@ function ScrapbookDayStack({
         style={{ "--stack-depth": layers } as CSSProperties}
       >
         {Array.from({ length: layers }, (_, layer) => {
-          const entry = items[(active + layer) % count]!;
+          const entry = items[(safeActive + layer) % count]!;
           const stackIndex = layers - 1 - layer;
           const isFront = layer === 0;
           return (
@@ -265,7 +285,7 @@ function ScrapbookDayStack({
                 isFront
                   ? undefined
                   : () => {
-                      setActive((active + layer) % count);
+                      setActive((safeActive + layer) % count);
                     }
               }
             />
@@ -292,7 +312,7 @@ function ScrapbookDayStack({
             ‹
           </button>
           <span className="sw-cal-day-stack-pos" aria-live="polite">
-            {active + 1}/{count}
+            {safeActive + 1}/{count}
           </span>
           <button
             type="button"

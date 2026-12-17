@@ -47,10 +47,10 @@ export function ContentCalendarDayExpandModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="content-cal-day-expand-title"
-        className="content-cal-day-expand content-cal-scrapbook relative flex max-h-[min(88vh,42rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:max-w-2xl sm:rounded-2xl"
+        className="content-cal-day-expand content-cal-scrapbook relative flex max-h-[min(92dvh,42rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-2xl sm:max-h-[min(88vh,42rem)] sm:max-w-2xl sm:rounded-2xl"
         style={{ paddingBottom: "max(0px, env(safe-area-inset-bottom))" }}
       >
-        <header className="flex flex-wrap items-center gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-canvas)] px-4 py-3 sm:px-5">
+        <header className="flex flex-col gap-3 border-b border-[var(--admin-border)] bg-[var(--admin-canvas)] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:px-5">
           <div className="min-w-0 flex-1">
             <h2
               id="content-cal-day-expand-title"
@@ -62,19 +62,25 @@ export function ContentCalendarDayExpandModal({
               {items.length} post{items.length === 1 ? "" : "s"} · scrapbook view
             </p>
           </div>
-          <button type="button" className={ADMIN_BTN_GHOST} onClick={onClose}>
-            Close
-          </button>
-          <button
-            type="button"
-            className={ADMIN_BTN_PRIMARY}
-            onClick={() => {
-              onNewPost(dayIso);
-              onClose();
-            }}
-          >
-            + New
-          </button>
+          <div className="flex w-full gap-2 sm:w-auto sm:flex-none">
+            <button
+              type="button"
+              className={`flex-1 sm:flex-none ${ADMIN_BTN_GHOST}`}
+              onClick={onClose}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className={`flex-1 sm:flex-none ${ADMIN_BTN_PRIMARY}`}
+              onClick={() => {
+                onNewPost(dayIso);
+                onClose();
+              }}
+            >
+              + New
+            </button>
+          </div>
         </header>
         <div className="content-cal-day-expand-scroll min-h-0 flex-1 overflow-y-auto">
           {items.length === 0 ? (
