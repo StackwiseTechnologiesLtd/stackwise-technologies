@@ -2,6 +2,7 @@
 
 import { AdminNavIcon } from "@/components/admin/AdminNavIcon";
 import { AdminNotificationsMenu } from "@/components/admin/AdminNotificationsMenu";
+import { AdminPwaInstallHint } from "@/components/admin/AdminPwaInstallHint";
 import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import Mark from "@/components/Mark";
 import { useToast } from "@/components/ToastProvider";
