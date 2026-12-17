@@ -9,12 +9,14 @@ import {
   requireContentCalendarApiAccess,
 } from "@/lib/content-calendar/api-auth";
 
-export async function GET() {
+export async function GET(req: Request) {
   const ctx = await requireContentCalendarApiAccess();
   if (isContentCalendarApiError(ctx)) return ctx;
 
   try {
-    const preview = await buildDigestPreviewForEmail(ctx.session.email);
+    const origin = new URL(req.url);
+    const siteBase = `${origin.protocol}//${origin.host}`;
+    const preview = await buildDigestPreviewForEmail(ctx.session.email, siteBase);
     return NextResponse.json({
       subject: preview.subject,
       preheader: preview.preheader,

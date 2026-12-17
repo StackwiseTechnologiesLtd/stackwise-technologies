@@ -24,7 +24,9 @@ export async function GET(req: Request) {
   }
 
   try {
-    const preview = await buildEmailSamplePreview(id);
+    const origin = new URL(req.url);
+    const siteBase = `${origin.protocol}//${origin.host}`;
+    const preview = await buildEmailSamplePreview(id, { siteBase });
     return NextResponse.json(preview);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Preview failed";

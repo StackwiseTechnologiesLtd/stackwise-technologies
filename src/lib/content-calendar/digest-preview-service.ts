@@ -12,7 +12,7 @@ import { withDbRetry } from "@/lib/db/retry";
 import { renderEmailTemplate } from "@/lib/emails/renderTemplate";
 import { normalizeAdminEmail } from "@/lib/otp/identity";
 
-export async function buildDigestPreviewForEmail(email: string) {
+export async function buildDigestPreviewForEmail(email: string, siteBaseOverride?: string) {
   const normalized = normalizeAdminEmail(email);
   if (!normalized) throw new Error("Invalid email");
 
@@ -25,7 +25,7 @@ export async function buildDigestPreviewForEmail(email: string) {
 
     const posts = await listContentCalendarPostsForDigest({ from: fromIso, to: toIso });
     const trendingX = await listRecentXHarvestSignals({ limit: 8, sinceHours: 96 });
-    const baseUrl = publicSiteBase();
+    const baseUrl = siteBaseOverride?.trim() || publicSiteBase();
 
     const payload = buildContentDailyDigest({
       today,
@@ -42,6 +42,7 @@ export async function buildDigestPreviewForEmail(email: string) {
       emailEyebrow: "Daily brief",
       brandSubtitle: `Content calendar · ${formatted.subject}`,
       footerBelowNote: "You receive this because daily digest is enabled for your admin account.",
+      siteBase: baseUrl,
       bodyHtml: formatted.bodyHtml,
       bodyText: formatted.bodyText,
       calendarUrl: payload.calendarUrl,

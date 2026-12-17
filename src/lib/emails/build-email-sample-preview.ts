@@ -8,6 +8,7 @@ import {
 import type { ContentCalendarDigestPrefs } from "@/lib/content-calendar/digest-prefs-repository";
 import type { XContentTrendSignal } from "@/lib/content-calendar/x-trending-signals";
 import {
+  EMAIL_SAMPLE_CATALOG,
   getEmailSampleCatalogEntry,
   type EmailSampleId,
 } from "@/lib/emails/email-sample-catalog";
@@ -219,9 +220,12 @@ export type EmailSamplePreview = {
   fixtureNote: string;
 };
 
-export async function buildEmailSamplePreview(id: EmailSampleId): Promise<EmailSamplePreview> {
+export async function buildEmailSamplePreview(
+  id: EmailSampleId,
+  options?: { siteBase?: string },
+): Promise<EmailSamplePreview> {
   const entry = getEmailSampleCatalogEntry(id);
-  const base = publicSiteBase();
+  const base = options?.siteBase?.trim() || publicSiteBase();
 
   if (id === "agency-attention") {
     let items = FIXTURE_ATTENTION;
