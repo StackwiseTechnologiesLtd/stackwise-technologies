@@ -86,6 +86,7 @@ export function AgencyProjectsList() {
         defaultOrder="desc"
         layout="table"
         fixedLayout
+        hideFooterWhenSinglePage
         minWidth="44rem"
         searchText={(project) =>
           `${project.title} ${project.clientName} ${project.assigneeEmail ?? ""} ${agencyProjectStatusLabels[project.status]}`

@@ -239,6 +239,7 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
             fixedLayout
             hideRefresh
             searchable={false}
+            hideFooterWhenSinglePage
             minWidth="36rem"
             columns={[
               {
@@ -304,7 +305,7 @@ export function AgencyProjectDetailPanel({ projectId }: { projectId: string }) {
           </p>
         </div>
         <div className="mx-auto max-w-lg overflow-hidden rounded-xl border border-[var(--admin-border)] bg-background p-4 sm:p-6">
-          <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} />
+          <DeliveryPortalView detail={detail} updatedLabel={updatedLabel} embedded />
         </div>
         {isAdminDevPreviewsEnabled() ? (
           <p className="text-xs text-muted">

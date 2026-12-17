@@ -25,9 +25,12 @@ function nextOpenMilestone(milestones: AgencyProjectMilestone[]): AgencyProjectM
 export function DeliveryPortalView({
   detail,
   updatedLabel,
+  embedded = false,
 }: {
   detail: AgencyProjectDetail;
   updatedLabel: string;
+  /** Tighter layout when previewed inside admin (not the client /delivery page). */
+  embedded?: boolean;
 }) {
   const { project, milestones } = detail;
   const done = milestones.filter((m) => m.completedAt).length;
@@ -36,8 +39,10 @@ export function DeliveryPortalView({
   const next = nextOpenMilestone(milestones);
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-3 border-b border-line pb-5 sm:pb-6">
+    <div className={embedded ? "space-y-5" : "space-y-8"}>
+      <header
+        className={`space-y-3 border-b border-line ${embedded ? "pb-4" : "pb-5 sm:pb-6"}`}
+      >
         <p className="text-xs font-medium uppercase tracking-wide text-muted">{SITE_NAME}</p>
         <div>
           <h1 className="text-xl font-semibold leading-snug text-foreground sm:text-2xl">
@@ -104,7 +109,10 @@ export function DeliveryPortalView({
               const complete = Boolean(m.completedAt);
               const isNext = next?.id === m.id;
               return (
-                <li key={m.id} className="relative pb-6 last:pb-0">
+                <li
+                  key={m.id}
+                  className={`relative ${embedded ? "pb-4 last:pb-0" : "pb-6 last:pb-0"}`}
+                >
                   <span
                     className={`absolute -left-[1.35rem] top-1 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] ${
                       complete
@@ -146,9 +154,11 @@ export function DeliveryPortalView({
         )}
       </section>
 
-      <p className="text-center text-xs text-muted">
-        Read-only view for {project.clientName}. Questions? Reply to your Stackwise contact.
-      </p>
+      {embedded ? null : (
+        <p className="text-center text-xs text-muted">
+          Read-only view for {project.clientName}. Questions? Reply to your Stackwise contact.
+        </p>
+      )}
     </div>
   );
 }

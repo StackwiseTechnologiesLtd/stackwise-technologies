@@ -14,8 +14,6 @@ export default async function AdminProjectDetailPage({ params }: Props) {
   if (!isAdminDevPreviewsEnabled() && isDemoDeliveryProjectId(id)) notFound();
 
   return (
-    <div className="space-y-6 pb-10">
-      <AgencyProjectDetailPanel projectId={id} />
-    </div>
+    <AgencyProjectDetailPanel projectId={id} />
   );
 }

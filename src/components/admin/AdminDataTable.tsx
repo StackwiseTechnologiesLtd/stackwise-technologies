@@ -47,6 +47,7 @@ export function AdminDataTable<T>({
   hideRefresh = false,
   fixedLayout = false,
   layout = "responsive",
+  hideFooterWhenSinglePage = false,
 }: {
   rows: T[];
   columns: AdminTableColumn<T>[];
@@ -75,6 +76,8 @@ export function AdminDataTable<T>({
   fixedLayout?: boolean;
   /** Keep column headers and rows on all breakpoints (horizontal scroll on small screens). */
   layout?: "responsive" | "table";
+  /** Hide rows-per-page and pagination when everything fits on one page. */
+  hideFooterWhenSinglePage?: boolean;
 }) {
   const router = useRouter();
   const showSearch = searchable ?? Boolean(searchText);
@@ -116,6 +119,9 @@ export function AdminDataTable<T>({
   const visible = serverPage && !query.trim()
     ? filtered
     : filtered.slice((currentPage - 1) * size, currentPage * size);
+
+  const showPaginationFooter =
+    !hideFooterWhenSinglePage || totalPages > 1 || totalItems > size;
 
   function changePage(nextPage: number) {
     if (serverPage && !query.trim()) serverPage.onPageChange(nextPage);
@@ -334,39 +340,41 @@ export function AdminDataTable<T>({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {serverPage && !serverPage.onPageSizeChange ? (
-          <span />
-        ) : (
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <span>Rows per page</span>
-            <span className="w-24">
-              <StackwiseSelect
-                aria-label="Rows per page"
-                value={String(serverPage?.pageSize ?? rowsPerPage)}
-                onChange={(value) => {
-                  const next = Number(value);
-                  if (serverPage?.onPageSizeChange) {
-                    serverPage.onPageSizeChange(next);
-                    serverPage.onPageChange(1);
-                  } else {
-                    setRowsPerPage(next);
-                    setPage(1);
-                  }
-                }}
-                options={rowSizeOptions}
-              />
-            </span>
-          </div>
-        )}
-        <AdminPanelPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={totalItems}
-          pageSize={size}
-          onPageChange={changePage}
-        />
-      </div>
+      {showPaginationFooter ? (
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {serverPage && !serverPage.onPageSizeChange ? (
+            <span />
+          ) : (
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span>Rows per page</span>
+              <span className="w-24">
+                <StackwiseSelect
+                  aria-label="Rows per page"
+                  value={String(serverPage?.pageSize ?? rowsPerPage)}
+                  onChange={(value) => {
+                    const next = Number(value);
+                    if (serverPage?.onPageSizeChange) {
+                      serverPage.onPageSizeChange(next);
+                      serverPage.onPageChange(1);
+                    } else {
+                      setRowsPerPage(next);
+                      setPage(1);
+                    }
+                  }}
+                  options={rowSizeOptions}
+                />
+              </span>
+            </div>
+          )}
+          <AdminPanelPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={size}
+            onPageChange={changePage}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
