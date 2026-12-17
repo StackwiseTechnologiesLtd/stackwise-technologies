@@ -145,14 +145,17 @@ export type DeliveryPortalView = AgencyProjectDetail & {
   viewerEmail: string;
 };
 
-export async function resolveDeliveryPortalToken(
-  token: string,
-): Promise<DeliveryPortalView | "invalid" | "expired" | "revoked"> {
-  if (!isDeliveryPortalToken(token)) return "invalid";
+export type DeliveryPortalInvitePeek = {
+  inviteId: string;
+  projectId: string;
+  email: string;
+};
+
+async function fetchInviteRowByToken(token: string): Promise<InviteRow | null> {
+  if (!isDeliveryPortalToken(token)) return null;
   const tokenHash = hashDeliveryPortalToken(token);
   await ready();
   const sql = getSql();
-
   const rows = asRows<InviteRow>(
     await sql`
       SELECT id, project_id, email, token_hash, expires_at, revoked_at, last_viewed_at, created_at
@@ -161,21 +164,57 @@ export async function resolveDeliveryPortalToken(
       LIMIT 1
     `,
   );
-  const row = rows[0];
-  if (!row) return "invalid";
-  if (row.revoked_at) return "revoked";
-  if (deliveryPortalExpired(row.expires_at)) return "expired";
+  return rows[0] ?? null;
+}
 
-  const detail = await getAgencyProjectDetail(row.project_id);
+export async function peekDeliveryPortalInvite(
+  token: string,
+): Promise<
+  | { status: "ok"; invite: DeliveryPortalInvitePeek }
+  | { status: "invalid" | "expired" | "revoked" }
+> {
+  const row = await fetchInviteRowByToken(token);
+  if (!row) return { status: "invalid" };
+  if (row.revoked_at) return { status: "revoked" };
+  if (deliveryPortalExpired(row.expires_at)) return { status: "expired" };
+  return {
+    status: "ok",
+    invite: {
+      inviteId: row.id,
+      projectId: row.project_id,
+      email: row.email,
+    },
+  };
+}
+
+export async function resolveDeliveryPortalForVerifiedViewer(
+  token: string,
+  viewerEmail: string,
+): Promise<DeliveryPortalView | "invalid" | "expired" | "revoked"> {
+  const peek = await peekDeliveryPortalInvite(token);
+  if (peek.status !== "ok") return peek.status;
+  if (normalizeEmail(viewerEmail) !== normalizeEmail(peek.invite.email)) return "invalid";
+
+  const detail = await getAgencyProjectDetail(peek.invite.projectId);
   if (!detail) return "invalid";
-
   if (detail.project.status === "archived") return "invalid";
 
+  await ready();
+  const sql = getSql();
   await sql`
     UPDATE agency_delivery_portal_invites
     SET last_viewed_at = NOW()
-    WHERE id = ${row.id}::uuid
+    WHERE id = ${peek.invite.inviteId}::uuid
   `;
 
-  return { ...detail, viewerEmail: row.email };
+  return { ...detail, viewerEmail: peek.invite.email };
+}
+
+/** @deprecated Use peek + session + resolveDeliveryPortalForVerifiedViewer */
+export async function resolveDeliveryPortalToken(
+  token: string,
+): Promise<DeliveryPortalView | "invalid" | "expired" | "revoked"> {
+  const peek = await peekDeliveryPortalInvite(token);
+  if (peek.status !== "ok") return peek.status;
+  return resolveDeliveryPortalForVerifiedViewer(token, peek.invite.email);
 }
