@@ -341,13 +341,13 @@ export function AdminDataTable<T>({
       </div>
 
       {showPaginationFooter ? (
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           {serverPage && !serverPage.onPageSizeChange ? (
-            <span />
+            <span className="hidden sm:block" aria-hidden />
           ) : (
-            <div className="flex items-center gap-2 text-xs text-muted">
-              <span>Rows per page</span>
-              <span className="w-24">
+            <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
+              <span className="shrink-0">Rows per page</span>
+              <span className="w-[4.75rem] shrink-0 sm:w-24">
                 <StackwiseSelect
                   aria-label="Rows per page"
                   value={String(serverPage?.pageSize ?? rowsPerPage)}

@@ -35,6 +35,7 @@ export function AdminPanelPagination({
   pageSize,
   onPageChange,
   firstLast = true,
+  className = "",
 }: {
   currentPage: number;
   totalPages: number;
@@ -42,6 +43,7 @@ export function AdminPanelPagination({
   pageSize: number;
   onPageChange: (page: number) => void;
   firstLast?: boolean;
+  className?: string;
 }) {
   const start = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const end = totalItems === 0 ? 0 : Math.min(currentPage * pageSize, totalItems);
@@ -52,11 +54,13 @@ export function AdminPanelPagination({
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs tabular-nums text-[var(--admin-subtle)]">
+    <div
+      className={`flex min-w-0 w-full items-center justify-between gap-2 sm:w-auto sm:min-w-[12rem] ${className}`.trim()}
+    >
+      <p className="shrink-0 text-xs tabular-nums text-[var(--admin-subtle)]">
         {start}-{end} of {totalItems}
       </p>
-      <nav className="flex flex-wrap items-center justify-end gap-1" aria-label="Pagination">
+      <nav className="flex shrink-0 flex-wrap items-center justify-end gap-1" aria-label="Pagination">
         {firstLast ? (
           <button
             type="button"
