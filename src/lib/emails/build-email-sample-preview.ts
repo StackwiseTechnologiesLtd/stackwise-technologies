@@ -301,8 +301,9 @@ export async function buildEmailSamplePreview(
     };
   }
 
+  const fixtureMeta = sampleMetadata(id, base);
   const metadata = {
-    ...sampleMetadata(id, base),
+    ...fixtureMeta,
     siteBase: base,
     footerBelowNote: "Preview only — no email sent.",
   };
@@ -312,8 +313,8 @@ export async function buildEmailSamplePreview(
     metadata,
   );
   const preheader =
-    typeof metadata.preheader === "string"
-      ? metadata.preheader
+    typeof fixtureMeta.preheader === "string"
+      ? fixtureMeta.preheader
       : "Stackwise transactional email preview";
 
   return {
