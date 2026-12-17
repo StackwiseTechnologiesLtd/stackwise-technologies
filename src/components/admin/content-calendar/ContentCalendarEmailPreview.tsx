@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailPreviewIframe } from "@/components/admin/EmailPreviewIframe";
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useCallback, useState } from "react";
@@ -106,11 +107,11 @@ export function ContentCalendarEmailPreview() {
             <p className="mt-1 text-muted">{preview.displayDate}</p>
           </div>
           <div className="content-cal-email-preview-frame-wrap bg-[#eef2f6] p-4 sm:p-6">
-            <iframe
+            <EmailPreviewIframe
               title="Daily digest email preview"
               className="content-cal-email-preview-frame mx-auto w-full max-w-[560px] rounded-lg border border-[var(--admin-border)] bg-white shadow-sm"
               sandbox=""
-              srcDoc={preview.html}
+              html={preview.html}
             />
           </div>
         </>

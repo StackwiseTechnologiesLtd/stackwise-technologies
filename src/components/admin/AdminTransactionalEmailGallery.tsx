@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailPreviewIframe } from "@/components/admin/EmailPreviewIframe";
 import { ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
 import type { EmailSampleId } from "@/lib/emails/email-sample-catalog";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
@@ -137,12 +138,11 @@ export function AdminTransactionalEmailGallery() {
             </p>
           </div>
           <div className="content-cal-email-preview-frame-wrap bg-[#eef2f6] p-4 sm:p-6">
-            <iframe
+            <EmailPreviewIframe
               title={`${preview.label} email preview`}
               className="content-cal-email-preview-frame mx-auto w-full rounded-lg border border-[var(--admin-border)] bg-white shadow-sm"
               style={{ maxWidth }}
-              sandbox="allow-same-origin"
-              srcDoc={preview.html}
+              html={preview.html}
             />
           </div>
         </>

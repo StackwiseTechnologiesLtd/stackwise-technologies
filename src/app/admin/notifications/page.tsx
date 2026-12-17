@@ -1,6 +1,5 @@
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ContentCalendarDigestSettings } from "@/components/admin/content-calendar/ContentCalendarDigestSettings";
-import { AdminTransactionalEmailGallery } from "@/components/admin/AdminTransactionalEmailGallery";
 import { ContentCalendarEmailPreview } from "@/components/admin/content-calendar/ContentCalendarEmailPreview";
 import Link from "next/link";
 
@@ -11,7 +10,7 @@ export default function AdminNotificationsPage() {
     <div>
       <AdminPageHeader
         title="Notifications"
-        description="Daily content brief settings, live digest preview, and in-browser samples for every transactional email (no send)."
+        description="Daily content brief settings and live digest preview. Transactional template gallery: Brand → Email samples."
       />
       <div className="content-cal-panel mb-6 overflow-hidden">
         <ContentCalendarDigestSettings variant="page" />
@@ -29,12 +28,8 @@ export default function AdminNotificationsPage() {
         </div>
       </div>
 
-      <div className="content-cal-panel mb-6 overflow-hidden">
-        <ContentCalendarEmailPreview />
-      </div>
-
       <div className="content-cal-panel overflow-hidden">
-        <AdminTransactionalEmailGallery />
+        <ContentCalendarEmailPreview />
       </div>
     </div>
   );

@@ -102,16 +102,15 @@
 
 .content-cal-email-preview-frame {
   display: block;
-  min-height: 16rem;
-  height: min(70vh, 48rem);
-  max-height: 48rem;
+  width: 100%;
+  min-height: 12rem;
+  max-height: min(70vh, 48rem);
+  overflow: auto;
 }
 
 @media (max-width: 639px) {
   .content-cal-email-preview-frame {
-    min-height: 12rem;
-    height: 55vh;
-    max-height: 24rem;
+    max-height: min(55vh, 24rem);
   }
 
   .content-cal-panel-head {
