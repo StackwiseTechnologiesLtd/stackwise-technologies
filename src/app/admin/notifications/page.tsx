@@ -16,6 +16,10 @@ export default function AdminNotificationsPage() {
       <div className="content-cal-panel mb-6 overflow-hidden">
         <ContentCalendarDigestSettings variant="page" />
         <div className="border-t border-[var(--admin-border)] px-4 py-3 text-xs text-muted sm:px-5">
+          <Link href="/admin/brand/email-samples" className="text-accent hover:underline">
+            All transactional email samples
+          </Link>
+          <span className="mx-2 opacity-40">·</span>
           <Link href="/admin/content-calendar" className="text-accent hover:underline">
             Open content calendar
           </Link>

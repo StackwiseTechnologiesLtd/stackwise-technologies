@@ -399,7 +399,10 @@ export function AdminShell({
           }}
         >
           <div
-            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ? "max-w-[88rem]" : "max-w-6xl"}`}
+            className={`mx-auto w-full min-w-0 ${pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/funnel" || pathname === "/admin/conversations" || pathname.startsWith("/admin/contracts") || pathname.startsWith("/admin/payment-links") || pathname.startsWith("/admin/approvals") || pathname.startsWith("/admin/brand/components") ||
+            pathname.startsWith("/admin/brand/email-samples")
+              ? "max-w-[88rem]"
+              : "max-w-6xl"}`}
           >
             {children}
           </div>
