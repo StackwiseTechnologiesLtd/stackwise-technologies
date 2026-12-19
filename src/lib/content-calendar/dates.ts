@@ -57,10 +57,21 @@ export function weekDays(cursor: Date, weekStart = 1): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(ws, i));
 }
 
-export const WEEKDAY_LABELS_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export const WEEKDAY_LABELS_MON = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+] as const;
 
 export function weekdayHeaders(weekStart = 1): string[] {
-  return Array.from({ length: 7 }, (_, i) => WEEKDAY_LABELS_MON[(i + weekStart) % 7]);
+  return Array.from(
+    { length: 7 },
+    (_, i) => WEEKDAY_LABELS_MON[(i + weekStart + 6) % 7],
+  );
 }
 
 export function formatMonthYear(d: Date): string {
@@ -85,7 +96,10 @@ export function formatWeekRange(days: Date[]): string {
 
 export function rangeForMonth(cursor: Date): { from: string; to: string } {
   const days = monthGridDays(cursor);
-  return { from: isoDateLocal(days[0]), to: isoDateLocal(days[days.length - 1]) };
+  return {
+    from: isoDateLocal(days[0]),
+    to: isoDateLocal(days[days.length - 1]),
+  };
 }
 
 export function rangeForWeek(cursor: Date): { from: string; to: string } {
