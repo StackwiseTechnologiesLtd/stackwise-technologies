@@ -178,8 +178,7 @@ export const en: SiteCopy = {
     brand: "Stackwise Technologies",
     headline: "Ship fast.",
     headlineEmphasis: "We make it production-ready.",
-    subtitle:
-      "One engineering partner for code, cloud, and UX after the demo.",
+    subtitle: "One engineering partner for code, cloud, and UX after the demo.",
     primaryCta: "Book a call",
     secondaryCta: "Email us",
     offer: "International team · African roots · Built for scale",
@@ -244,15 +243,13 @@ export const en: SiteCopy = {
       {
         n: "01",
         title: "Discovery call",
-        body:
-          "We align on what you shipped, what is blocking trust or scale, and whether we are the right partner. You leave with a clear next step, not a 40-page deck.",
+        body: "We align on what you shipped, what is blocking trust or scale, and whether we are the right partner. You leave with a clear next step, not a 40-page deck.",
         detail: "30 minutes · remote · no obligation",
       },
       {
         n: "02",
         title: "Iterate and ship",
-        body:
-          "We work in tight loops: design where it matters, engineering every week, and the unglamorous production work (tests, deploys, fixes) as part of the same backlog.",
+        body: "We work in tight loops: design where it matters, engineering every week, and the unglamorous production work (tests, deploys, fixes) as part of the same backlog.",
         detail: "Typical first engagement: 3–8 weeks depending on scope",
       },
     ],
@@ -305,8 +302,7 @@ export const en: SiteCopy = {
     items: [
       {
         title: "Alemnet",
-        body:
-          "ISP marketing site with multilingual packages, speed test, and subscriber-focused flows.",
+        body: "ISP marketing site with multilingual packages, speed test, and subscriber-focused flows.",
         href: "https://alemnet.net/",
         image: "/images/portfolio/alemnet.png",
         imageAlt: "Screenshot of the Alemnet internet provider website",
@@ -320,17 +316,15 @@ export const en: SiteCopy = {
       },
       {
         title: "TEMPS International",
-        body:
-          "Bilingual consultancy site for public health, nutrition, and infrastructure programs.",
+        body: "Bilingual consultancy site for public health, nutrition, and infrastructure programs.",
         href: "https://www.temps-international.org/en",
         image: "/images/portfolio/temps.png",
         imageAlt: "Screenshot of the TEMPS International website",
       },
       {
         title: "OPEN SARL",
-        body:
-          "Infrastructure advisory platform for public-sector programs in DRC and Central Africa.",
-        href: "https://open-sarl.vercel.app/",
+        body: "Infrastructure advisory platform for public-sector programs in DRC and Central Africa.",
+        href: "https://opensarl.com/",
         image: "/images/portfolio/open.png",
         imageAlt: "Screenshot of the OPEN SARL advisory website",
       },
@@ -694,16 +688,15 @@ export const fr: SiteCopy = {
       {
         n: "01",
         title: "Appel de découverte",
-        body:
-          "On aligne ce que vous avez livré, ce qui bloque la confiance ou l’échelle, et si nous sommes le bon partenaire. Vous repartez avec une prochaine étape claire, pas un deck de 40 pages.",
+        body: "On aligne ce que vous avez livré, ce qui bloque la confiance ou l’échelle, et si nous sommes le bon partenaire. Vous repartez avec une prochaine étape claire, pas un deck de 40 pages.",
         detail: "30 minutes · remote · sans engagement",
       },
       {
         n: "02",
         title: "Itérer et livrer",
-        body:
-          "Des boucles courtes : design quand il faut, ingénierie chaque semaine, et le travail de prod peu glamour (tests, déploiements, correctifs) dans le même backlog.",
-        detail: "Premier engagement typique : 3 à 8 semaines selon le périmètre",
+        body: "Des boucles courtes : design quand il faut, ingénierie chaque semaine, et le travail de prod peu glamour (tests, déploiements, correctifs) dans le même backlog.",
+        detail:
+          "Premier engagement typique : 3 à 8 semaines selon le périmètre",
       },
     ],
     timelineNote:
@@ -755,33 +748,29 @@ export const fr: SiteCopy = {
     items: [
       {
         title: "Alemnet",
-        body:
-          "Site marketing FAI multilingue : forfaits, test de débit et parcours abonnés.",
+        body: "Site marketing FAI multilingue : forfaits, test de débit et parcours abonnés.",
         href: "https://alemnet.net/",
         image: "/images/portfolio/alemnet.png",
         imageAlt: "Capture d’écran du site Alemnet",
       },
       {
         title: "Alem Techno Shop",
-        body:
-          "Boutique en ligne pour appareils et forfaits internet dans l’écosystème Alemnet.",
+        body: "Boutique en ligne pour appareils et forfaits internet dans l’écosystème Alemnet.",
         href: "https://alemtechnoshop.com/",
         image: "/images/portfolio/alem-technoshop.png",
         imageAlt: "Capture d’écran de la boutique Alem Techno Shop",
       },
       {
         title: "TEMPS International",
-        body:
-          "Site bilingue pour la santé publique, la nutrition et les programmes d’infrastructure.",
+        body: "Site bilingue pour la santé publique, la nutrition et les programmes d’infrastructure.",
         href: "https://www.temps-international.org/en",
         image: "/images/portfolio/temps.png",
         imageAlt: "Capture d’écran du site TEMPS International",
       },
       {
         title: "OPEN SARL",
-        body:
-          "Plateforme de conseil en infrastructures pour le secteur public en RDC et en Afrique centrale.",
-        href: "https://open-sarl.vercel.app/",
+        body: "Plateforme de conseil en infrastructures pour le secteur public en RDC et en Afrique centrale.",
+        href: "https://opensarl.com/",
         image: "/images/portfolio/open.png",
         imageAlt: "Capture d’écran du site OPEN SARL",
       },
