@@ -324,7 +324,7 @@ export const en: SiteCopy = {
       {
         title: "OPEN SARL",
         body: "Infrastructure advisory platform for public-sector programs in DRC and Central Africa.",
-        href: "https://opensarl.com/",
+        href: "https://www.opensarl.com/en",
         image: "/images/portfolio/open.png",
         imageAlt: "Screenshot of the OPEN SARL advisory website",
       },
@@ -770,7 +770,7 @@ export const fr: SiteCopy = {
       {
         title: "OPEN SARL",
         body: "Plateforme de conseil en infrastructures pour le secteur public en RDC et en Afrique centrale.",
-        href: "https://opensarl.com/",
+        href: "https://www.opensarl.com/en",
         image: "/images/portfolio/open.png",
         imageAlt: "Capture d’écran du site OPEN SARL",
       },
