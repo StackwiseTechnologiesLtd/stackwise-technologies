@@ -1,5 +1,6 @@
 "use client";
 
+import { contentCalendarAssetDownloadUrl } from "@/lib/content-calendar/asset-download";
 import {
   assetLinkUrl,
   canQuickViewAsset,
@@ -11,7 +12,6 @@ import {
   isGalleryImageAsset,
   type AssetUiKind,
 } from "@/lib/content-calendar/asset-ui";
-import { contentCalendarAssetDownloadUrl } from "@/lib/content-calendar/asset-download";
 import { CONTENT_CALENDAR_MAX_BYTES } from "@/lib/content-calendar/media-storage";
 import {
   useCallback,
@@ -85,6 +85,57 @@ export function StackwiseFilePicker({
     [disabled, onUploadFiles, uploading],
   );
 
+  useEffect(() => {
+    function handlePaste(e: ClipboardEvent) {
+      if (disabled || uploading) return;
+
+      // do not intercept paste when typing in an input field
+      const target = e.target as HTMLElement | null;
+
+      if (
+        target?.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+
+      const clipboard = e.clipboardData;
+      if (!clipboard) return;
+
+      const files: File[] = [];
+
+      // read and prioritise files from clipboard data
+
+      if (clipboard.files.length > 0) {
+        files.push(...Array.from(clipboard.files));
+      } else {
+        // we fallback for copied images and other copied items here
+        for (const item of Array.from(clipboard.items)) {
+          if (item.kind !== "file") continue;
+
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+
+      if (!files.length) return;
+
+      e.preventDefault();
+
+      const fileList = new DataTransfer();
+
+      for (const file of files) {
+        fileList.items.add(file);
+      }
+
+      handleFiles(fileList.files);
+    }
+
+    window.addEventListener("paste", handlePaste);
+    return () => {
+      window.removeEventListener("paste", handlePaste);
+    };
+  }, [disabled, uploading, handleFiles]);
+
   async function submitLink(e: React.FormEvent) {
     e.preventDefault();
     const url = linkDraft.trim();
@@ -146,7 +197,9 @@ export function StackwiseFilePicker({
         <p className="sw-file-drop-hint">Maximum {maxLabel} file size</p>
       </label>
 
-      {disabled && disabledHint ? <p className="sw-file-disabled-hint">{disabledHint}</p> : null}
+      {disabled && disabledHint ? (
+        <p className="sw-file-disabled-hint">{disabledHint}</p>
+      ) : null}
 
       <div className="sw-file-link-row">
         <button
@@ -160,7 +213,10 @@ export function StackwiseFilePicker({
       </div>
 
       {linkOpen ? (
-        <form className="sw-file-link-form" onSubmit={(e) => void submitLink(e)}>
+        <form
+          className="sw-file-link-form"
+          onSubmit={(e) => void submitLink(e)}
+        >
           <input
             className="sw-file-link-input"
             value={linkDraft}
@@ -169,7 +225,11 @@ export function StackwiseFilePicker({
             disabled={disabled || linkBusy}
             spellCheck={false}
           />
-          <button type="submit" className="sw-file-link-add" disabled={disabled || linkBusy || !linkDraft.trim()}>
+          <button
+            type="submit"
+            className="sw-file-link-add"
+            disabled={disabled || linkBusy || !linkDraft.trim()}
+          >
             {linkBusy ? "…" : "Add"}
           </button>
         </form>
@@ -220,7 +280,9 @@ export function StackwiseFilePicker({
                   className="sw-file-gallery-media"
                   loading="lazy"
                 />
-                <span className="sw-file-gallery-size">{formatFileBytes(a.byteSize)}</span>
+                <span className="sw-file-gallery-size">
+                  {formatFileBytes(a.byteSize)}
+                </span>
               </button>
             </li>
           ))}
@@ -249,15 +311,14 @@ function QuickViewModal({
 }) {
   const kind = getAssetUiKind(asset.contentType, asset.filename);
   const src = contentCalendarAssetMediaUrl(asset, assetUrl);
-  const isExternalImage =
-    kind === "image" && src.startsWith("http");
+  const isExternalImage = kind === "image" && src.startsWith("http");
   const downloadHref = isExternalImage
     ? src
     : contentCalendarAssetDownloadUrl(assetUrl(asset.id));
   const title = asset.filename;
   const pdfSrc = `${src}#toolbar=0&navpanes=0&scrollbar=1`;
   const mounted = useSyncExternalStore(
-    () => () => {},
+    () => () => { },
     () => true,
     () => false,
   );
@@ -280,16 +341,32 @@ function QuickViewModal({
   if (!mounted) return null;
 
   return createPortal(
-    <div className="sw-file-quickview" role="dialog" aria-modal="true" aria-label={`Preview ${title}`}>
-      <button type="button" className="sw-file-quickview-backdrop" aria-label="Close preview" onClick={onClose} />
+    <div
+      className="sw-file-quickview"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Preview ${title}`}
+    >
+      <button
+        type="button"
+        className="sw-file-quickview-backdrop"
+        aria-label="Close preview"
+        onClick={onClose}
+      />
       <div className="sw-file-quickview-panel">
         <header className="sw-file-quickview-header">
           <div className="sw-file-quickview-heading">
-            <span className={`sw-file-quickview-kind sw-file-quickview-kind--${kind}`}>{kindLabel(kind)}</span>
+            <span
+              className={`sw-file-quickview-kind sw-file-quickview-kind--${kind}`}
+            >
+              {kindLabel(kind)}
+            </span>
             <span className="sw-file-quickview-title" title={title}>
               {title}
             </span>
-            <span className="sw-file-quickview-meta">{formatFileBytes(asset.byteSize)}</span>
+            <span className="sw-file-quickview-meta">
+              {formatFileBytes(asset.byteSize)}
+            </span>
           </div>
           <div className="sw-file-quickview-header-actions">
             <a
@@ -300,29 +377,53 @@ function QuickViewModal({
               <IconDownload />
               <span>Download</span>
             </a>
-            <button type="button" className="sw-file-quickview-close" onClick={onClose} aria-label="Close">
+            <button
+              type="button"
+              className="sw-file-quickview-close"
+              onClick={onClose}
+              aria-label="Close"
+            >
               <IconClose />
             </button>
           </div>
         </header>
-        <div className={`sw-file-quickview-stage sw-file-quickview-stage--${kind}`}>
-          <div className={`sw-file-quickview-canvas sw-file-quickview-canvas--${kind}`}>
+        <div
+          className={`sw-file-quickview-stage sw-file-quickview-stage--${kind}`}
+        >
+          <div
+            className={`sw-file-quickview-canvas sw-file-quickview-canvas--${kind}`}
+          >
             {kind === "pdf" ? (
-              <iframe className="sw-file-quickview-iframe" src={pdfSrc} title={title} />
+              <iframe
+                className="sw-file-quickview-iframe"
+                src={pdfSrc}
+                title={title}
+              />
             ) : null}
             {kind === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="sw-file-quickview-image" src={src} alt={title} />
             ) : null}
             {kind === "video" ? (
-              <video className="sw-file-quickview-video" src={src} controls playsInline preload="metadata" />
+              <video
+                className="sw-file-quickview-video"
+                src={src}
+                controls
+                playsInline
+                preload="metadata"
+              />
             ) : null}
             {kind === "audio" ? (
               <div className="sw-file-quickview-audio-wrap">
                 <span className="sw-file-quickview-audio-icon" aria-hidden>
                   <IconMic />
                 </span>
-                <audio className="sw-file-quickview-audio" src={src} controls preload="metadata" />
+                <audio
+                  className="sw-file-quickview-audio"
+                  src={src}
+                  controls
+                  preload="metadata"
+                />
               </div>
             ) : null}
             {kind === "file" || kind === "link" ? (
@@ -385,7 +486,12 @@ function AttachmentRow({
       </span>
       <div className="sw-file-row-main">
         {canQuickViewAsset(asset.contentType, asset.filename) ? (
-          <button type="button" className="sw-file-row-name-btn" title={asset.filename} onClick={onQuickView}>
+          <button
+            type="button"
+            className="sw-file-row-name-btn"
+            title={asset.filename}
+            onClick={onQuickView}
+          >
             {name}
           </button>
         ) : (
@@ -467,10 +573,17 @@ function AudioInline({
 
   return (
     <div className="sw-file-audio">
-      <button type="button" className="sw-file-audio-title" title={title} onClick={onOpen}>
+      <button
+        type="button"
+        className="sw-file-audio-title"
+        title={title}
+        onClick={onOpen}
+      >
         <span className="sw-file-audio-name">{title}</span>
       </button>
-      <span className="sw-file-audio-time sw-file-audio-time--current">{fmt(current)}</span>
+      <span className="sw-file-audio-time sw-file-audio-time--current">
+        {fmt(current)}
+      </span>
       <button
         ref={waveRef}
         type="button"
@@ -482,7 +595,9 @@ function AudioInline({
           if (e.key === "Enter" || e.key === " ") e.preventDefault();
         }}
       />
-      <span className="sw-file-audio-time sw-file-audio-time--total">{fmt(duration)}</span>
+      <span className="sw-file-audio-time sw-file-audio-time--total">
+        {fmt(duration)}
+      </span>
       <button
         type="button"
         className="sw-file-audio-play"
@@ -551,8 +666,21 @@ function IconPaperclip() {
 function IconVideo() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-      <path d="M16 10.5 21 8v8l-5-2.5v-3z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <rect
+        x="3"
+        y="6"
+        width="13"
+        height="12"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M16 10.5 21 8v8l-5-2.5v-3z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -579,9 +707,22 @@ function IconLink() {
 function IconImage() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-      <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
+      <rect
+        x="3"
+        y="5"
+        width="18"
+        height="14"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
       <circle cx="9" cy="10" r="1.5" fill="currentColor" />
-      <path d="M21 17l-5.5-5.5L7 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M21 17l-5.5-5.5L7 19"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -589,8 +730,21 @@ function IconImage() {
 function IconMic() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-      <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path d="M5 11a7 7 0 0014 0M12 18v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <rect
+        x="9"
+        y="3"
+        width="6"
+        height="11"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M5 11a7 7 0 0014 0M12 18v3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -598,7 +752,12 @@ function IconMic() {
 function IconDownload() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-      <path d="M12 3v12m0 0l4-4m-4 4L8 11M4 19h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M12 3v12m0 0l4-4m-4 4L8 11M4 19h16"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -606,7 +765,12 @@ function IconDownload() {
 function IconExternal() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-      <path d="M14 3h7v7M10 14L21 3M21 14v7H3V3h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M14 3h7v7M10 14L21 3M21 14v7H3V3h7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -614,7 +778,12 @@ function IconExternal() {
 function IconClose() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-      <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
