@@ -39,11 +39,10 @@ export function GrowthLeadSourceFilter({
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              active
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${active
                 ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                 : "bg-black/40 text-muted ring-1 ring-line hover:text-foreground"
-            }`}
+              }`}
           >
             {opt.label}
           </button>
