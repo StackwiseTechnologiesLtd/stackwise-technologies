@@ -6,7 +6,7 @@ import {
   useContext,
   useMemo,
   useState,
-  type ReactNode,
+  type ReactNode
 } from "react";
 
 type ToastVariant = "error" | "success" | "info";
@@ -17,10 +17,23 @@ type ToastItem = {
   variant: ToastVariant;
 };
 
+type ConfirmOptions = {
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: "danger" | "default";
+};
+
+type ConfirmState = ConfirmOptions & {
+  resolve: (value: boolean) => void;
+};
+
 type ToastContextValue = {
   toast: (message: string, variant?: ToastVariant) => void;
   error: (message: string) => void;
   success: (message: string) => void;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
