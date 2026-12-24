@@ -2,6 +2,7 @@
 
 import { useToast } from "@/components/ToastProvider";
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
+import { StackwiseSelect } from "@/components/stackwise";
 import type {
   GrowthOutreachItem,
   GrowthOutreachRun,
@@ -9,8 +10,6 @@ import type {
   OutreachTotals,
 } from "@/lib/growth/outreach-types";
 import { outreachResponseStatuses } from "@/lib/growth/outreach-types";
-import { useDeferredEffect } from "@/lib/use-deferred-effect";
-import { StackwiseSelect } from "@/components/stackwise";
 import {
   ADMIN_BTN_GHOST,
   ADMIN_BTN_PRIMARY,
@@ -18,6 +17,7 @@ import {
   ADMIN_INPUT,
   ADMIN_PANEL_PAD,
 } from "@/lib/ui/admin";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useCallback, useState } from "react";
 
 function draftSender(body: string): string {
@@ -156,11 +156,22 @@ export function GrowthOutreachPanel() {
 
   async function approveSend() {
     if (!selectedId) return;
-    const waiting = runItems.filter((item) => item.status === "awaiting_approval");
+
+    const waiting = runItems.filter(
+      (item) => item.status === "awaiting_approval",
+    );
     if (waiting.length === 0) return;
-    if (!window.confirm(`Send ${waiting.length} email${waiting.length === 1 ? "" : "s"} now?`)) {
-      return;
-    }
+
+    const confirmed = await toast.confirm({
+      title: "Approve and send?",
+      message: `You're about to send ${waiting.length} email${waiting.length === 1 ? "" : "s"}. This action cannot be undone.`,
+      confirmText: "Approve and send",
+      cancelText: "Cancel",
+      variant: "default",
+    });
+
+    if (!confirmed) return;
+
     setApproving(true);
     try {
       for (const item of waiting) {
@@ -176,11 +187,13 @@ export function GrowthOutreachPanel() {
         const json = (await res.json()) as { error?: string };
         if (!res.ok) throw new Error(json.error ?? "Could not save a draft before sending");
       }
+
       const res = await fetch(`/api/admin/growth/outreach/runs/${selectedId}/approve`, {
         method: "POST",
       });
       const json = (await res.json()) as { error?: string; detail?: string };
       if (!res.ok) throw new Error(json.error ?? "Send failed");
+
       toast.success(json.detail ?? "Sent");
       setEdits({});
       await load();
@@ -315,11 +328,10 @@ export function GrowthOutreachPanel() {
               <button
                 type="button"
                 onClick={() => setSelectedId(run.id)}
-                className={`w-full rounded-lg border px-4 py-3 text-left text-sm transition-colors ${
-                  selectedId === run.id
+                className={`w-full rounded-lg border px-4 py-3 text-left text-sm transition-colors ${selectedId === run.id
                     ? "border-brand/50 bg-brand/10"
                     : "border-line bg-black/30 hover:bg-black/40"
-                }`}
+                  }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs text-muted">{run.id.slice(0, 8)}…</span>
