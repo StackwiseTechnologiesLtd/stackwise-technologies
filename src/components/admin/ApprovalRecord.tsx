@@ -6,8 +6,8 @@ import { formatDate } from "@/lib/format-datetime";
 import type { GrowthOutreachItem } from "@/lib/growth/outreach-types";
 import type { OperatorApproval } from "@/lib/ops/approvals";
 import type { PendingQuestion } from "@/lib/ops/slack-intent";
-import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { ADMIN_BTN_GHOST, ADMIN_BTN_PRIMARY } from "@/lib/ui/admin";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -161,8 +161,22 @@ export function ApprovalRecord({
       toast.error("Nothing left to send");
       return;
     }
-    const noun = approval.kind === "contract_send" ? "this agreement" : `${waiting.length || "these"} email${waiting.length === 1 ? "" : "s"}`;
-    if (decision === "approve" && !window.confirm(`Send ${noun} now?`)) return;
+    if (decision === "approve") {
+      const noun =
+        approval.kind === "contract_send"
+          ? "this agreement"
+          : `${waiting.length} email${waiting.length === 1 ? "" : "s"}`;
+
+      const confirmed = await toast.confirm({
+        title: "Approve and send?",
+        message: `You're about to send ${noun}. This action cannot be undone.`,
+        confirmText: "Approve and send",
+        cancelText: "Cancel",
+        variant: "default",
+      });
+
+      if (!confirmed) return;
+    }
     setBusy(decision);
     try {
       if (decision === "approve" && approval.kind === "outreach_send") {
@@ -274,115 +288,114 @@ export function ApprovalRecord({
         </button>
       </header>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
-      <aside className="overflow-auto border-b border-[var(--admin-border)] px-4 py-4 lg:border-r lg:border-b-0">
-        <h1 className="text-[15px] font-medium leading-snug">{approval.title}</h1>
-        <p className="mt-1 text-xs text-muted">
-          {approvalKindLabel(approval)} · {when(approval.createdAt)}
-          {pendingDecision ? <span className="text-amber-200"> · Waiting on you</span> : null}
-        </p>
-        {pendingDecision ? (
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md bg-white px-3 text-sm font-medium text-black disabled:opacity-60 sm:w-auto"
-              disabled={busy !== null}
-              onClick={() => void decide("approve")}
-            >
-              {busy === "approve" ? "Sending…" : "Approve and send"}
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-[var(--admin-border)] px-3 text-sm text-muted hover:text-foreground disabled:opacity-60 sm:w-auto"
-              disabled={busy !== null}
-              onClick={() => void decide("deny")}
-            >
-              {busy === "deny" ? "Declining…" : "Decline"}
-            </button>
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-muted">{approvalStatusLabel(approval.status)}</p>
-        )}
-        <h2 className="mt-5 text-xs text-muted">Request</h2>
-        <dl className="mt-1">
-          <Field label="Status">
-            <span className="inline-flex items-center gap-1.5">
-              <span className={`size-1.5 rounded-full ${dot}`} />
-              {approvalStatusLabel(approval.status)}
-            </span>
-          </Field>
-          <Field label="Kind">{approvalKindLabel(approval)}</Field>
-          <Field label="Asked">{when(approval.createdAt)}</Field>
-          <Field label="Expires">{when(approval.expiresAt)}</Field>
-          <Field label="Decided">{when(approval.decidedAt)}</Field>
-          <Field label="Via">{approval.decidedVia || approval.channels || "—"}</Field>
-        </dl>
-        {approval.kind === "contract_send" ? (
-          <Link href={`/admin/contracts/${approval.resourceKey}`} className="mt-4 inline-block text-sm hover:underline">
-            Open the agreement
-          </Link>
-        ) : (
-          <p className="mt-4 text-sm text-muted">
-            {loading
-              ? "Loading letters…"
-              : pendingDecision
-                ? `${waiting.length} letter${waiting.length === 1 ? "" : "s"} still in this send`
-                : "This request is closed. Nothing here will send."}
+        <aside className="overflow-auto border-b border-[var(--admin-border)] px-4 py-4 lg:border-r lg:border-b-0">
+          <h1 className="text-[15px] font-medium leading-snug">{approval.title}</h1>
+          <p className="mt-1 text-xs text-muted">
+            {approvalKindLabel(approval)} · {when(approval.createdAt)}
+            {pendingDecision ? <span className="text-amber-200"> · Waiting on you</span> : null}
           </p>
-        )}
-        {approval.resultNote ? <p className="mt-3 text-sm text-muted">{approval.resultNote}</p> : null}
-        {approval.errorMessage ? <p className="mt-3 text-sm text-red-300">{approval.errorMessage}</p> : null}
-      </aside>
-
-      <section className="flex min-h-0 min-w-0 flex-col">
-        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
-          <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs text-muted"
-              aria-expanded={summaryOpen}
-              onClick={() => setSummaryOpen((open) => !open)}
-            >
-              <span className="size-1.5 rounded-full bg-sky-300" />
-              Summary
-              <span className="ml-auto">{summaryOpen ? "▾" : "▸"}</span>
-            </button>
-            {summaryOpen ? <p className="whitespace-pre-wrap px-4 pb-4 text-sm leading-relaxed">{approval.summary}</p> : null}
-          </article>
-          {approval.kind === "contract_send" ? (
-            <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-sm">
-              <p>This agreement is ready to email.</p>
-              <Link href={`/admin/contracts/${approval.resourceKey}`} className="mt-2 inline-block hover:underline">
-                Open the agreement
-              </Link>
-            </article>
-          ) : null}
-          {loading ? <p className="text-sm text-muted">Loading letters…</p> : null}
-          {waiting.map((item) => {
-            const who = item.companyName || item.recipientName || "Lead";
-            const active = item.id === selected?.id;
-            return (
+          {pendingDecision ? (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <button
-                key={item.id}
                 type="button"
-                onClick={() => setSelectedId(item.id)}
-                className={`flex w-full gap-3 rounded-lg border p-3 text-left ${
-                  active ? "border-white/25 bg-[var(--admin-surface)]" : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:border-white/15"
-                }`}
+                className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md bg-white px-3 text-sm font-medium text-black disabled:opacity-60 sm:w-auto"
+                disabled={busy !== null}
+                onClick={() => void decide("approve")}
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs">{who.slice(0, 1).toUpperCase()}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm font-medium">{who}</span>
-                    <span className="shrink-0 text-xs text-muted">{ago(item.createdAt)}</span>
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">{item.subjectLine}</span>
-                  <span className="mt-1 line-clamp-3 block text-sm leading-relaxed text-muted">{item.bodyText}</span>
-                </span>
+                {busy === "approve" ? "Sending…" : "Approve and send"}
               </button>
-            );
-          })}
-          {pendingDecision
-            ? held.map((item) => (
+              <button
+                type="button"
+                className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-[var(--admin-border)] px-3 text-sm text-muted hover:text-foreground disabled:opacity-60 sm:w-auto"
+                disabled={busy !== null}
+                onClick={() => void decide("deny")}
+              >
+                {busy === "deny" ? "Declining…" : "Decline"}
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-muted">{approvalStatusLabel(approval.status)}</p>
+          )}
+          <h2 className="mt-5 text-xs text-muted">Request</h2>
+          <dl className="mt-1">
+            <Field label="Status">
+              <span className="inline-flex items-center gap-1.5">
+                <span className={`size-1.5 rounded-full ${dot}`} />
+                {approvalStatusLabel(approval.status)}
+              </span>
+            </Field>
+            <Field label="Kind">{approvalKindLabel(approval)}</Field>
+            <Field label="Asked">{when(approval.createdAt)}</Field>
+            <Field label="Expires">{when(approval.expiresAt)}</Field>
+            <Field label="Decided">{when(approval.decidedAt)}</Field>
+            <Field label="Via">{approval.decidedVia || approval.channels || "—"}</Field>
+          </dl>
+          {approval.kind === "contract_send" ? (
+            <Link href={`/admin/contracts/${approval.resourceKey}`} className="mt-4 inline-block text-sm hover:underline">
+              Open the agreement
+            </Link>
+          ) : (
+            <p className="mt-4 text-sm text-muted">
+              {loading
+                ? "Loading letters…"
+                : pendingDecision
+                  ? `${waiting.length} letter${waiting.length === 1 ? "" : "s"} still in this send`
+                  : "This request is closed. Nothing here will send."}
+            </p>
+          )}
+          {approval.resultNote ? <p className="mt-3 text-sm text-muted">{approval.resultNote}</p> : null}
+          {approval.errorMessage ? <p className="mt-3 text-sm text-red-300">{approval.errorMessage}</p> : null}
+        </aside>
+
+        <section className="flex min-h-0 min-w-0 flex-col">
+          <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+            <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs text-muted"
+                aria-expanded={summaryOpen}
+                onClick={() => setSummaryOpen((open) => !open)}
+              >
+                <span className="size-1.5 rounded-full bg-sky-300" />
+                Summary
+                <span className="ml-auto">{summaryOpen ? "▾" : "▸"}</span>
+              </button>
+              {summaryOpen ? <p className="whitespace-pre-wrap px-4 pb-4 text-sm leading-relaxed">{approval.summary}</p> : null}
+            </article>
+            {approval.kind === "contract_send" ? (
+              <article className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-sm">
+                <p>This agreement is ready to email.</p>
+                <Link href={`/admin/contracts/${approval.resourceKey}`} className="mt-2 inline-block hover:underline">
+                  Open the agreement
+                </Link>
+              </article>
+            ) : null}
+            {loading ? <p className="text-sm text-muted">Loading letters…</p> : null}
+            {waiting.map((item) => {
+              const who = item.companyName || item.recipientName || "Lead";
+              const active = item.id === selected?.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedId(item.id)}
+                  className={`flex w-full gap-3 rounded-lg border p-3 text-left ${active ? "border-white/25 bg-[var(--admin-surface)]" : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:border-white/15"
+                    }`}
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs">{who.slice(0, 1).toUpperCase()}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium">{who}</span>
+                      <span className="shrink-0 text-xs text-muted">{ago(item.createdAt)}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-muted">{item.subjectLine}</span>
+                    <span className="mt-1 line-clamp-3 block text-sm leading-relaxed text-muted">{item.bodyText}</span>
+                  </span>
+                </button>
+              );
+            })}
+            {pendingDecision
+              ? held.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 px-1 text-sm text-muted">
                   <span>Left out · {item.companyName || item.recipientName || "Lead"}</span>
                   <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === item.id} onClick={() => void holdDraft(item, true)}>
@@ -390,140 +403,140 @@ export function ApprovalRecord({
                   </button>
                 </div>
               ))
-            : null}
-        </div>
-        {pendingDecision && selected ? (
-          <form
-            className="shrink-0 border-t border-[var(--admin-border)] p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveDraft(selected);
-            }}
-          >
-            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-              <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3 py-2 text-xs text-muted">
-                <span>Letter</span>
-                <span className="truncate text-foreground">{selected.companyName || selected.recipientName || "Lead"}</span>
-                <span className="ml-auto truncate">{selected.recipientEmail}</span>
-              </div>
-              <label className="sr-only" htmlFor="letter-subject">Subject</label>
-              <input
-                id="letter-subject"
-                className="w-full border-b border-[var(--admin-border)] bg-transparent px-3 py-2 text-sm outline-none"
-                value={draftText(selected).subject}
-                onChange={(event) =>
-                  setEdits((prev) => ({
-                    ...prev,
-                    [selected.id]: { ...draftText(selected), subject: event.target.value },
-                  }))
-                }
-              />
-              <label className="sr-only" htmlFor="letter-body">Letter</label>
-              <textarea
-                id="letter-body"
-                rows={3}
-                className="max-h-24 min-h-16 w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm leading-relaxed outline-none"
-                value={draftText(selected).body}
-                onChange={(event) =>
-                  setEdits((prev) => ({
-                    ...prev,
-                    [selected.id]: { ...draftText(selected), body: event.target.value },
-                  }))
-                }
-              />
-              <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === selected.id} onClick={() => void holdDraft(selected)}>
-                  Leave out
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-md bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-40"
-                  disabled={
-                    savingId === selected.id ||
-                    (draftText(selected).subject === selected.subjectLine && draftText(selected).body === selected.bodyText)
-                  }
-                >
-                  {savingId === selected.id ? "Saving…" : "Save"}
-                </button>
-              </div>
-            </div>
-          </form>
-        ) : null}
-      </section>
-      {chatOpen ? (
-        <aside className="absolute inset-0 z-20 flex flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl sm:inset-y-0 sm:left-auto sm:w-full sm:max-w-[24rem]">
-          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] px-3">
-            <p className="truncate text-sm text-muted">
-              Marc <span className="px-1">/</span> <span className="text-foreground">This request</span>
-            </p>
-            <button type="button" aria-label="Close chat" className="rounded-md px-2 py-1 text-sm text-muted hover:text-foreground" onClick={() => setChatOpen(false)}>
-              ×
-            </button>
+              : null}
           </div>
-          <div className="min-h-0 flex-1 overflow-auto">
-            {turns.length === 0 && !asking ? (
-              <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                <p className="text-base font-medium">Ask Marc</p>
-                <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
-                  Ask about this request. Decline and Approve and send stay on the left.
-                </p>
-                <div className="mt-4 flex w-full flex-col gap-1">
-                  {PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--admin-surface-hover)]"
-                      onClick={() => setDraft(prompt)}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+          {pendingDecision && selected ? (
+            <form
+              className="shrink-0 border-t border-[var(--admin-border)] p-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveDraft(selected);
+              }}
+            >
+              <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+                <div className="flex items-center gap-2 border-b border-[var(--admin-border)] px-3 py-2 text-xs text-muted">
+                  <span>Letter</span>
+                  <span className="truncate text-foreground">{selected.companyName || selected.recipientName || "Lead"}</span>
+                  <span className="ml-auto truncate">{selected.recipientEmail}</span>
+                </div>
+                <label className="sr-only" htmlFor="letter-subject">Subject</label>
+                <input
+                  id="letter-subject"
+                  className="w-full border-b border-[var(--admin-border)] bg-transparent px-3 py-2 text-sm outline-none"
+                  value={draftText(selected).subject}
+                  onChange={(event) =>
+                    setEdits((prev) => ({
+                      ...prev,
+                      [selected.id]: { ...draftText(selected), subject: event.target.value },
+                    }))
+                  }
+                />
+                <label className="sr-only" htmlFor="letter-body">Letter</label>
+                <textarea
+                  id="letter-body"
+                  rows={3}
+                  className="max-h-24 min-h-16 w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm leading-relaxed outline-none"
+                  value={draftText(selected).body}
+                  onChange={(event) =>
+                    setEdits((prev) => ({
+                      ...prev,
+                      [selected.id]: { ...draftText(selected), body: event.target.value },
+                    }))
+                  }
+                />
+                <div className="flex items-center justify-between gap-2 px-3 py-2">
+                  <button type="button" className={ADMIN_BTN_GHOST} disabled={savingId === selected.id} onClick={() => void holdDraft(selected)}>
+                    Leave out
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-md bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-40"
+                    disabled={
+                      savingId === selected.id ||
+                      (draftText(selected).subject === selected.subjectLine && draftText(selected).body === selected.bodyText)
+                    }
+                  >
+                    {savingId === selected.id ? "Saving…" : "Save"}
+                  </button>
                 </div>
               </div>
-            ) : (
-              <ol className="space-y-3 p-4">
-                {turns.map((turn, index) => (
-                  <li key={`${turn.role}-${index}`} className="text-sm leading-relaxed">
-                    <p className="text-xs text-muted">{turn.role === "marc" ? "Marc" : "You"}</p>
-                    <p className="mt-1 whitespace-pre-wrap">{turn.text}</p>
-                  </li>
-                ))}
-                {asking ? <li className="text-sm text-muted">Marc is reading this request…</li> : null}
-              </ol>
-            )}
-          </div>
-          <form
-            className="border-t border-[var(--admin-border)] p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void askMarc(draft);
-            }}
-          >
-            <label htmlFor="approval-marc-prompt" className="sr-only">
-              Ask about this request
-            </label>
-            <div className="flex items-end gap-2">
-              <textarea
-                id="approval-marc-prompt"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void askMarc(draft);
-                  }
-                }}
-                rows={2}
-                placeholder="Ask about this request"
-                className="marc-prompt min-h-11 w-full resize-none bg-transparent text-sm leading-[22px] outline-none placeholder:text-muted"
-              />
-              <button type="submit" aria-label="Send message" className={ADMIN_BTN_PRIMARY} disabled={asking || !draft.trim()}>
-                Send
+            </form>
+          ) : null}
+        </section>
+        {chatOpen ? (
+          <aside className="absolute inset-0 z-20 flex flex-col border-l border-[var(--admin-border)] bg-[var(--admin-canvas)] shadow-2xl sm:inset-y-0 sm:left-auto sm:w-full sm:max-w-[24rem]">
+            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border)] px-3">
+              <p className="truncate text-sm text-muted">
+                Marc <span className="px-1">/</span> <span className="text-foreground">This request</span>
+              </p>
+              <button type="button" aria-label="Close chat" className="rounded-md px-2 py-1 text-sm text-muted hover:text-foreground" onClick={() => setChatOpen(false)}>
+                ×
               </button>
             </div>
-          </form>
-        </aside>
-      ) : null}
+            <div className="min-h-0 flex-1 overflow-auto">
+              {turns.length === 0 && !asking ? (
+                <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                  <p className="text-base font-medium">Ask Marc</p>
+                  <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
+                    Ask about this request. Decline and Approve and send stay on the left.
+                  </p>
+                  <div className="mt-4 flex w-full flex-col gap-1">
+                    {PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        className="rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--admin-surface-hover)]"
+                        onClick={() => setDraft(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <ol className="space-y-3 p-4">
+                  {turns.map((turn, index) => (
+                    <li key={`${turn.role}-${index}`} className="text-sm leading-relaxed">
+                      <p className="text-xs text-muted">{turn.role === "marc" ? "Marc" : "You"}</p>
+                      <p className="mt-1 whitespace-pre-wrap">{turn.text}</p>
+                    </li>
+                  ))}
+                  {asking ? <li className="text-sm text-muted">Marc is reading this request…</li> : null}
+                </ol>
+              )}
+            </div>
+            <form
+              className="border-t border-[var(--admin-border)] p-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void askMarc(draft);
+              }}
+            >
+              <label htmlFor="approval-marc-prompt" className="sr-only">
+                Ask about this request
+              </label>
+              <div className="flex items-end gap-2">
+                <textarea
+                  id="approval-marc-prompt"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void askMarc(draft);
+                    }
+                  }}
+                  rows={2}
+                  placeholder="Ask about this request"
+                  className="marc-prompt min-h-11 w-full resize-none bg-transparent text-sm leading-[22px] outline-none placeholder:text-muted"
+                />
+                <button type="submit" aria-label="Send message" className={ADMIN_BTN_PRIMARY} disabled={asking || !draft.trim()}>
+                  Send
+                </button>
+              </div>
+            </form>
+          </aside>
+        ) : null}
       </div>
     </div>
   );
