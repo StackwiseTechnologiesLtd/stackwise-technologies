@@ -7,7 +7,7 @@ import {
   StackwiseSelect,
   StackwiseTimePicker,
 } from "@/components/stackwise";
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_INPUT } from "@/lib/ui/admin";
+import { useToast } from "@/components/ToastProvider";
 import {
   contentCalendarChannelLabels,
   contentCalendarChannels,
@@ -15,7 +15,7 @@ import {
   contentCalendarStatuses,
   type ContentCalendarPostDetail,
 } from "@/lib/content-calendar/types";
-import { useToast } from "@/components/ToastProvider";
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_INPUT } from "@/lib/ui/admin";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import { useCallback, useState } from "react";
 
@@ -122,12 +122,25 @@ export function ContentCalendarPostSheet({
 
   async function remove() {
     if (!postId) return;
-    if (!window.confirm("Delete this post and its media?")) return;
+
+    const confirmed = await toast.confirm({
+      title: "Delete this post?",
+      message: "This will permanently delete the post and its media.",
+      confirmText: "Delete post",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+
+    if (!confirmed) return;
+
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/content-calendar/posts/${postId}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/content-calendar/posts/${postId}`, {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error("Delete failed");
-      toast.toast("Post deleted");
+
+      toast.success("Post deleted");
       onDeleted();
       onClose();
     } catch (e) {
