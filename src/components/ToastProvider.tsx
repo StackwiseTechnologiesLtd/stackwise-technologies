@@ -4,9 +4,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
-  type ReactNode
+  type ReactNode,
 } from "react";
 
 type ToastVariant = "error" | "success" | "info";
@@ -69,11 +71,55 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       toast,
+      confirm,
       error: (message: string) => toast(message, "error"),
       success: (message: string) => toast(message, "success"),
     }),
-    [toast],
+    [toast, confirm],
   );
+
+  const [confirmation, setConfirmation] =
+    useState<ConfirmState | null>(null);
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pendingRef = useRef<ConfirmState | null>(null);
+
+  const confirm = useCallback(
+    (options: ConfirmOptions): Promise<boolean> => {
+      // Cancel any previous pending confirmation.
+      pendingRef.current?.resolve(false);
+
+      return new Promise<boolean>((resolve) => {
+        const next = { ...options, resolve };
+        pendingRef.current = next;
+        setConfirmation(next);
+      });
+    },
+    [],
+  );
+
+  const finishConfirm = useCallback((result: boolean) => {
+    pendingRef.current?.resolve(result);
+    pendingRef.current = null;
+    setConfirmation(null);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (confirmation && dialog && !dialog.open) {
+      dialog.showModal();
+    } else if (!confirmation && dialog?.open) {
+      dialog.close();
+    }
+  }, [confirmation]);
+
+  useEffect(() => {
+    return () => {
+      pendingRef.current?.resolve(false);
+      pendingRef.current = null;
+    };
+  }, []);
 
   return (
     <ToastContext.Provider value={value}>
