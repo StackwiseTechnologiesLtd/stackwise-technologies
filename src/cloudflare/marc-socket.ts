@@ -1,20 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
-import { runAgencyAlertDigest } from "@/lib/admin/run-agency-alert-digest";
-import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
-import { queueDueFollowUps } from "@/lib/growth/outreach-run";
-import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
 import {
   appendMarcMessage,
   claimInboundSlackMessage,
   findOrCreateSlackConversation,
 } from "@/lib/ops/marc-conversations-repository";
 import { postOpsToSlack, postSlackMessage } from "@/lib/ops/slack-post";
-import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
-import { buildDailyStandup } from "@/lib/ops/daily-standup";
-import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
 import { slackOperatorIds, type PendingQuestion } from "@/lib/ops/slack-intent";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
+import { zonedDayKey, zonedHour } from "@/lib/ops/zoned-time";
+
+// Daily-job modules are dynamic-imported inside their gated tick paths so
+// the 60s alarm's cold-start graph stays limited to Slack handling. The
+// jobs run once a day; parsing their graphs every isolate start is waste.
 
 type MarcEnv = Record<string, unknown>;
 
@@ -303,6 +301,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("operator-brief-retry");
     if (!force && retryAt && Date.now() < retryAt) return;
     try {
+      const { formatMarcCompanyBrief } = await import("@/lib/ops/company-brief");
       const text = await formatMarcCompanyBrief();
       const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
       const briefResult = await postOpsToSlack(body, {
@@ -331,6 +330,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("standup-retry");
     if (!force && retryAt && Date.now() < retryAt) return;
     try {
+      const { buildDailyStandup } = await import("@/lib/ops/daily-standup");
       const text = await buildDailyStandup(now);
       const standupResult = await postOpsToSlack(text, {
         dedupeKey: `standup:${day}`,
@@ -357,6 +357,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("outreach-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runDailyOutreach } = await import("@/lib/ops/daily-outreach");
       const text = await runDailyOutreach();
       const outreachResult = await postOpsToSlack(text, {
         dedupeKey: `daily_outreach:${day}`,
@@ -387,6 +388,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("agency-alerts-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runAgencyAlertDigest } = await import("@/lib/admin/run-agency-alert-digest");
       const result = await runAgencyAlertDigest();
       if (!result.ok) throw new Error(result.error);
       await this.ctx.storage.put("agency-alerts-day", day);
@@ -405,6 +407,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("content-digest-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runContentDailyDigest } = await import("@/lib/content-calendar/run-daily-digest");
       const result = await runContentDailyDigest();
       if (!result.ok) throw new Error(result.error);
       await this.ctx.storage.put("content-digest-day", day);
@@ -423,6 +426,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("followup-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { queueDueFollowUps } = await import("@/lib/growth/outreach-run");
       await queueDueFollowUps(8);
       await this.ctx.storage.put("followup-day", day);
       await this.ctx.storage.delete("followup-retry");
@@ -440,6 +444,8 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const lastChecked = await this.ctx.storage.get<number>("announce-pending-checked-at");
     if (lastChecked && Date.now() - lastChecked < ANNOUNCE_SWEEP_MS) return;
     await this.ctx.storage.put("announce-pending-checked-at", Date.now());
+    const { listUnannouncedApprovals, markApprovalSlackAnnounced } =
+      await import("@/lib/ops/approvals");
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
       const pingResult = await postOpsToSlack(marcApprovalPing(approval), {

@@ -20,6 +20,13 @@
   // Deploy: node scripts/sync-cloudflare-env.mjs .env.prod
   "vars": {
     "CAL_COM_API_KEY_EXPIRES_AT": "2027-12-14",
+    // Prefix inside the shared R2 bucket for the OpenNext incremental cache.
+    "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache",
+  },
+  // Workers Paid: explicit CPU cap (Paid default is 30s). Guards against a
+  // runaway request burning the monthly CPU-ms allowance.
+  "limits": {
+    "cpu_ms": 30000,
   },
   // No cron trigger: MarcSocket's 60s alarm is the single tick driver
   // (cron + alarm ran the same jobs ~2,160x/day). worker.ts scheduled()
@@ -42,6 +49,12 @@
   "r2_buckets": [
     {
       "binding": "CONTENT_CALENDAR_BUCKET",
+      "bucket_name": "stackwise-content-calendar",
+    },
+    {
+      // OpenNext incremental cache, same bucket under NEXT_INC_CACHE_R2_PREFIX
+      // so no extra bucket provisioning is needed.
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
       "bucket_name": "stackwise-content-calendar",
     },
   ],

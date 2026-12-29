@@ -1,6 +1,7 @@
 import { discoverFirecrawlBatch } from "@/lib/growth/reddit-firecrawl-discover";
 import { runOutreachCampaign } from "@/lib/growth/outreach-run";
 import type { GrowthOutreachItem } from "@/lib/growth/outreach-types";
+import { zonedDayKey } from "@/lib/ops/zoned-time";
 
 const TARGET = 5;
 const FLOOR = 3;
@@ -31,24 +32,9 @@ export function queriesForDay(dayKey: string): string[] {
   return [...DAILY_FRICTION_QUERIES[index]];
 }
 
-export function zonedDayKey(now: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
-
-export function zonedHour(now: Date, timeZone: string): number {
-  return Number(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(now),
-  );
-}
+// Re-exported for existing callers; canonical home is zoned-time.ts so
+// lightweight tick code does not pull in the outreach module graph.
+export { zonedDayKey, zonedHour } from "@/lib/ops/zoned-time";
 
 function firstSentence(body: string): string {
   const clean = body.replace(/\s+/g, " ").trim();
