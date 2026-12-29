@@ -108,7 +108,7 @@ export async function listMaintenanceSubscriptions(): Promise<MaintenanceSubscri
     await dbReady();
     const sql = getSql();
     const rows = asRows<MaintenanceSubscriptionRow>(await sql`
-      SELECT * FROM maintenance_subscriptions ORDER BY created_at DESC
+      SELECT * FROM maintenance_subscriptions ORDER BY created_at DESC LIMIT 1000
     `);
     return rows.map(rowToMaintenanceSubscription);
   }

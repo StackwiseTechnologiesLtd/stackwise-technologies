@@ -18,6 +18,12 @@ import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
 
 type MarcEnv = Record<string, unknown>;
 
+// Neon Free quota guard: every job below hits Neon, and Neon only scales to
+// zero after ~5 idle minutes. Retries/sweeps must be spaced hours apart or
+// the DB never sleeps and burns its 100 CU-hr/month allowance.
+const JOB_RETRY_MS = 2 * 60 * 60_000;
+const ANNOUNCE_SWEEP_MS = 6 * 60 * 60_000;
+
 type SlackEvent = {
   type?: string;
   user?: string;
@@ -294,6 +300,8 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && hour < 8) return;
     const posted = await this.ctx.storage.get<string>("operator-brief-day");
     if (!force && posted === day) return;
+    const retryAt = await this.ctx.storage.get<number>("operator-brief-retry");
+    if (!force && retryAt && Date.now() < retryAt) return;
     try {
       const text = await formatMarcCompanyBrief();
       const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
@@ -304,9 +312,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       });
       if (briefResult.sent || briefResult.skippedDuplicate) {
         await this.ctx.storage.put("operator-brief-day", day);
+        await this.ctx.storage.delete("operator-brief-retry");
+      } else {
+        await this.ctx.storage.put("operator-brief-retry", Date.now() + JOB_RETRY_MS);
       }
     } catch (error) {
       console.error("[marc] operator brief failed", error);
+      await this.ctx.storage.put("operator-brief-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -316,6 +328,8 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && hour < 8) return;
     const posted = await this.ctx.storage.get<string>("standup-day");
     if (!force && posted === day) return;
+    const retryAt = await this.ctx.storage.get<number>("standup-retry");
+    if (!force && retryAt && Date.now() < retryAt) return;
     try {
       const text = await buildDailyStandup(now);
       const standupResult = await postOpsToSlack(text, {
@@ -325,9 +339,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       });
       if (standupResult.sent || standupResult.skippedDuplicate) {
         await this.ctx.storage.put("standup-day", day);
+        await this.ctx.storage.delete("standup-retry");
+      } else {
+        await this.ctx.storage.put("standup-retry", Date.now() + JOB_RETRY_MS);
       }
     } catch (error) {
       console.error("[marc] standup failed", error);
+      await this.ctx.storage.put("standup-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -351,12 +369,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       if (outreachResult.sent || outreachResult.skippedDuplicate) {
         await this.ctx.storage.put("outreach-day", day);
       } else {
+        await this.ctx.storage.put("outreach-retry", Date.now() + JOB_RETRY_MS);
         return;
       }
       await this.ctx.storage.delete("outreach-retry");
     } catch (error) {
       console.error("[marc] daily outreach failed", error);
-      await this.ctx.storage.put("outreach-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("outreach-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -374,7 +393,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.ctx.storage.delete("agency-alerts-retry");
     } catch (error) {
       console.error("[marc] agency alerts failed", error);
-      await this.ctx.storage.put("agency-alerts-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("agency-alerts-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -392,7 +411,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.ctx.storage.delete("content-digest-retry");
     } catch (error) {
       console.error("[marc] content digest failed", error);
-      await this.ctx.storage.put("content-digest-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("content-digest-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -409,14 +428,17 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.ctx.storage.delete("followup-retry");
     } catch (error) {
       console.error("[marc] follow-up queue failed", error);
-      await this.ctx.storage.put("followup-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("followup-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
   private async announcePending(): Promise<void> {
-    // At most one Neon check per 5 min; approvals can wait that long for a ping.
+    // Safety sweep only: requestOperatorApproval pings Marc at creation.
+    // This catches approvals whose creation-time ping failed; worst-case
+    // ping lag for those is the sweep interval (6h). Checking more often
+    // keeps Neon awake and exhausts the free CU-hour quota.
     const lastChecked = await this.ctx.storage.get<number>("announce-pending-checked-at");
-    if (lastChecked && Date.now() - lastChecked < 5 * 60_000) return;
+    if (lastChecked && Date.now() - lastChecked < ANNOUNCE_SWEEP_MS) return;
     await this.ctx.storage.put("announce-pending-checked-at", Date.now());
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {

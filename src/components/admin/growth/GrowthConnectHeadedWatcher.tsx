@@ -20,9 +20,16 @@ export function GrowthConnectHeadedWatcher({
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Stop condition: ~10 min of polling, then surface an error instead of
+    // polling forever while the tab stays open.
+    const deadline = Date.now() + 10 * 60_000;
 
     async function poll() {
       if (cancelled) return;
+      if (Date.now() > deadline) {
+        onError("Timed out waiting for the connection. Try again.");
+        return;
+      }
       try {
         const res = await fetch(`${viewerBase}/v1/status/${sessionId}`, {
           credentials: "include",
