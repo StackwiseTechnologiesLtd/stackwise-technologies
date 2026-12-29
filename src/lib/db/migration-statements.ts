@@ -962,6 +962,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_dedupe
   );
 `;
 
+const HOT_PATH_INDEXES_SQL = `
+CREATE INDEX IF NOT EXISTS idx_growth_outreach_items_lead_status
+  ON growth_outreach_items (lead_id, status);
+CREATE INDEX IF NOT EXISTS idx_growth_outreach_items_response_notes
+  ON growth_outreach_items (response_notes)
+  WHERE response_notes IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_growth_leads_status_score
+  ON growth_leads (pipeline_status, composite_score DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crm_opportunities_fit_updated
+  ON crm_opportunities (fit_score DESC, updated_at DESC);
+`;
+
 export const MIGRATION_STATEMENTS = [
   ...splitStatements(INIT_SQL),
   ...splitStatements(KPAY_IS_TEST_SQL),
@@ -1008,5 +1020,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(GROWTH_LINKEDIN_INBOX_SQL),
   ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
   ...splitStatements(AGENCY_ASSIGNEES_SQL),
+  ...splitStatements(HOT_PATH_INDEXES_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

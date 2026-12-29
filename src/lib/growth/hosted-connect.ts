@@ -1,4 +1,4 @@
-import puppeteer, { type BrowserWorker } from "@cloudflare/puppeteer";
+import type { BrowserWorker } from "@cloudflare/puppeteer";
 import {
   platformHome,
   platformLogin,
@@ -28,7 +28,9 @@ function sleep(ms: number) {
 async function withPage(
   env: BrowserBindingEnv,
   puppeteerSessionId: string,
-): Promise<{ browser: Awaited<ReturnType<typeof puppeteer.connect>>; page: import("@cloudflare/puppeteer").Page }> {
+): Promise<{ browser: Awaited<ReturnType<(typeof import("@cloudflare/puppeteer"))["default"]["connect"]>>; page: import("@cloudflare/puppeteer").Page }> {
+  // Lazy: @cloudflare/puppeteer is heavy; only connect flows need it.
+  const { default: puppeteer } = await import("@cloudflare/puppeteer");
   const browser = await puppeteer.connect(env.BROWSER, puppeteerSessionId);
   const pages = await browser.pages();
   const page = pages[0] ?? (await browser.newPage());
@@ -51,6 +53,7 @@ export async function startHostedConnectSession(
   platform: GrowthPlatform,
   ctx: { waitUntil: (promise: Promise<unknown>) => void },
 ): Promise<{ sessionId: string }> {
+  const { default: puppeteer } = await import("@cloudflare/puppeteer");
   const browser = await puppeteer.launch(env.BROWSER, {
     keep_alive: KEEP_ALIVE_MS,
   });

@@ -11,7 +11,7 @@ import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
 import { zonedDayKey, zonedHour } from "@/lib/ops/zoned-time";
 
 // Daily-job modules are dynamic-imported inside their gated tick paths so
-// the 60s alarm's cold-start graph stays limited to Slack handling. The
+// the alarm's cold-start graph stays limited to Slack handling. The
 // jobs run once a day; parsing their graphs every isolate start is waste.
 
 type MarcEnv = Record<string, unknown>;
@@ -21,6 +21,12 @@ type MarcEnv = Record<string, unknown>;
 // the DB never sleeps and burns its 100 CU-hr/month allowance.
 const JOB_RETRY_MS = 2 * 60 * 60_000;
 const ANNOUNCE_SWEEP_MS = 6 * 60 * 60_000;
+// Alarm cadence: all jobs are day-gated (>=08:00, 2h retries, 6h sweep) and
+// Slack messages are event-driven over the socket, so a 60s tick only bought
+// faster reconnect after a socket drop. 5 min tick + close-triggered alarm
+// keeps reconnect fast without 1,440 DO wakes/day. Daily jobs may start up
+// to 5 min after 08:00.
+const TICK_MS = 5 * 60_000;
 
 type SlackEvent = {
   type?: string;
@@ -65,6 +71,7 @@ async function slackApi(
 export class MarcSocket extends DurableObject<MarcEnv> {
   private socket: WebSocket | null = null;
   private connecting = false;
+  private lastCloseReconnectAt = 0;
 
   constructor(ctx: DurableObject<MarcEnv>["ctx"], env: MarcEnv) {
     super(ctx, env);
@@ -89,7 +96,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.runAgencyAlerts();
     } finally {
       // Alarm is the only tick driver (no cron) — always keep the chain alive.
-      await this.ctx.storage.setAlarm(Date.now() + 60_000);
+      await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
     }
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
@@ -108,7 +115,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
   }
 
   private token(): string | undefined {
@@ -150,12 +157,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       ws.addEventListener("message", (event) => {
         this.ctx.waitUntil(this.onSocketMessage(ws, event.data));
       });
-      ws.addEventListener("close", () => {
-        if (this.socket === ws) this.socket = null;
-      });
-      ws.addEventListener("error", () => {
-        if (this.socket === ws) this.socket = null;
-      });
+      const onDrop = () => {
+        if (this.socket !== ws) return;
+        this.socket = null;
+        // Reconnect soon instead of waiting for the 5 min tick; guard
+        // against a close loop hammering Slack (min 60s between tries).
+        const now = Date.now();
+        if (now - this.lastCloseReconnectAt >= 60_000) {
+          this.lastCloseReconnectAt = now;
+          void this.ctx.storage.setAlarm(now + 10_000);
+        }
+      };
+      ws.addEventListener("close", onDrop);
+      ws.addEventListener("error", onDrop);
       console.log("[marc] socket connected");
     } catch (error) {
       const message = error instanceof Error ? error.message : "connect failed";

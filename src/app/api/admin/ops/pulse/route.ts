@@ -11,7 +11,9 @@ export async function GET() {
   }
   try {
     const pulse = await getCompanyPulse();
-    return NextResponse.json(pulse ?? { headline: "Database not configured." });
+    return NextResponse.json(pulse ?? { headline: "Database not configured." }, {
+      headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pulse failed";
     return NextResponse.json({ error: message }, { status: 500 });
