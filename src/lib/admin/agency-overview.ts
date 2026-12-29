@@ -8,13 +8,9 @@ import type {
   AgencyRecentAgreement,
   AgencyRecentPaymentLink,
 } from "@/lib/admin/agency-overview-types";
-import { isDemoAdminSlug } from "@/lib/admin/demo-admin-slugs";
 import { crmAutoPipelineMinScore } from "@/lib/crm/auto-sync";
 import { listOpportunities } from "@/lib/crm/repository";
 import { crmStageLabels } from "@/lib/crm/types";
-import { listContractEngagements } from "@/lib/db/contracts";
-import { listPaymentLinks } from "@/lib/db/payment-links";
-import { listMaintenanceSubscriptions } from "@/lib/db/maintenance-subscriptions";
 import { ensureSchema } from "@/lib/db/ensure-schema";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { pipelineStatuses, type PipelineStatus } from "@/lib/growth/types";
@@ -30,7 +26,7 @@ import {
   getJobApplicationStats,
   listJobApplications,
 } from "@/lib/jobs/applications";
-import { listFollowUpsDue } from "@/lib/growth/outreach-run";
+import { countFollowUpsDue } from "@/lib/growth/outreach-run";
 import { listPendingApprovals } from "@/lib/ops/approvals";
 
 export type {
@@ -73,14 +69,15 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     igMetrics,
     integrations,
     recent,
-    paymentLinksRaw,
-    contractsRaw,
-    subscriptions,
+    recentPaymentLinkRows,
+    contractAgg,
+    recentAgreementRows,
+    subscriptionAgg,
     dueMilestones,
     jobAppStats,
     jobAppRecent,
     pendingApprovals,
-    followUpsDue,
+    followUpsDueCount,
   ] = await Promise.all([
     asRows<{ stage: string; count: number }>(
       await sql`
@@ -160,18 +157,72 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
       view: "high_fit",
       leadSource: "harvest",
     }),
-    listPaymentLinks("production"),
-    listContractEngagements(),
-    listMaintenanceSubscriptions(),
+    // Slim queries: overview needs 5 recent rows + counts, not full tables.
+    // Demo-slug exclusion matches isDemoAdminSlug (trimmed, case-insensitive).
+    asRows<{
+      id: string;
+      slug: string;
+      customer_name: string;
+      status: string;
+      amount_usd: number | string;
+      updated_at: string;
+    }>(
+      await sql`
+        SELECT id, slug, customer_name, status, amount_usd, updated_at
+        FROM payment_links
+        WHERE kpay_is_test = false
+          AND (slug IS NULL OR btrim(slug) NOT ILIKE 'demo-%')
+        ORDER BY created_at DESC
+        LIMIT 5
+      `,
+    ),
+    asRows<{ pending: number }>(
+      await sql`
+        SELECT COUNT(*)::int AS pending
+        FROM (
+          SELECT status, slug FROM contract_engagements
+          ORDER BY created_at DESC
+          LIMIT 500
+        ) recent_contracts
+        WHERE status = ANY(${PENDING_CONTRACT_STATUSES})
+          AND (slug IS NULL OR btrim(slug) NOT ILIKE 'demo-%')
+      `,
+    ),
+    asRows<{
+      id: string;
+      slug: string;
+      title: string;
+      status: string;
+      customer_name: string;
+      updated_at: string;
+      sent_at: string | null;
+    }>(
+      await sql`
+        SELECT id, slug, title, status, customer_name, updated_at, sent_at
+        FROM (
+          SELECT id, slug, title, status, customer_name, updated_at, sent_at, created_at
+          FROM contract_engagements
+          ORDER BY created_at DESC
+          LIMIT 500
+        ) recent_contracts
+        WHERE slug IS NULL OR btrim(slug) NOT ILIKE 'demo-%'
+        ORDER BY created_at DESC
+        LIMIT 5
+      `,
+    ),
+    asRows<{ active: number }>(
+      await sql`
+        SELECT COUNT(*)::int AS active
+        FROM maintenance_subscriptions
+        WHERE status = 'ACTIVE'
+      `,
+    ),
     listDueMilestones({ withinDays: 14, limit: 8 }),
     getJobApplicationStats(),
     listJobApplications({ limit: 6 }),
     listPendingApprovals(),
-    listFollowUpsDue(50),
+    countFollowUpsDue(),
   ]);
-
-  const paymentLinks = paymentLinksRaw.filter((link) => !isDemoAdminSlug(link.slug));
-  const contracts = contractsRaw.filter((c) => !isDemoAdminSlug(c.slug));
 
   const byStageMap = new Map(stageRows.map((r) => [r.stage, r.count]));
   const byStage: AgencyCrmStageCount[] = ACTIVE_CRM_STAGES.map((stage) => ({
@@ -182,9 +233,7 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
 
   const activeOpportunities = byStage.reduce((sum, row) => sum + row.count, 0);
 
-  const pendingAgreements = contracts.filter((c) =>
-    PENDING_CONTRACT_STATUSES.includes(c.status),
-  ).length;
+  const pendingAgreements = contractAgg[0]?.pending ?? 0;
 
   const staleAgreementRows = asRows<{ count: number }>(
     await sql`
@@ -198,32 +247,33 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
   );
   const agreementsStale14d = staleAgreementRows[0]?.count ?? 0;
 
-  const activeSubscriptions = subscriptions.filter((s) => s.status === "ACTIVE").length;
+  const activeSubscriptions = subscriptionAgg[0]?.active ?? 0;
 
-  const recentPaymentLinks: AgencyRecentPaymentLink[] = paymentLinks
-    .slice(0, 5)
-    .map((link) => ({
+  const recentPaymentLinks: AgencyRecentPaymentLink[] = recentPaymentLinkRows.map(
+    (link) => ({
       id: link.id,
       slug: link.slug,
-      customerName: link.customerName,
-      status: link.status,
-      amountUsd: link.amountUsd,
-      updatedAt: new Date(link.updatedAt).toISOString(),
-    }));
+      customerName: link.customer_name,
+      status: link.status as AgencyRecentPaymentLink["status"],
+      amountUsd: Number(link.amount_usd),
+      updatedAt: new Date(link.updated_at).toISOString(),
+    }),
+  );
 
-  const recentAgreements: AgencyRecentAgreement[] = contracts.slice(0, 5).map((c) => {
+  const recentAgreements: AgencyRecentAgreement[] = recentAgreementRows.map((c) => {
+    const sentAtMs = c.sent_at ? new Date(c.sent_at).getTime() : null;
     const daysWithClient =
-      c.sentAt && (c.status === "SENT" || c.status === "FEEDBACK_RECEIVED")
-        ? Math.floor((Date.now() - c.sentAt) / 86_400_000)
+      sentAtMs && (c.status === "SENT" || c.status === "FEEDBACK_RECEIVED")
+        ? Math.floor((Date.now() - sentAtMs) / 86_400_000)
         : null;
     return {
       id: c.id,
       slug: c.slug,
       title: c.title,
-      status: c.status,
-      customerName: c.customerName,
-      updatedAt: new Date(c.updatedAt).toISOString(),
-      sentAt: c.sentAt ? new Date(c.sentAt).toISOString() : null,
+      status: c.status as ContractStatus,
+      customerName: c.customer_name,
+      updatedAt: new Date(c.updated_at).toISOString(),
+      sentAt: sentAtMs ? new Date(sentAtMs).toISOString() : null,
       daysWithClient,
     };
   });
@@ -251,7 +301,7 @@ export async function getAgencyOverview(): Promise<AgencyOverviewPayload> {
     },
     operations: {
       pendingApprovals: pendingApprovals.length,
-      followUpsDue: followUpsDue.length,
+      followUpsDue: followUpsDueCount,
     },
     brand: {
       publishedBrands: brandRow[0]?.brands ?? 0,

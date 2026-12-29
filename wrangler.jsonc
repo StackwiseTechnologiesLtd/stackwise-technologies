@@ -21,9 +21,9 @@
   "vars": {
     "CAL_COM_API_KEY_EXPIRES_AT": "2027-12-14",
   },
-  "triggers": {
-    "crons": ["*/2 * * * *"]
-  },
+  // No cron trigger: MarcSocket's 60s alarm is the single tick driver
+  // (cron + alarm ran the same jobs ~2,160x/day). worker.ts scheduled()
+  // is kept so re-adding a cron is a one-line revert if the alarm chain dies.
   "durable_objects": {
     "bindings": [
       {

@@ -1,5 +1,4 @@
 import { MIGRATION_SQL_FILE_COUNT } from "@/lib/db/migration-file-count";
-import { MIGRATION_STATEMENTS } from "@/lib/db/migration-statements";
 import { asRows, getSql, isDatabaseConfigured } from "@/lib/db/postgres";
 import { withDbRetry } from "@/lib/db/retry";
 
@@ -35,6 +34,8 @@ export async function ensureSchema(): Promise<void> {
     } catch {
       /* history table missing — apply embedded DDL below */
     }
+    // Lazy: keep ~40 KB of DDL out of the cold-isolate module graph in prod.
+    const { MIGRATION_STATEMENTS } = await import("@/lib/db/migration-statements");
     for (const statement of MIGRATION_STATEMENTS) {
       await sql.query(statement);
     }

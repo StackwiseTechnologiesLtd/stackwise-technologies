@@ -74,15 +74,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.postStandup(true);
       return new Response("ok");
     }
-    await this.ensureConnected();
-    await this.queueFollowUps();
-    await this.announcePending();
-    await this.postStandup(false);
-    await this.postOperatorBrief(false);
-    await this.runDailyDrafts();
-    await this.runContentDigest();
-    await this.runAgencyAlerts();
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    try {
+      await this.ensureConnected();
+      await this.queueFollowUps();
+      await this.announcePending();
+      await this.postStandup(false);
+      await this.postOperatorBrief(false);
+      await this.runDailyDrafts();
+      await this.runContentDigest();
+      await this.runAgencyAlerts();
+    } finally {
+      // Alarm is the only tick driver (no cron) — always keep the chain alive.
+      await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    }
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
 
@@ -410,6 +414,10 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   }
 
   private async announcePending(): Promise<void> {
+    // At most one Neon check per 5 min; approvals can wait that long for a ping.
+    const lastChecked = await this.ctx.storage.get<number>("announce-pending-checked-at");
+    if (lastChecked && Date.now() - lastChecked < 5 * 60_000) return;
+    await this.ctx.storage.put("announce-pending-checked-at", Date.now());
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
       const pingResult = await postOpsToSlack(marcApprovalPing(approval), {

@@ -845,6 +845,31 @@ export async function listFollowUpsDue(limit = 8): Promise<
   }));
 }
 
+/** Count-only twin of listFollowUpsDue for dashboards; capped at the list's
+ * max (20) so overview numbers match what the capped list reported. */
+export async function countFollowUpsDue(): Promise<number> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ count: number }>(
+    await sql.query(
+      `SELECT LEAST(COUNT(*), 20)::int AS count
+       FROM growth_outreach_items
+       WHERE status = 'sent'
+         AND sent_at IS NOT NULL
+         AND sent_at < NOW() - make_interval(days => $1::int)
+         AND response_status IN ('unknown', 'no_reply')
+         AND (response_notes IS NULL OR response_notes NOT LIKE 'follow-up sent%')
+         AND NOT EXISTS (
+           SELECT 1 FROM growth_outreach_items bump
+           WHERE bump.response_notes = 'follow-up of ' || growth_outreach_items.id::text
+             AND bump.status IN ('awaiting_approval', 'held', 'sent')
+         )`,
+      [followUpAfterDays()],
+    ),
+  );
+  return rows[0]?.count ?? 0;
+}
+
 export function followUpCopy(name: string | null, subject: string): {
   subject: string;
   body: string;
