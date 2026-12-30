@@ -4,15 +4,35 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
 import type { BrandAssetStorage, BrandGuidelines } from "@/lib/branding/types";
-import { ADMIN_BTN_PRIMARY } from "@/lib/ui/admin";
+import {
+  CONTENT_CALENDAR_LINK_TYPE,
+  CONTENT_CALENDAR_MAX_BYTES,
+} from "@/lib/content-calendar/media-storage";
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from "@/lib/ui/admin";
+import { StackwiseFilePicker } from "@/components/stackwise";
 import { useToast } from "@/components/ToastProvider";
 
 type AssetSlot = {
   path: string;
   label: string;
+  source: "config" | "standard";
+  status: "database" | "linked" | "repo" | "missing";
   uploaded: boolean;
   repoAssets?: boolean;
+  externalUrl: string | null;
+  byteSize: number | null;
+  contentType: string | null;
+  assetStorage: "r2" | "database" | "link" | null;
 };
+
+function slotStatusLabel(slot: AssetSlot): string {
+  if (slot.status === "linked") return "Linked";
+  if (slot.status === "database") {
+    return slot.assetStorage === "r2" ? "In R2" : "In database";
+  }
+  if (slot.status === "repo") return "In repo";
+  return "Missing";
+}
 
 type EditorProps = {
   slug: string;
@@ -26,9 +46,12 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
   const [storage, setStorage] = useState<BrandAssetStorage>("code");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [repoImportAvailable, setRepoImportAvailable] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [busySlot, setBusySlot] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/admin/brand-guidelines/${slug}`);
       if (!res.ok) throw new Error("Could not load brand");
@@ -37,15 +60,17 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
         storage: BrandAssetStorage;
         published: boolean;
         assetSlots: AssetSlot[];
+        repoImportAvailable?: boolean;
       };
       setBrand(data.brand);
       setStorage(data.storage);
       setPublished(data.published);
       setAssetSlots(data.assetSlots);
+      setRepoImportAvailable(Boolean(data.repoImportAvailable));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Load failed");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [slug, toast]);
 
@@ -72,7 +97,7 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
           ? "Saved to database (imported from repo — portal now uses DB config when published)"
           : "Brand guidelines saved",
       );
-      await load();
+      await load(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
     } finally {
@@ -80,20 +105,115 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
     }
   }
 
-  async function uploadAsset(assetPath: string, file: File) {
-    const form = new FormData();
-    form.set("assetPath", assetPath);
-    form.set("file", file);
+  async function postAsset(form: FormData, successMessage: string) {
     const res = await fetch(`/api/admin/brand-guidelines/${slug}/assets`, {
       method: "POST",
       body: form,
     });
     if (!res.ok) {
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(data.error ?? "Upload failed");
     }
-    toast.toast(`Uploaded ${assetPath}`);
-    await load();
+    toast.toast(successMessage);
+    await load(true);
+  }
+
+  async function uploadAsset(assetPath: string, files: FileList) {
+    const file = files[0];
+    if (!file) return;
+    if (files.length > 1) {
+      toast.toast("One file per asset slot — using the first file only");
+    }
+    setBusySlot(assetPath);
+    try {
+      const form = new FormData();
+      form.set("assetPath", assetPath);
+      form.set("file", file);
+      await postAsset(form, `Uploaded ${assetPath}`);
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
+  async function linkAsset(assetPath: string, url: string) {
+    setBusySlot(assetPath);
+    try {
+      const form = new FormData();
+      form.set("assetPath", assetPath);
+      form.set("url", url);
+      await postAsset(form, `Linked ${assetPath}`);
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
+  async function removeAsset(assetPath: string) {
+    setBusySlot(assetPath);
+    try {
+      const res = await fetch(
+        `/api/admin/brand-guidelines/${slug}/assets?assetPath=${encodeURIComponent(assetPath)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Remove failed");
+      }
+      toast.toast(`Removed ${assetPath}`);
+      await load(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Remove failed");
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
+  async function importRepoAssets() {
+    setImporting(true);
+    const attempted: string[] = [];
+    let imported = 0;
+    let skipped = 0;
+    const failed: { path: string; error: string }[] = [];
+    try {
+      for (;;) {
+        const res = await fetch(
+          `/api/admin/brand-guidelines/${slug}/assets/import-repo`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ limit: 20, skipPaths: attempted }),
+          },
+        );
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error ?? "Import failed");
+        }
+        const data = (await res.json()) as {
+          imported: number;
+          importedPaths: string[];
+          skipped: number;
+          failed: { path: string; error: string }[];
+          remaining: number;
+        };
+        imported += data.imported;
+        skipped = data.skipped;
+        failed.push(...data.failed);
+        attempted.push(...data.importedPaths, ...data.failed.map((f) => f.path));
+        if (data.remaining <= 0) break;
+      }
+      toast.toast(
+        `Repo import: ${imported} imported, ${skipped} already stored, ${failed.length} failed`,
+      );
+      if (failed.length > 0) {
+        toast.error(
+          `Could not import: ${failed.map((f) => f.path).join(", ")}`,
+        );
+      }
+      await load(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Import failed");
+    } finally {
+      setImporting(false);
+    }
   }
 
   function patchBrand(patch: Partial<BrandGuidelines>) {
@@ -142,9 +262,10 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
       {storage === "code" ? (
         <p className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-muted">
           This brand is loaded from the repository. Edits apply in this form only until you save —
-          saving copies the config into Neon. Assets still live under{" "}
-          <code className="text-xs">public/branding/{slug}/</code> until you upload replacements
-          here (uploads import the brand to the database automatically).
+          saving copies the config into the database. Assets still live under{" "}
+          <code className="text-xs">public/branding/{slug}/</code> until you import, upload, or
+          link replacements below (that imports the brand to the database automatically, and
+          un-migrated assets keep serving from the repo in the meantime).
         </p>
       ) : null}
 
@@ -230,46 +351,82 @@ export function BrandGuidelinesAdminEditor({ slug }: EditorProps) {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Assets</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Assets</h2>
+          {repoImportAvailable ? (
+            <button
+              type="button"
+              className={ADMIN_BTN_SECONDARY}
+              disabled={importing}
+              onClick={() => void importRepoAssets()}
+            >
+              {importing ? "Importing repo assets…" : "Import repo assets to R2"}
+            </button>
+          ) : null}
+        </div>
         <p className="text-sm text-muted">
-          {storage === "database"
-            ? "Upload files to match the Opsis portal layout. Paths are stored in Neon."
-            : "Uploading a file imports this brand to the database and stores that asset in Neon. Until then, the portal serves files from the repo."}
+          Upload a file (stored in R2) or add an https link per asset slot.
+          Slots still marked “In repo” serve from{" "}
+          <code className="text-xs">public/branding/{slug}/</code> until they
+          are imported, uploaded, or linked — after that, the repo files can
+          be deleted.
         </p>
         <ul className="flex flex-col gap-3">
           {assetSlots.map((slot) => (
             <li
               key={slot.path}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--admin-border)] px-3 py-2 text-sm"
+              className="flex flex-col gap-2 rounded border border-[var(--admin-border)] px-3 py-2 text-sm"
             >
-              <div>
-                <p className="font-medium">{slot.label}</p>
-                <p className="font-mono text-xs text-muted">{slot.path}</p>
-              </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium">{slot.label}</p>
+                  <p className="font-mono text-xs text-muted">{slot.path}</p>
+                </div>
                 <span
                   className={
-                    slot.uploaded ? "text-emerald-600" : "text-muted"
+                    slot.status === "database" || slot.status === "linked"
+                      ? "text-emerald-600"
+                      : "text-muted"
                   }
                 >
-                  {slot.repoAssets && slot.uploaded
-                    ? "In repo"
-                    : slot.uploaded
-                      ? "In database"
-                      : "Missing"}
+                  {slotStatusLabel(slot)}
                 </span>
-                <input
-                  type="file"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    void uploadAsset(slot.path, file).catch((err) =>
-                      toast.error(err instanceof Error ? err.message : "Upload failed"),
-                    );
-                    e.target.value = "";
-                  }}
-                />
               </div>
+              <StackwiseFilePicker
+                assets={
+                  slot.uploaded
+                    ? [
+                        {
+                          id: slot.path,
+                          contentType:
+                            slot.status === "linked"
+                              ? CONTENT_CALENDAR_LINK_TYPE
+                              : (slot.contentType ?? "application/octet-stream"),
+                          filename:
+                            slot.externalUrl ?? slot.path.split("/").pop() ?? slot.path,
+                          byteSize: slot.byteSize ?? 0,
+                        },
+                      ]
+                    : []
+                }
+                assetUrl={() => `/api/branding/assets/${slug}/${slot.path}`}
+                uploading={busySlot === slot.path}
+                maxBytes={CONTENT_CALENDAR_MAX_BYTES}
+                accept="*/*"
+                pasteToUpload={false}
+                onUploadFiles={(files) =>
+                  uploadAsset(slot.path, files).catch((err) =>
+                    toast.error(err instanceof Error ? err.message : "Upload failed"),
+                  )
+                }
+                onAddLink={(url) =>
+                  linkAsset(slot.path, url).catch((err) => {
+                    toast.error(err instanceof Error ? err.message : "Link failed");
+                    throw err;
+                  })
+                }
+                onRemove={() => removeAsset(slot.path)}
+              />
             </li>
           ))}
         </ul>

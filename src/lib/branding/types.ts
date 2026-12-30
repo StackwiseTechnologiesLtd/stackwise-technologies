@@ -80,7 +80,7 @@ export type BrandThemeFonts = {
   typographyExportUiName: string;
 };
 
-/** `code` = assets under `public/branding/<slug>/`; `database` = Neon `brand_guideline_assets`. */
+/** `code` = assets under `public/branding/<slug>/`; `database` = `brand_guideline_assets` rows pointing at R2 objects, external links, or legacy Neon bytea, served via `/api/branding/assets/...`. */
 export type BrandAssetStorage = "code" | "database";
 
 export type BrandGuidelines = {

@@ -3,14 +3,15 @@ import { getAdminSession } from "@/lib/auth/session";
 import {
   deleteDatabaseBrand,
   getDatabaseBrand,
-  listDatabaseAssetPaths,
+  listDatabaseAssets,
 } from "@/lib/branding/db/repository";
+import { getCodeBrand } from "@/lib/branding/brands";
 import {
   ensureDatabaseBrandFromAdmin,
   loadAdminBrand,
 } from "@/lib/branding/db/admin-brand";
 import { parseBrandGuidelinesConfig } from "@/lib/branding/db/validate-config";
-import { standardBrandAssetPaths } from "@/lib/branding/db/asset-manifest";
+import { collectBrandAssetSlots } from "@/lib/branding/db/asset-manifest";
 import { normalizeBrandSlug } from "@/lib/branding-portal/identity";
 
 type RouteContext = { params: Promise<{ slug: string }> };
@@ -31,23 +32,46 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const uploaded =
-    record.storage === "database" ? await listDatabaseAssetPaths(slug) : [];
-  const assetSlots = standardBrandAssetPaths(slug).map((slot) => ({
-    ...slot,
-    uploaded:
-      record.storage === "database"
-        ? uploaded.includes(slot.path)
-        : true,
-    repoAssets: record.storage === "code",
-  }));
+  const stored =
+    record.storage === "database" ? await listDatabaseAssets(slug) : [];
+  const storedByPath = new Map(stored.map((asset) => [asset.path, asset]));
+  const hasRepoAssets = Boolean(getCodeBrand(slug));
+  const assetSlots = collectBrandAssetSlots(record.brand).map((slot) => {
+    const asset = storedByPath.get(slot.path);
+    // Config-referenced paths of a code brand still resolve from the repo
+    // (serving-route fallback) until they are uploaded/linked/imported.
+    const status = asset?.externalUrl
+      ? "linked"
+      : asset
+        ? "database"
+        : hasRepoAssets && slot.source === "config"
+          ? "repo"
+          : "missing";
+    return {
+      ...slot,
+      status,
+      uploaded: status === "database" || status === "linked",
+      repoAssets: status === "repo",
+      externalUrl: asset?.externalUrl ?? null,
+      byteSize: asset?.byteSize ?? null,
+      contentType: asset?.contentType ?? null,
+      assetStorage: asset?.externalUrl
+        ? "link"
+        : asset?.r2Key
+          ? "r2"
+          : asset
+            ? "database"
+            : null,
+    };
+  });
 
   return NextResponse.json({
     brand: record.brand,
     storage: record.storage,
     published: record.published,
     assetSlots,
-    uploaded,
+    uploaded: stored.map((asset) => asset.path),
+    repoImportAvailable: assetSlots.some((slot) => slot.status === "repo"),
   });
 }
 
