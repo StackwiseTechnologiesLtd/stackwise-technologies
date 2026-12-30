@@ -84,6 +84,14 @@ on third-party npm packages with their own licenses (and sizes — section 6).
 
 ## 2. Concept mapping: Activepieces → Marc
 
+> **Target state (agreed 2026-12-30):** vendor credentials move out of
+> env vars into an encrypted `integration_credentials` table in Neon
+> (API keys, OAuth tokens, and session cookies with expiry), retrieved at
+> run time; see "Planned: integration credentials store" in
+> MARC_INTEGRATION_GUIDE.md. The env mapping below is the interim path
+> for ports done before that lands; write runners so the credential read
+> is one small helper you can repoint at the store later.
+
 | Activepieces | Marc | Notes |
 | --- | --- | --- |
 | `createPiece({ displayName, description, logoUrl, authors, minimumSupportedRelease, categories, auth, actions, triggers })` | `createMarcPiece({ id, displayName, description, logoUrl, authors, minimumSupportedRelease, auth, actions })` in `marc-pieces/community/<vendor>/index.ts` | No `categories`, no `triggers` array (section 4). You must add an `id`; upstream pieces don't declare one (the folder/package name is the id). |

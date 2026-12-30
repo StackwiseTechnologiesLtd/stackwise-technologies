@@ -447,3 +447,38 @@ existing hooks this will build on. The first planned user is the Emma
 bridge (`ask_emma`): Marc enqueues, Emma polls and works, reply lands in
 the Marc conversation. Until that lands, keep every integration inside the
 synchronous limits above and return status text for anything slow.
+
+## Planned: integration credentials store (not env vars)
+
+**Direction agreed 2026-12-30, not yet implemented.** Third-party auth
+should not accumulate as Worker env vars. Env keeps only platform secrets
+(the app/encryption secret, DATABASE_URL, session secrets); every vendor
+credential lives in Neon, encrypted, retrievable at run time:
+
+- One table, e.g. `integration_credentials`: `id`, `provider` (piece id),
+  `kind` (`api_key` | `oauth` | `session_cookie` | `basic` | `custom`),
+  `label`, `ciphertext` + `iv`, `metadata` JSONB (account, scopes, cookie
+  domain/path, user agent), `expires_at`, `refresh_expires_at`,
+  `last_used_at`, `last_checked_at`, `status`, timestamps. Multiple rows
+  per provider allowed (several accounts/keys).
+- Encryption reuses the existing AES-GCM pattern
+  (`src/lib/growth/crypto.ts`, app secret as key), the same approach
+  already used for `growth_platform_credentials` cookies and Instagram
+  tokens. This generalises those one-off tables instead of adding more.
+- Retrieval helper for runners, e.g.
+  `getIntegrationCredential(provider, kind?)`, returning the decrypted
+  payload plus expiry state. During migration it falls back to the legacy
+  env var so existing pieces (Cal.com, Slack, LinkedIn) keep working;
+  new pieces read from the store only. Piece `auth`/`env` declarations
+  become credential requirements the preflight checks against the table.
+- Session cookies are first-class: store the cookie jar with its expiry,
+  send it with the stored user agent, detect expiry (401/redirect to
+  login), mark the row `expired`, and surface a Marc/admin prompt to
+  re-capture instead of failing silently. OAuth rows store access +
+  refresh tokens with expiries and refresh before use when near expiry.
+- Admin surface in the integrations hub: connect (paste key/cookie or run
+  OAuth), test connection, rotate/replace, revoke, expiry warnings.
+  Secrets are write-only in the UI; never returned to the browser, never
+  logged, never put in tool props or Marc facts.
+- Marc can report credential health (`integration_status`: connected,
+  expires in N days, expired) without ever seeing secret values.
