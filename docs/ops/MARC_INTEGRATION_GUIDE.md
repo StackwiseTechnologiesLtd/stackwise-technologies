@@ -7,6 +7,9 @@ testing it before it ships. This consolidates
 [MARC_TOOL_REGISTRY.md](./MARC_TOOL_REGISTRY.md), and
 [MARC_TOOL_CONTRACTS.md](./MARC_TOOL_CONTRACTS.md); those files remain the
 reference for layout history, ship order, and the current contract catalog.
+Porting an existing piece from the Activepieces repo by hand?
+[ACTIVEPIECES_PORTING_GUIDE.md](./ACTIVEPIECES_PORTING_GUIDE.md) maps
+their concepts (actions, triggers, auth, props) onto Marc's.
 
 Rule zero, from INTEGRATIONS_AND_MARC_TOOLS.md: **one integration at a
 time**, only for a concrete agency need, smallest path first — one `reads`
