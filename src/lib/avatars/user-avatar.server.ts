@@ -4,6 +4,7 @@ import { resolveAdminAvatarPreset } from "@/lib/avatars/admin-avatar-presets";
 import { avatarUrlForAdminMember } from "@/lib/avatars/member-avatar";
 import type { UserProfileAvatarInput } from "@/lib/avatars/profile-avatar";
 import { getScopeGrantForEmail } from "@/lib/admin/scope-grants-repository";
+import { isDatabaseConfigured } from "@/lib/db/postgres";
 
 export async function userAvatarUrlForAdminEmail(
   email: string,
@@ -13,7 +14,16 @@ export async function userAvatarUrlForAdminEmail(
   if (resolveAdminAvatarPreset(email)) {
     return avatarUrlForAdminMember(email, null, null, size);
   }
-  const grant = await getScopeGrantForEmail(email);
+  // The admin layout calls this on every page; a missing or unreachable
+  // database must not take the whole admin shell down over an avatar.
+  let grant: Awaited<ReturnType<typeof getScopeGrantForEmail>> = null;
+  if (isDatabaseConfigured()) {
+    try {
+      grant = await getScopeGrantForEmail(email);
+    } catch {
+      grant = null;
+    }
+  }
   return avatarUrlForAdminMember(
     email,
     grant?.label ?? null,
