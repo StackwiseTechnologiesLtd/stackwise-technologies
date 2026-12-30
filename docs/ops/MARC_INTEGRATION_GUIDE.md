@@ -7,6 +7,7 @@ testing it before it ships. This consolidates
 [MARC_TOOL_REGISTRY.md](./MARC_TOOL_REGISTRY.md), and
 [MARC_TOOL_CONTRACTS.md](./MARC_TOOL_CONTRACTS.md); those files remain the
 reference for layout history, ship order, and the current contract catalog.
+Current state and next steps: [MARC_CONTINUATION_PLAN.md](./MARC_CONTINUATION_PLAN.md).
 Porting an existing piece from the Activepieces repo by hand?
 [ACTIVEPIECES_PORTING_GUIDE.md](./ACTIVEPIECES_PORTING_GUIDE.md) maps
 their concepts (actions, triggers, auth, props) onto Marc's.
@@ -448,37 +449,56 @@ bridge (`ask_emma`): Marc enqueues, Emma polls and works, reply lands in
 the Marc conversation. Until that lands, keep every integration inside the
 synchronous limits above and return status text for anything slow.
 
-## Planned: integration credentials store (not env vars)
+## Integration credentials store (not env vars)
 
-**Direction agreed 2026-12-30, not yet implemented.** Third-party auth
-should not accumulate as Worker env vars. Env keeps only platform secrets
-(the app/encryption secret, DATABASE_URL, session secrets); every vendor
-credential lives in Neon, encrypted, retrievable at run time:
+**Implemented 2026-12-30** (migration `0049_integration_credentials.sql`,
+numbered to avoid colliding with PR #4's 0047/0048; run
+`npm run db:migrate:prod` after the Neon reset). Third-party auth does not
+accumulate as Worker env vars. Env keeps only platform secrets (the
+app/encryption secret, DATABASE_URL, session secrets); vendor credentials
+live in Neon, encrypted, retrievable at run time.
 
-- One table, e.g. `integration_credentials`: `id`, `provider` (piece id),
-  `kind` (`api_key` | `oauth` | `session_cookie` | `basic` | `custom`),
-  `label`, `ciphertext` + `iv`, `metadata` JSONB (account, scopes, cookie
-  domain/path, user agent), `expires_at`, `refresh_expires_at`,
-  `last_used_at`, `last_checked_at`, `status`, timestamps. Multiple rows
-  per provider allowed (several accounts/keys).
-- Encryption reuses the existing AES-GCM pattern
-  (`src/lib/growth/crypto.ts`, app secret as key), the same approach
-  already used for `growth_platform_credentials` cookies and Instagram
-  tokens. This generalises those one-off tables instead of adding more.
-- Retrieval helper for runners, e.g.
-  `getIntegrationCredential(provider, kind?)`, returning the decrypted
-  payload plus expiry state. During migration it falls back to the legacy
-  env var so existing pieces (Cal.com, Slack, LinkedIn) keep working;
-  new pieces read from the store only. Piece `auth`/`env` declarations
-  become credential requirements the preflight checks against the table.
-- Session cookies are first-class: store the cookie jar with its expiry,
-  send it with the stored user agent, detect expiry (401/redirect to
-  login), mark the row `expired`, and surface a Marc/admin prompt to
-  re-capture instead of failing silently. OAuth rows store access +
-  refresh tokens with expiries and refresh before use when near expiry.
-- Admin surface in the integrations hub: connect (paste key/cookie or run
-  OAuth), test connection, rotate/replace, revoke, expiry warnings.
-  Secrets are write-only in the UI; never returned to the browser, never
-  logged, never put in tool props or Marc facts.
-- Marc can report credential health (`integration_status`: connected,
-  expires in N days, expired) without ever seeing secret values.
+What shipped:
+
+- Table `integration_credentials`: `provider`, `kind`
+  (`api_key` | `oauth` | `session_cookie` | `basic` | `custom`), `label`,
+  `ciphertext` + `iv`, `metadata` JSONB, `expires_at`,
+  `refresh_expires_at`, `status` (`active` | `expired` | `revoked` |
+  `error`), `last_used_at`, `last_checked_at`, timestamps. Multiple rows
+  per provider; one active row per provider+kind+label (save = replace).
+- Encryption reuses the AES-GCM app-secret helper in
+  `src/lib/growth/crypto.ts`, same as `growth_platform_credentials` and
+  Instagram tokens.
+- Service in `src/lib/integrations/credentials/credentials.ts`:
+  `getIntegrationCredential(provider, kind?, label?)` returns the decrypted
+  payload plus expiry state (`ok` | `expiring_soon` ≤14d | `expired` |
+  `unknown`); `getIntegrationApiKey(provider)` convenience;
+  `listIntegrationCredentials()` metadata only (never selects ciphertext);
+  `upsertIntegrationCredential`, `revokeIntegrationCredential`,
+  `markIntegrationCredentialExpired`. DB errors (unavailable, quota,
+  unmigrated) degrade to the legacy env fallback instead of throwing.
+- Env fallback map for migration: `cal-com`/`calcom` → `CAL_COM_API_KEY`
+  (+ `CAL_COM_API_KEY_EXPIRES_AT`). Add entries as pieces migrate; remove
+  them once the store row exists in prod.
+- Payload shapes: api_key `{ apiKey }`, oauth
+  `{ accessToken, refreshToken? }`, session_cookie
+  `{ cookies: string | string[], userAgent? }` with
+  `sessionCookieHeaders()` and `looksLikeSessionExpiry(response)`
+  (401/403/login redirect → mark expired, prompt re-capture), basic
+  `{ username, password }`, custom free-form object.
+- First consumer: Cal.com client reads via the store with env fallback;
+  `calcom_slots` preflight is store-aware (env key no longer required).
+- Admin: `GET/POST /api/admin/integrations/credentials` (metadata list;
+  write-only secret create/replace), `DELETE .../credentials/[id]`
+  (revoke), and a Credentials store panel in Admin → Integrations.
+  Secrets are never returned or logged.
+- Marc `integration_status` appends credential health lines (provider,
+  kind, label, status, days-to-expiry), never secret values.
+
+Still to do:
+
+- OAuth refresh execution per provider (tokens + expiries are stored and
+  reported; no refreshers yet).
+- Migrate `growth_platform_credentials` and Instagram token storage onto
+  this table; migrate Slack/LinkedIn/other pieces off env.
+- Test-connection action per provider in the admin panel.

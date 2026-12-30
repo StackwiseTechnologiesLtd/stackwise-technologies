@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
+import { IntegrationCredentialsPanel } from "@/components/admin/IntegrationCredentialsPanel";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { IntegrationAppMark } from "@/components/admin/IntegrationAppMark";
 import { useToast } from "@/components/ToastProvider";
@@ -370,6 +371,8 @@ export function IntegrationsWorkspace() {
           </ul>
         </section>
       )}
+
+      <IntegrationCredentialsPanel />
 
       {openApp ? (
         <>

@@ -962,6 +962,32 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_dedupe
   );
 `;
 
+const INTEGRATION_CREDENTIALS_SQL = `
+CREATE TABLE IF NOT EXISTS integration_credentials (
+  id UUID PRIMARY KEY,
+  provider TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('api_key', 'oauth', 'session_cookie', 'basic', 'custom')),
+  label TEXT NOT NULL DEFAULT 'default',
+  ciphertext TEXT NOT NULL,
+  iv TEXT NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  expires_at TIMESTAMPTZ,
+  refresh_expires_at TIMESTAMPTZ,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'revoked', 'error')),
+  last_used_at TIMESTAMPTZ,
+  last_checked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_integration_credentials_lookup
+  ON integration_credentials (provider, kind, status);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_credentials_active_label
+  ON integration_credentials (provider, kind, label)
+  WHERE status = 'active';
+`;
+
 export const MIGRATION_STATEMENTS = [
   ...splitStatements(INIT_SQL),
   ...splitStatements(KPAY_IS_TEST_SQL),
@@ -1008,5 +1034,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(GROWTH_LINKEDIN_INBOX_SQL),
   ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
   ...splitStatements(AGENCY_ASSIGNEES_SQL),
+  ...splitStatements(INTEGRATION_CREDENTIALS_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];

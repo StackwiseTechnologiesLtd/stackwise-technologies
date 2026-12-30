@@ -1,4 +1,5 @@
 import { bookingUrl, parseCalComPublicEvent } from "@/lib/booking";
+import { getIntegrationApiKey } from "@/lib/integrations/credentials/credentials";
 
 const CAL_API_BASE = "https://api.cal.com/v2";
 
@@ -17,18 +18,21 @@ export type CalComHealth = {
   error: string | null;
 };
 
-function apiKey(): string | null {
-  const key = process.env.CAL_COM_API_KEY?.trim();
-  return key || null;
+/**
+ * Credentials store first, CAL_COM_API_KEY env fallback (see
+ * docs/ops/MARC_INTEGRATION_GUIDE.md, credentials store).
+ */
+async function apiKey(): Promise<string | null> {
+  return getIntegrationApiKey("cal-com");
 }
 
 async function calComRequest<T>(
   path: string,
   options: { apiVersion: string; query?: Record<string, string> },
 ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
-  const key = apiKey();
+  const key = await apiKey();
   if (!key) {
-    return { ok: false, error: "CAL_COM_API_KEY not set" };
+    return { ok: false, error: "Cal.com API key not configured" };
   }
   const url = new URL(`${CAL_API_BASE}${path}`);
   if (options.query) {
@@ -65,8 +69,13 @@ async function calComRequest<T>(
   }
 }
 
+/** Sync env-only check; use hasCalComApiKey() for store-aware checks. */
 export function isCalComApiConfigured(): boolean {
-  return Boolean(apiKey());
+  return Boolean(process.env.CAL_COM_API_KEY?.trim());
+}
+
+export async function hasCalComApiKey(): Promise<boolean> {
+  return Boolean(await apiKey());
 }
 
 export async function listCalComEventTypes(): Promise<
@@ -125,8 +134,12 @@ export async function getCalComAvailableSlots(input?: {
     { apiVersion: "2024-09-04", query },
   );
   if (!result.ok) {
-    if (!isCalComApiConfigured()) {
-      return { slots: [], error: "CAL_COM_API_KEY not set" };
+    if (!(await hasCalComApiKey())) {
+      return {
+        slots: [],
+        error:
+          "Cal.com API key not configured (add it in Admin → Integrations credentials, or set CAL_COM_API_KEY)",
+      };
     }
     return { slots: [], error: result.error };
   }
@@ -155,12 +168,13 @@ export async function getCalComAvailableSlots(input?: {
 
 export async function getCalComHealth(): Promise<CalComHealth> {
   const bookingLink = bookingUrl();
-  if (!isCalComApiConfigured()) {
+  if (!(await hasCalComApiKey())) {
     return {
       configured: false,
       bookingLink,
       eventTypes: [],
-      error: "CAL_COM_API_KEY not set (Marc uses the public booking link only)",
+      error:
+        "Cal.com API key not configured (Marc uses the public booking link only)",
     };
   }
   const listed = await listCalComEventTypes();

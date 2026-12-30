@@ -84,13 +84,15 @@ on third-party npm packages with their own licenses (and sizes — section 6).
 
 ## 2. Concept mapping: Activepieces → Marc
 
-> **Target state (agreed 2026-12-30):** vendor credentials move out of
-> env vars into an encrypted `integration_credentials` table in Neon
-> (API keys, OAuth tokens, and session cookies with expiry), retrieved at
-> run time; see "Planned: integration credentials store" in
-> MARC_INTEGRATION_GUIDE.md. The env mapping below is the interim path
-> for ports done before that lands; write runners so the credential read
-> is one small helper you can repoint at the store later.
+> **Credentials store (implemented 2026-12-30):** vendor credentials live
+> in the encrypted `integration_credentials` table in Neon (API keys,
+> OAuth tokens, session cookies with expiry), retrieved at run time via
+> `getIntegrationCredential` / `getIntegrationApiKey` in
+> `src/lib/integrations/credentials/credentials.ts`; see "Integration
+> credentials store" in MARC_INTEGRATION_GUIDE.md. That is the primary
+> path for new ports: add the credential in Admin → Integrations, read it
+> through the helper. The env mapping below is the legacy fallback for
+> pieces not yet migrated.
 
 | Activepieces | Marc | Notes |
 | --- | --- | --- |

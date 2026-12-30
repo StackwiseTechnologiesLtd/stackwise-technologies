@@ -1,7 +1,7 @@
 import { parseCalComPublicEvent } from "@/lib/booking";
 import { firecrawlApiBase } from "@/lib/integrations/firecrawl-client";
 import { isDatabaseConfigured } from "@/lib/db/postgres";
-import { isCalComApiConfigured } from "@/lib/integrations/cal-com";
+import { hasCalComApiKey } from "@/lib/integrations/cal-com";
 import { getCalComKeyExpiryState } from "@/lib/integrations/cal-com-key-expiry";
 import {
   formatMarcContractSpec,
@@ -27,8 +27,8 @@ function checkEnv(contract: MarcToolDefinition): string | null {
 }
 
 async function checkCalComSlots(): Promise<string | null> {
-  if (!isCalComApiConfigured()) {
-    return "Cal.com slots need CAL_COM_API_KEY on this Worker. Marc can still share the public booking link.";
+  if (!(await hasCalComApiKey())) {
+    return "Cal.com slots need an API key in the credentials store (Admin → Integrations) or CAL_COM_API_KEY. Marc can still share the public booking link.";
   }
   const expiry = getCalComKeyExpiryState();
   if (expiry.level === "expired") {
