@@ -78,7 +78,9 @@ Optional paths (defaults):
 - `MARC_EXTENSION_TOOLS_PATH` — `/marc-tools` → `{ tools: [{ name, description, jsonSchema }] }`
 - `MARC_EXTENSION_RUN_PATH` — `/run-marc-tool` → POST `{ toolName, props }` → `{ text }`
 
-When unset, the piece registers no actions. Dynamic catalog: `loadMarcPieceDynamicActions()` on `GET /api/admin/marc/tools`.
+When unset, the piece registers no actions. Dynamic catalog: `loadMarcPieceDynamicActions()` on `GET /api/admin/marc/tools` (`extensionActions`). Extension tools resolve from that runtime catalog by their `ext_*` id, receive the invoke arguments as `props` under the host's original tool name, and arguments are validated against the catalogued JSON schema before the run — invalid input never reaches the host. Invoke via `POST /api/admin/marc/tools/invoke`, `tool:ext_<name> {…}` chat syntax, or `node scripts/marc-invoke.mjs ext_<name> '{…}'`.
+
+Full contract, security rules, template piece, and testing loop: **[MARC_INTEGRATION_GUIDE.md](./MARC_INTEGRATION_GUIDE.md)**.
 
 ## Related
 
