@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveGrowthConnect, siteOrigin } from "@/lib/growth/connect-routing";
 
 describe("siteOrigin", () => {
@@ -24,16 +24,15 @@ describe("siteOrigin", () => {
 
 describe("resolveGrowthConnect", () => {
   const prevUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  const prevNode = process.env.NODE_ENV;
 
   afterEach(() => {
     if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = prevUrl;
-    process.env.NODE_ENV = prevNode;
+    vi.unstubAllEnvs();
   });
 
   it("embeds dev viewer on the request port", async () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
     process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3002";
     const { viewerBaseUrl, mode } = await resolveGrowthConnect(
       new Request("http://localhost:3000/api/admin/growth/connect/handshake", {

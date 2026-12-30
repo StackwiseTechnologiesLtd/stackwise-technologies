@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { formatIntegrationReport, formatMarcTools, type MarcTool } from "./marc-tools";
 
 const tools: MarcTool[] = [
-  { id: "web_search", name: "Web search", does: "Find people.", gate: "does" },
-  { id: "email", name: "Email", does: "Draft a note.", gate: "asks" },
-  { id: "instagram", name: "Instagram", does: "See if DMs are connected.", gate: "reads" },
+  { id: "web_search", name: "Web search", does: "Find people.", gate: "does", actionIds: [] },
+  { id: "email", name: "Email", does: "Draft a note.", gate: "asks", actionIds: [] },
+  { id: "instagram", name: "Instagram", does: "See if DMs are connected.", gate: "reads", actionIds: [] },
 ];
 
 describe("Marc tools", () => {
