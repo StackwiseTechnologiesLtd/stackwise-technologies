@@ -6,6 +6,20 @@ export type { MarcToolInvokeInput };
 
 /** Structured tool invoke (LLM function mimic or admin API). */
 export async function invokeMarcTool(input: MarcToolInvokeInput): Promise<MarcReply> {
+  if (input.actionId.startsWith("ext_")) {
+    return handleMarcTurn({
+      text: input.text?.trim() || `tool:${input.actionId}`,
+      isOperator: input.isOperator ?? true,
+      operatorsConfigured: input.operatorsConfigured ?? true,
+      pendingQuestion: input.pendingQuestion ?? null,
+      context: input.context,
+      via: input.via ?? "admin",
+      intent: { type: "chat" },
+      routing: "tool",
+      toolActionId: input.actionId,
+      toolArguments: input.arguments ?? {},
+    });
+  }
   const resolved = resolveMarcToolCall(input.actionId, input.arguments ?? {});
   if (!resolved.ok) {
     return { text: resolved.message, asked: null };
@@ -21,6 +35,7 @@ export async function invokeMarcTool(input: MarcToolInvokeInput): Promise<MarcRe
     intent: resolved.intent,
     routing: "tool",
     toolActionId: input.actionId,
+    toolArguments: input.arguments ?? {},
   });
 }
 

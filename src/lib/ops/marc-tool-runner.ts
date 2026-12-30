@@ -11,6 +11,8 @@ export type MarcToolRunContext = {
   context?: string;
   approvalVia: "slack" | "admin";
   toolActionId?: string;
+  /** Structured arguments from a tool invoke (remote/extension tools read these). */
+  arguments?: Record<string, unknown>;
 };
 
 export type MarcToolRunner = (ctx: MarcToolRunContext) => Promise<MarcReply>;
