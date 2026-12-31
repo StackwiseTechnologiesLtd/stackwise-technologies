@@ -13,6 +13,12 @@ export type MarcToolRunContext = {
   toolActionId?: string;
   /** Structured arguments from a tool invoke (remote/extension tools read these). */
   arguments?: Record<string, unknown>;
+  /** Admin conversation the turn belongs to (Emma bridge enqueue target). */
+  conversationId?: string | null;
+  /** Admin session email (Emma bridge requested_by / auth boundary). */
+  adminEmail?: string | null;
+  /** Stored user message id (Emma bridge idempotency key). */
+  userMessageId?: string | null;
 };
 
 export type MarcToolRunner = (ctx: MarcToolRunContext) => Promise<MarcReply>;

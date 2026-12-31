@@ -23,6 +23,10 @@ export function marcIntentFieldPayload(intent: MarcIntent): MarcIntentPayload {
       return { hint: intent.hint };
     case "agency_search":
       return { query: intent.query };
+    case "ask_emma":
+      return { prompt: intent.prompt, scope: intent.scope };
+    case "emma_status":
+      return { action: intent.action, request_id: intent.requestId };
     case "funnel_report":
       return { windowDays: intent.windowDays };
     case "ingest_summary":

@@ -18,6 +18,9 @@ export async function invokeMarcTool(input: MarcToolInvokeInput): Promise<MarcRe
       routing: "tool",
       toolActionId: input.actionId,
       toolArguments: input.arguments ?? {},
+      conversationId: input.conversationId ?? null,
+      adminEmail: input.adminEmail ?? null,
+      userMessageId: input.userMessageId ?? null,
     });
   }
   const resolved = resolveMarcToolCall(input.actionId, input.arguments ?? {});
@@ -49,6 +52,9 @@ export async function invokeMarcIntent(
     isOperator?: boolean;
     operatorsConfigured?: boolean;
     via?: "slack" | "admin";
+    conversationId?: string | null;
+    adminEmail?: string | null;
+    userMessageId?: string | null;
   } = {},
 ): Promise<MarcReply> {
   return handleMarcTurn({
@@ -60,5 +66,8 @@ export async function invokeMarcIntent(
     via: input.via ?? "admin",
     intent,
     routing: "intent",
+    conversationId: input.conversationId ?? null,
+    adminEmail: input.adminEmail ?? null,
+    userMessageId: input.userMessageId ?? null,
   });
 }

@@ -553,6 +553,13 @@ export const MARC_INTEGRATION_GROUPS: MarcIntegrationGroup[] = [
     actionIds: ["funnel_report", "outreach_funnel"],
   },
   {
+    id: "emma_bridge",
+    name: "Emma bridge",
+    does: "Ask Emma for deep/long work from admin chat (say ask Emma to...); reply lands in the conversation.",
+    gate: "does",
+    actionIds: ["ask_emma", "emma_status"],
+  },
+  {
     id: "agency_search",
     name: "Agency search",
     does: "Look up CRM, invoices, projects, agreements (search agency for Acme).",

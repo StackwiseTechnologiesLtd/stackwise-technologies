@@ -132,6 +132,9 @@ export async function handleMarcTurn(input: {
   routing?: MarcTurnRouting;
   toolActionId?: string;
   toolArguments?: Record<string, unknown>;
+  conversationId?: string | null;
+  adminEmail?: string | null;
+  userMessageId?: string | null;
 }): Promise<MarcReply> {
   const approvalVia = input.via === "admin" ? "admin" : "slack";
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
@@ -169,6 +172,9 @@ export async function handleMarcTurn(input: {
     approvalVia,
     toolActionId,
     arguments: toolArguments,
+    conversationId: input.conversationId ?? null,
+    adminEmail: input.adminEmail ?? null,
+    userMessageId: input.userMessageId ?? null,
   });
   if (registered) return registered;
 

@@ -47,7 +47,7 @@ the pass mark.
    branding R2/link assets, avatar DB guard, typecheck fixes,
    migrations `0047` + `0048`). Reconcile overlaps with main: Marc files
    and the migration file count (both sides bumped it; final count must
-   include 0047, 0048, 0049).
+   include 0047, 0048, 0049, and 0050 Emma bridge: 50 total).
 2. Deploy with `npm run deploy` (not bare wrangler), ideally before/at
    the reset so the R2 incremental cache populates.
 3. After reset: `npm run db:migrate:prod` (0047 indexes, 0048 branding
@@ -69,16 +69,14 @@ the pass mark.
 
 ## Next build steps, in order
 
-1. **Emma bridge** (design done 2026-12-31, not implemented):
-   [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) — async `ask_emma`
-   piece (gate `does`, scope `report`|`act`), `emma_bridge_requests`
-   queue (proposed migration `0050`), MarcSocket DO pending flag so
-   idle polls never wake Neon, HMAC-signed claim/complete routes,
-   secret in the credentials store (provider `emma-bridge`), result
-   posted back into the Marc conversation. Build steps and open
-   decisions (poll interval, scope default, Slack surface,
-   notification channel, message attribution) are in the design doc;
-   Teddy to decide those before implementation.
+1. **Emma bridge activation** (implemented in-repo 2026-12-31, see
+   [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) status): migration
+   `0050`, `ask_emma`/`emma_status` piece, DO pending flag, HMAC
+   claim/complete/fail routes. Remaining: Teddy stores the bridge
+   secret via the credentials panel (provider `emma-bridge`, kind
+   `custom`) and shares Emma's copy via secure storage; Emma-side
+   poller (5-min active / 30-min overnight); end-to-end live test
+   after Neon reset + migrate; verify idle polls make no Neon queries.
 2. **Port first Activepieces action for real**: Cal.com
    `list_bookings` -> `calcom_bookings` per the porting guide worked
    example, credential from the store, tested with the invoke harness.

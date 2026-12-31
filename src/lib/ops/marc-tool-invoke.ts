@@ -23,6 +23,9 @@ export type MarcToolInvokeInput = {
   isOperator?: boolean;
   operatorsConfigured?: boolean;
   via?: "slack" | "admin";
+  conversationId?: string | null;
+  adminEmail?: string | null;
+  userMessageId?: string | null;
 };
 
 export type MarcResolveToolResult =
@@ -126,6 +129,18 @@ export function marcIntentFromToolAction(
       return { type: "complete_milestone", hint: asString(args.hint) || null };
     case "agency_search":
       return { type: "agency_search", query: asString(args.query) };
+    case "ask_emma":
+      return {
+        type: "ask_emma",
+        prompt: asString(args.prompt),
+        scope: args.scope === "act" ? "act" : "report",
+      };
+    case "emma_status":
+      return {
+        type: "emma_status",
+        action: args.action === "cancel" ? "cancel" : "status",
+        requestId: asString(args.request_id) || null,
+      };
     case "funnel_report": {
       const days = args.windowDays === 90 ? 90 : 30;
       return { type: "funnel_report", windowDays: days };

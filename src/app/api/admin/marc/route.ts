@@ -83,14 +83,16 @@ export async function POST(request: Request) {
     ? JSON.stringify({ tool: toolAction, arguments: toolArguments ?? {} })
     : text;
 
+  let userMessageId: string | null = null;
   if (conversation) {
-    await appendMarcMessage({
+    const stored = await appendMarcMessage({
       conversationId: conversation.id,
       role: "user",
       source: "admin",
       body: userMessageBody,
       adminEmail: session.email,
     });
+    userMessageId = stored?.id ?? null;
   }
 
   async function persistMarcReply(bodyText: string) {
@@ -112,6 +114,9 @@ export async function POST(request: Request) {
             text,
             pendingQuestion: pending,
             context: context || undefined,
+            conversationId: conversation?.id ?? null,
+            adminEmail: session.email,
+            userMessageId,
           })) {
             if (event.type === "delta") streamedMarc += event.text;
             controller.enqueue(encodeMarcStreamEvent(event));
@@ -144,6 +149,9 @@ export async function POST(request: Request) {
           pendingQuestion: pending,
           context: context || undefined,
           via: "admin",
+          conversationId: conversation?.id ?? null,
+          adminEmail: session.email,
+          userMessageId,
         })
       : await handleMarcTurn({
           text,
@@ -152,6 +160,9 @@ export async function POST(request: Request) {
           pendingQuestion: pending,
           context: context || undefined,
           via: "admin",
+          conversationId: conversation?.id ?? null,
+          adminEmail: session.email,
+          userMessageId,
         });
     const follow = reply.later ? await reply.later() : null;
     const marcText = follow ? `${reply.text}\n\n${follow.text}` : reply.text;

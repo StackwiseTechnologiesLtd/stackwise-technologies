@@ -1,5 +1,6 @@
 import { getAdminSession } from "@/lib/auth/session";
 import { invokeMarcIntent, invokeMarcTool } from "@/lib/ops/marc-tool-run";
+import { findOrCreateAdminConversation } from "@/lib/ops/marc-conversations-repository";
 import type { MarcIntent } from "@/lib/ops/slack-intent";
 import { NextResponse } from "next/server";
 
@@ -30,6 +31,13 @@ export async function POST(request: Request) {
   }
 
   const pending = pendingQuestion(record.pending);
+  const conversationIdRaw =
+    typeof record.conversationId === "string" ? record.conversationId.trim() : "";
+  const conversation = await findOrCreateAdminConversation({
+    conversationId: conversationIdRaw || null,
+    adminEmail: session.email,
+    title: "Admin chat",
+  });
   const context = typeof record.context === "string" ? record.context.trim().slice(0, 1500) : undefined;
 
   const intentRaw = record.intent;
@@ -38,7 +46,13 @@ export async function POST(request: Request) {
     if (!intent.type || typeof intent.type !== "string") {
       return NextResponse.json({ error: "intent.type is required" }, { status: 400 });
     }
-    const reply = await invokeMarcIntent(intent, { pendingQuestion: pending, context, via: "admin" });
+    const reply = await invokeMarcIntent(intent, {
+      pendingQuestion: pending,
+      context,
+      via: "admin",
+      conversationId: conversation?.id ?? null,
+      adminEmail: session.email,
+    });
     const follow = reply.later ? await reply.later() : null;
     return NextResponse.json({
       routing: "intent",
@@ -73,6 +87,8 @@ export async function POST(request: Request) {
     pendingQuestion: pending,
     context,
     via: "admin",
+    conversationId: conversation?.id ?? null,
+    adminEmail: session.email,
   });
   const follow = reply.later ? await reply.later() : null;
   return NextResponse.json({

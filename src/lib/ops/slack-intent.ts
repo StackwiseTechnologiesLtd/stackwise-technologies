@@ -66,6 +66,8 @@ export type MarcIntent =
   | { type: "complete_milestone"; hint: string | null }
   | { type: "operator_context"; action: "show" | "patch"; patch: OperatorContextPatch }
   | { type: "outreach_funnel" }
+  | { type: "ask_emma"; prompt: string; scope: "report" | "act" }
+  | { type: "emma_status"; action: "status" | "cancel"; requestId: string | null }
   | { type: "calcom_status" }
   | { type: "calcom_slots" }
   | { type: "status" }
@@ -237,6 +239,26 @@ export function classifyMarcIntent(
     !/\b(check integrations|integration status)\b/.test(normalized)
   ) {
     return { type: "instagram_status" };
+  }
+
+  // Emma bridge: status/cancel before the generic status branch below.
+  if (
+    /\b(emma status|has emma replied|emma replied yet|check on emma)\b/.test(normalized)
+  ) {
+    return { type: "emma_status", action: "status", requestId: null };
+  }
+  if (/\bcancel\b/.test(normalized) && /\bemma\b/.test(normalized)) {
+    return { type: "emma_status", action: "cancel", requestId: null };
+  }
+  const askEmma =
+    /^(?:ask|get|tell)\s+emma\s+(?:to\s+)?(.+)$/i.exec(text.trim()) ??
+    /^emma,?\s+(?:can you\s+)?(.+)$/i.exec(text.trim());
+  if (askEmma?.[1]?.trim()) {
+    const prompt = askEmma[1].trim();
+    const scope = /\b(act on it|you can act|scope act)\b/i.test(prompt)
+      ? "act"
+      : "report";
+    return { type: "ask_emma", prompt, scope };
   }
 
   if (isCalComStatusPhrase(text)) return { type: "calcom_status" };

@@ -1,6 +1,18 @@
 # Emma bridge design: talking to Emma from inside Marc
 
-Status: **design only, not implemented** (2026-12-31). Companion docs:
+Status: **implemented in-repo 2026-12-31** (build steps 1-3 plus the
+code parts of 4-5; local commits, not yet pushed/deployed at time of
+writing). Defaults chosen for the §9 decisions: poll 5-min active /
+30-min overnight (Emma-side, set up separately), scope default
+`report`, admin-only enqueue in v1 (no Slack), in-thread result message
+only (no extra notification channel), `emma` attribution via widened
+`marc_messages` role/source checks. What remains: Teddy creates the
+bridge secret in the credentials panel (provider `emma-bridge`, kind
+`custom`, payload `{"secret": "..."}`) and gives Emma her copy via
+secure storage; Emma-side scheduled poller setup; live verification
+after the 2027-01-01 Neon reset and `db:migrate:prod` (migration 0050;
+file count 48 on the main-based tree, reconciling to 50 when PR #4's
+0047/0048 merge). Companion docs:
 [MARC_INTEGRATION_GUIDE.md](./MARC_INTEGRATION_GUIDE.md) (async pattern
 section), [MARC_CONTINUATION_PLAN.md](./MARC_CONTINUATION_PLAN.md)
 (build order), [ACTIVEPIECES_PORTING_GUIDE.md](./ACTIVEPIECES_PORTING_GUIDE.md).

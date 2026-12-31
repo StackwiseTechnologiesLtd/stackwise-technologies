@@ -98,6 +98,9 @@ export async function* streamMarcTurn(input: {
   text: string;
   pendingQuestion: PendingQuestion;
   context?: string;
+  conversationId?: string | null;
+  adminEmail?: string | null;
+  userMessageId?: string | null;
 }): AsyncGenerator<MarcStreamEvent> {
   let intent: MarcIntent = classifyMarcIntent(input.text, input.pendingQuestion);
   if (intent.type === "chat" && isFollowUpSendPhrase(input.text)) {
@@ -153,6 +156,9 @@ export async function* streamMarcTurn(input: {
       pendingQuestion: input.pendingQuestion,
       context: input.context,
       via: "admin",
+      conversationId: input.conversationId ?? null,
+      adminEmail: input.adminEmail ?? null,
+      userMessageId: input.userMessageId ?? null,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Marc could not do that";

@@ -7,8 +7,8 @@ async function ready() {
   return true;
 }
 
-export type MarcMessageRole = "user" | "marc" | "system";
-export type MarcMessageSource = "slack" | "admin";
+export type MarcMessageRole = "user" | "marc" | "system" | "emma";
+export type MarcMessageSource = "slack" | "admin" | "emma-bridge";
 
 export type MarcConversationRow = {
   id: string;
@@ -269,6 +269,7 @@ export async function appendMarcMessage(input: {
   slackMessageTs?: string | null;
   slackClientMsgId?: string | null;
   adminEmail?: string | null;
+  traceJson?: Record<string, unknown> | null;
 }): Promise<MarcMessageRow | null> {
   if (!(await ready())) return null;
   const sql = getSql();
@@ -288,7 +289,7 @@ export async function appendMarcMessage(input: {
     await sql`
       INSERT INTO marc_messages (
         id, conversation_id, role, source, body,
-        slack_channel_id, slack_message_ts, slack_client_msg_id, admin_email
+        slack_channel_id, slack_message_ts, slack_client_msg_id, admin_email, trace_json
       ) VALUES (
         ${id}::uuid,
         ${input.conversationId}::uuid,
@@ -298,7 +299,8 @@ export async function appendMarcMessage(input: {
         ${input.slackChannelId ?? null},
         ${input.slackMessageTs ?? null},
         ${input.slackClientMsgId ?? null},
-        ${input.adminEmail ?? null}
+        ${input.adminEmail ?? null},
+        ${input.traceJson ? JSON.stringify(input.traceJson) : null}::jsonb
       )
       RETURNING id, conversation_id, role, source, body, slack_channel_id,
         slack_message_ts, slack_client_msg_id, admin_email, created_at

@@ -988,6 +988,43 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_credentials_active_label
   WHERE status = 'active';
 `;
 
+
+const EMMA_BRIDGE_SQL = `
+CREATE TABLE IF NOT EXISTS emma_bridge_requests (
+  id UUID PRIMARY KEY,
+  conversation_id UUID NOT NULL REFERENCES marc_conversations(id) ON DELETE CASCADE,
+  requested_by TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'report' CHECK (scope IN ('report', 'act')),
+  context_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'queued'
+    CHECK (status IN ('queued', 'claimed', 'done', 'failed', 'expired', 'cancelled')),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  claim_token_hash TEXT,
+  claimed_at TIMESTAMPTZ,
+  claim_expires_at TIMESTAMPTZ,
+  result_text TEXT,
+  result_message_id UUID,
+  error_text TEXT,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_emma_bridge_pending
+  ON emma_bridge_requests (status, created_at ASC);
+
+CREATE INDEX IF NOT EXISTS idx_emma_bridge_conversation
+  ON emma_bridge_requests (conversation_id, created_at DESC);
+
+ALTER TABLE marc_messages DROP CONSTRAINT IF EXISTS marc_messages_role_check;
+ALTER TABLE marc_messages ADD CONSTRAINT marc_messages_role_check
+  CHECK (role IN ('user', 'marc', 'system', 'emma'));
+ALTER TABLE marc_messages DROP CONSTRAINT IF EXISTS marc_messages_source_check;
+ALTER TABLE marc_messages ADD CONSTRAINT marc_messages_source_check
+  CHECK (source IN ('slack', 'admin', 'emma-bridge'));
+`;
+
 export const MIGRATION_STATEMENTS = [
   ...splitStatements(INIT_SQL),
   ...splitStatements(KPAY_IS_TEST_SQL),
@@ -1035,5 +1072,6 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
   ...splitStatements(AGENCY_ASSIGNEES_SQL),
   ...splitStatements(INTEGRATION_CREDENTIALS_SQL),
+  ...splitStatements(EMMA_BRIDGE_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),
 ];
