@@ -69,12 +69,16 @@ the pass mark.
 
 ## Next build steps, in order
 
-1. **Emma bridge design** (not started): async `ask_emma` Marc piece,
-   Neon queue table, Marc acknowledges immediately, Emma polls and
-   replies into the same Marc conversation. Needs: queue schema, shared
-   secret/auth scoping, what Emma may do vs report-only, approval gates
-   for external actions. Latency is minutes (polling), not seconds.
-   Pattern notes in the integration guide's async section.
+1. **Emma bridge** (design done 2026-12-31, not implemented):
+   [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) — async `ask_emma`
+   piece (gate `does`, scope `report`|`act`), `emma_bridge_requests`
+   queue (proposed migration `0050`), MarcSocket DO pending flag so
+   idle polls never wake Neon, HMAC-signed claim/complete routes,
+   secret in the credentials store (provider `emma-bridge`), result
+   posted back into the Marc conversation. Build steps and open
+   decisions (poll interval, scope default, Slack surface,
+   notification channel, message attribution) are in the design doc;
+   Teddy to decide those before implementation.
 2. **Port first Activepieces action for real**: Cal.com
    `list_bookings` -> `calcom_bookings` per the porting guide worked
    example, credential from the store, tested with the invoke harness.
