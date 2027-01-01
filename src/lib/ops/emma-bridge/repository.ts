@@ -322,6 +322,50 @@ export async function completeEmmaRequest(input: {
   return { ok: true, request: mapRow(updated[0]), duplicate: false };
 }
 
+export type HeartbeatResult =
+  | { ok: true; request: EmmaBridgeRequest }
+  | {
+      ok: false;
+      reason: "not_found" | "bad_claim_token" | "not_claimed" | "lease_expired";
+    };
+
+/**
+ * Extend a live claim lease by EMMA_BRIDGE_CLAIM_LEASE_MS from now, for
+ * work that runs past the initial lease. One atomic UPDATE guarded by
+ * status, claim token hash, and an unexpired lease; a miss is classified
+ * with a follow-up read (best effort, like complete/fail).
+ */
+export async function extendEmmaClaim(input: {
+  requestId: string;
+  claimToken: string;
+}): Promise<HeartbeatResult> {
+  await ready();
+  const tokenHash = await sha256Hex(input.claimToken);
+  const claimExpiresAt = new Date(
+    Date.now() + EMMA_BRIDGE_CLAIM_LEASE_MS,
+  ).toISOString();
+  const sql = getSql();
+  const updated = asRows<Row>(
+    await sql.query(
+      `UPDATE emma_bridge_requests
+       SET claim_expires_at = $3::timestamptz, updated_at = NOW()
+       WHERE id = $1::uuid AND status = 'claimed'
+         AND claim_token_hash = $2 AND claim_expires_at > NOW()
+       RETURNING ${COLUMNS}`,
+      [input.requestId, tokenHash, claimExpiresAt],
+    ),
+  );
+  if (updated[0]) return { ok: true, request: mapRow(updated[0]) };
+
+  const row = await findById(input.requestId);
+  if (!row) return { ok: false, reason: "not_found" };
+  if (!row.claim_token_hash || row.claim_token_hash !== tokenHash) {
+    return { ok: false, reason: "bad_claim_token" };
+  }
+  if (row.status !== "claimed") return { ok: false, reason: "not_claimed" };
+  return { ok: false, reason: "lease_expired" };
+}
+
 export async function failEmmaRequest(input: {
   requestId: string;
   claimToken: string;
