@@ -113,6 +113,9 @@ for (const file of files) {
   }
 
   const statements = migration
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n")
     .split(";")
     .map((statement) => statement.trim())
     .filter(Boolean);

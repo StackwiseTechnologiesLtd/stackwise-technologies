@@ -2,7 +2,7 @@
 -- from inside Marc admin chat. See docs/ops/EMMA_BRIDGE_DESIGN.md.
 -- Numbering: 0047/0048 are claimed by PR #4, 0049 credentials on main,
 -- so this is 0050. On this main-based tree the migration file count goes
--- 47 -> 48; after PR #4 merges the merged count must reconcile to 50.
+-- 47 -> 48, after PR #4 merges the merged count must reconcile to 50.
 
 CREATE TABLE IF NOT EXISTS emma_bridge_requests (
   id UUID PRIMARY KEY,
