@@ -1,18 +1,20 @@
 # Emma bridge design: talking to Emma from inside Marc
 
-Status: **implemented in-repo 2026-12-31** (build steps 1-3 plus the
-code parts of 4-5; local commits, not yet pushed/deployed at time of
-writing). Defaults chosen for the §9 decisions: poll 5-min active /
-30-min overnight (Emma-side, set up separately), scope default
-`report`, admin-only enqueue in v1 (no Slack), in-thread result message
-only (no extra notification channel), `emma` attribution via widened
-`marc_messages` role/source checks. What remains: Teddy creates the
-bridge secret in the credentials panel (provider `emma-bridge`, kind
-`custom`, payload `{"secret": "..."}`) and gives Emma her copy via
-secure storage; Emma-side scheduled poller setup; live verification
-after the 2027-01-01 Neon reset and `db:migrate:prod` (migration 0050;
-file count 48 on the main-based tree, reconciling to 50 when PR #4's
-0047/0048 merge). Companion docs:
+Status: **implemented and pushed to main 2026-12-31** (commit
+`10c5f70`; build steps 1-3 plus the code parts of 4-5). A follow-up
+phase on 2027-01-01 added the heartbeat endpoint
+(`POST /api/emma-bridge/heartbeat`, extends the claim lease) and the
+Emma-side client CLI (`scripts/emma-bridge-client.mjs`: pending /
+heartbeat / complete / fail), with tests. The Neon quota reset
+(2027-01-01 00:00 UTC) has passed. **Nothing is live yet**: the bridge
+only works after PR #4 merges, a deploy, `db:migrate:prod`
+(migrations 0047-0050), and the bridge secret being created — see the
+activation runbook in §10; no live behaviour has been verified.
+Defaults chosen for the §9 decisions: poll 5-min active / 30-min
+overnight (Emma-side, set up separately), scope default `report`,
+admin-only enqueue in v1 (no Slack), in-thread result message only
+(no extra notification channel), `emma` attribution via widened
+`marc_messages` role/source checks. Companion docs:
 [MARC_INTEGRATION_GUIDE.md](./MARC_INTEGRATION_GUIDE.md) (async pattern
 section), [MARC_CONTINUATION_PLAN.md](./MARC_CONTINUATION_PLAN.md)
 (build order), [ACTIVEPIECES_PORTING_GUIDE.md](./ACTIVEPIECES_PORTING_GUIDE.md).
@@ -175,6 +177,7 @@ enqueue endpoint in v1.
 | --- | --- | --- | --- |
 | (piece action `ask_emma`) | Marc turn, admin session already verified by `src/app/api/admin/marc/route.ts` (`getAdminSession()`) | Admin session; `requested_by = session.email` | Validate prompt/scope, insert row, set DO flag, return ack text |
 | `GET /api/emma-bridge/pending` | Emma poller | HMAC (below) | Flag check; if pending, claim oldest queued row (lease + claim token), return request payload |
+| `POST /api/emma-bridge/heartbeat` | Emma | HMAC + claim token | Extend the live claim lease by 60 min from now; 404/403/409 on unknown request, bad token, or non-claimed/expired lease |
 | `POST /api/emma-bridge/complete` | Emma | HMAC + claim token | Verify claim, store result, append message to conversation, clear flag if queue empty, notify |
 | `POST /api/emma-bridge/fail` | Emma | HMAC + claim token | Mark failed with error text, post a short failure message to the conversation |
 | (piece action `emma_status`) | Marc turn | Admin session | Status list / cancel queued; no new route needed |
@@ -267,9 +270,11 @@ bridge-side beyond the rows.
 - **Duplicate claim.** Claim is one atomic
   `UPDATE ... WHERE status='queued' ... RETURNING` (oldest first);
   only one poller wins. Claim carries a lease (`claim_expires_at`,
-  default 60 min — Emma's deep work can exceed a chat turn but not an
-  hour without a heartbeat; v1 has no heartbeat, so a request needing
-  longer should complete with a progress result and Teddy re-asks).
+  default 60 min — Emma's deep work can exceed a chat turn, so for
+  work running longer she heartbeats
+  (`POST /api/emma-bridge/heartbeat`, added 2027-01-01) to extend the
+  lease by a full window from now; an expired lease cannot be revived
+  by heartbeat).
   Lease expiry returns the row to `queued` for reclaim; the old claim
   token stops working because its hash is replaced on reclaim.
 - **Partial work.** Emma completes with what she has and says what is
@@ -349,9 +354,11 @@ bridge-side beyond the rows.
    interval, reply lands in conversation; kill the poller and verify
    status/expiry behaviour; verify idle polls produce no Neon queries
    (flag path) before trusting it in production.
-5. **Hardening as needed.** Heartbeat/lease extension if real tasks
-   exceed 60 min, Slack enqueue (gate re-review, §2), admin UI list
-   of bridge requests if `emma_status` proves insufficient.
+5. **Hardening as needed.** Heartbeat/lease extension landed
+   2027-01-01 with the Emma-side client CLI
+   (`scripts/emma-bridge-client.mjs`). Still open if needed: Slack
+   enqueue (gate re-review, §2), admin UI list of bridge requests if
+   `emma_status` proves insufficient.
 
 Testing loop per step follows the integration guide: unit tests,
 `scripts/marc-invoke.mjs --list`/invoke, `tool:` chat syntax,
@@ -402,3 +409,62 @@ the credentials store.
 5. **Message attribution:** widen `marc_messages` role/source checks
    for `emma` (cleaner UI later) vs `role='marc'` + "Emma:" prefix
    (no constraint change). Proposed: widen.
+
+## 10. Activation runbook (state as of 2027-01-01)
+
+The code is on main; the bridge is **not live** until every step below
+is done, in this order. No live behaviour (claim, heartbeat, complete,
+idle-poll Neon behaviour) has been verified yet.
+
+1. **Merge PR #4 first.** It was still open/conflicted as of
+   2027-01-01, and until it merges and deploys, live Marc still ticks
+   every minute and burns January's Neon quota the same way December's
+   went. Push the prepared merge resolution, refreshed against the
+   current main head (the bridge and this phase landed since it was
+   prepared; migration registry must register 0047-0050 in order and
+   the migration file count must be 50), let CI go green, then merge.
+2. **Deploy** with `npm run deploy` (not bare wrangler).
+3. **Migrate:** `npm run db:migrate:prod` — applies 0047 (indexes),
+   0048 (branding columns), 0049 (credentials table), 0050 (bridge
+   queue + `marc_messages` role/source widening).
+4. **Create the bridge secret.** Generate a long random secret, store
+   it in Admin → Integrations → credentials panel as provider
+   `emma-bridge`, kind `custom`, payload `{"secret": "..."}`, and give
+   Emma her copy via secure storage only — never in chat, logs, or the
+   repo. (Env `EMMA_BRIDGE_SECRET` on the Worker is only the
+   migration-period fallback.)
+5. **Emma-side poller.** Scheduled check every 5 minutes while Teddy
+   is typically active, 30 minutes overnight. The cheap check is the
+   client CLI, with the secret supplied from secure storage at runtime:
+
+   ```bash
+   EMMA_BRIDGE_SECRET=... node scripts/emma-bridge-client.mjs pending
+   ```
+
+   `{"pending":false}` (HTTP 204) with exit 0 means no work and no
+   agent turn. A claim JSON means real work: keep `request_id` +
+   `claim_token`, follow the scope rules in §4, heartbeat roughly
+   every 30 minutes on long work
+   (`... heartbeat <request_id> <claim_token>`; lease is 60 min), then
+   `complete`/`fail` with the result or error text via `--file` or
+   stdin. Non-zero exit means HTTP/auth/connection trouble; the status
+   and a body excerpt are on stderr, the secret is never printed.
+6. **Manual end-to-end test.** In the admin Marc chat: "ask Emma to
+   confirm the bridge works" (or `tool:ask_emma`); check the ack, then
+   run the client `pending` command and confirm it claims that
+   request, `heartbeat` returns a later `claim_expires_at`, and
+   `complete` with a short test result posts an Emma-attributed reply
+   into the same conversation; `emma_status` should show it done.
+   Repeat once down the `fail` path, and once with a deliberately
+   wrong secret to confirm a 401 / non-zero exit and no claim.
+7. **Verify idle polls do not wake Neon.** With the queue empty, let
+   the poller run at its normal interval (after one warm-up poll, so
+   the in-isolate secret cache is populated) and check the Neon
+   console: compute should stay scaled to zero between real requests,
+   and background burn over ~48h should be near zero. If idle polls
+   wake Neon, stop the poller and debug the pending-flag path before
+   trusting it.
+
+Until steps 1-4 are done, `ask_emma` enqueue will fail honestly
+(database/queue unavailable) or the Emma-facing routes will answer
+503 "not configured" — that is expected, not a bug to paper over.

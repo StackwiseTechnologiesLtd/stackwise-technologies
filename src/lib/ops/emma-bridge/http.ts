@@ -7,6 +7,7 @@ import { getEmmaPendingFlag } from "@/lib/ops/emma-bridge/pending-flag";
 import {
   claimNextEmmaRequest,
   completeEmmaRequest,
+  extendEmmaClaim,
   failEmmaRequest,
   EMMA_BRIDGE_MAX_RESULT_CHARS,
 } from "@/lib/ops/emma-bridge/repository";
@@ -79,16 +80,25 @@ export async function handleEmmaPending(request: Request): Promise<Response> {
   }
 }
 
-async function handleCompleteOrFail(
-  request: Request,
-  kind: "complete" | "fail",
-): Promise<Response> {
+type ClaimBody =
+  | { response: Response }
+  | {
+      response: null;
+      body: Record<string, unknown>;
+      requestId: string;
+      claimToken: string;
+    };
+
+/** Authenticate, then parse the { request_id, claim_token, ... } body. */
+async function readClaimBody(request: Request): Promise<ClaimBody> {
   const rawBody = await request.text();
   if (rawBody.length > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Body too large" }, { status: 413 });
+    return {
+      response: NextResponse.json({ error: "Body too large" }, { status: 413 }),
+    };
   }
   const denied = await authenticate(request, rawBody);
-  if (denied) return denied;
+  if (denied) return { response: denied };
 
   let body: Record<string, unknown>;
   try {
@@ -98,16 +108,30 @@ async function handleCompleteOrFail(
     }
     body = parsed as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return {
+      response: NextResponse.json({ error: "Invalid JSON" }, { status: 400 }),
+    };
   }
   const requestId = typeof body.request_id === "string" ? body.request_id : "";
   const claimToken = typeof body.claim_token === "string" ? body.claim_token : "";
   if (!requestId || !claimToken) {
-    return NextResponse.json(
-      { error: "request_id and claim_token are required" },
-      { status: 400 },
-    );
+    return {
+      response: NextResponse.json(
+        { error: "request_id and claim_token are required" },
+        { status: 400 },
+      ),
+    };
   }
+  return { response: null, body, requestId, claimToken };
+}
+
+async function handleCompleteOrFail(
+  request: Request,
+  kind: "complete" | "fail",
+): Promise<Response> {
+  const claim = await readClaimBody(request);
+  if (claim.response) return claim.response;
+  const { body, requestId, claimToken } = claim;
 
   try {
     if (kind === "complete") {
@@ -161,6 +185,36 @@ function completeResponse(
           ? 413
           : 409;
   return NextResponse.json({ error: result.reason }, { status });
+}
+
+/** Heartbeat: extend the claim lease for long-running work. */
+export async function handleEmmaHeartbeat(request: Request): Promise<Response> {
+  const claim = await readClaimBody(request);
+  if (claim.response) return claim.response;
+  try {
+    const result = await extendEmmaClaim({
+      requestId: claim.requestId,
+      claimToken: claim.claimToken,
+    });
+    if (result.ok) {
+      return NextResponse.json({
+        ok: true,
+        claim_expires_at: result.request.claimExpiresAt,
+      });
+    }
+    const status =
+      result.reason === "not_found"
+        ? 404
+        : result.reason === "bad_claim_token"
+          ? 403
+          : 409;
+    return NextResponse.json({ error: result.reason }, { status });
+  } catch {
+    return NextResponse.json(
+      { error: "Emma bridge queue unavailable" },
+      { status: 503 },
+    );
+  }
 }
 
 export function handleEmmaComplete(request: Request): Promise<Response> {
