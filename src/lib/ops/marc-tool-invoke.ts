@@ -23,6 +23,9 @@ export type MarcToolInvokeInput = {
   isOperator?: boolean;
   operatorsConfigured?: boolean;
   via?: "slack" | "admin";
+  conversationId?: string | null;
+  adminEmail?: string | null;
+  userMessageId?: string | null;
 };
 
 export type MarcResolveToolResult =
@@ -126,6 +129,18 @@ export function marcIntentFromToolAction(
       return { type: "complete_milestone", hint: asString(args.hint) || null };
     case "agency_search":
       return { type: "agency_search", query: asString(args.query) };
+    case "ask_emma":
+      return {
+        type: "ask_emma",
+        prompt: asString(args.prompt),
+        scope: args.scope === "act" ? "act" : "report",
+      };
+    case "emma_status":
+      return {
+        type: "emma_status",
+        action: args.action === "cancel" ? "cancel" : "status",
+        requestId: asString(args.request_id) || null,
+      };
     case "funnel_report": {
       const days = args.windowDays === 90 ? 90 : 30;
       return { type: "funnel_report", windowDays: days };
@@ -282,8 +297,20 @@ export async function resolveMarcTurnIntent(input: {
   pendingQuestion: PendingQuestion;
   intent?: MarcIntent;
 }): Promise<
-  | { routing: MarcTurnRouting; intent: MarcIntent; toolError?: undefined }
-  | { routing: "text"; intent: MarcIntent; toolError?: string }
+  | {
+      routing: MarcTurnRouting;
+      intent: MarcIntent;
+      toolError?: undefined;
+      toolActionId?: string;
+      toolArguments?: Record<string, unknown>;
+    }
+  | {
+      routing: "text";
+      intent: MarcIntent;
+      toolError?: string;
+      toolActionId?: undefined;
+      toolArguments?: undefined;
+    }
 > {
   if (input.intent) {
     return { routing: "intent", intent: input.intent };
@@ -291,6 +318,15 @@ export async function resolveMarcTurnIntent(input: {
 
   const toolCall = parseMarcLlmToolCall(input.text);
   if (toolCall) {
+    // Extension tools are catalogued at runtime, not in the static registry.
+    if (toolCall.name.startsWith("ext_")) {
+      return {
+        routing: "tool",
+        intent: { type: "chat" },
+        toolActionId: toolCall.name,
+        toolArguments: toolCall.arguments,
+      };
+    }
     const resolved = resolveMarcToolCall(toolCall.name, toolCall.arguments);
     if (!resolved.ok) {
       const { classifyMarcIntent } = await import("@/lib/ops/slack-intent");
@@ -300,7 +336,12 @@ export async function resolveMarcTurnIntent(input: {
         toolError: resolved.message,
       };
     }
-    return { routing: "tool", intent: resolved.intent };
+    return {
+      routing: "tool",
+      intent: resolved.intent,
+      toolActionId: toolCall.name,
+      toolArguments: toolCall.arguments,
+    };
   }
 
   const { classifyMarcIntent } = await import("@/lib/ops/slack-intent");

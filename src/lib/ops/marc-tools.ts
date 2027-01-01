@@ -1,4 +1,8 @@
-import { isCalComApiConfigured } from "@/lib/integrations/cal-com";
+import { hasCalComApiKey } from "@/lib/integrations/cal-com";
+import {
+  formatCredentialHealthLines,
+  listIntegrationCredentials,
+} from "@/lib/integrations/credentials/credentials";
 import { getIntegrationsStatus } from "@/lib/integrations/repository";
 import { bookingUrl } from "@/lib/booking";
 import type { MarcToolGate } from "@/lib/ops/marc-tool-definition";
@@ -86,13 +90,22 @@ function formatPlatformSessionLines(
 
 export async function reportIntegrations(): Promise<string> {
   const status = await getIntegrationsStatus();
-  const calLine = isCalComApiConfigured()
+  const calLine = (await hasCalComApiKey())
     ? `• Cal.com API — ready; say next slots (synced with Google via Cal.com)`
-    : `• Cal.com — public link only (${bookingUrl().slice(0, 48)}…); set CAL_COM_API_KEY for slot reads`;
+    : `• Cal.com — public link only (${bookingUrl().slice(0, 48)}…); add a Cal.com key in Admin → Integrations credentials for slot reads`;
+  let credentialLines: string[];
+  try {
+    credentialLines = formatCredentialHealthLines(
+      await listIntegrationCredentials(),
+    );
+  } catch {
+    credentialLines = ["• Credentials store — unavailable right now"];
+  }
   const lines = [
     formatIntegrationReport(status.services),
     ...formatPlatformSessionLines(status.platformSessions),
     calLine,
+    ...credentialLines,
   ];
   return lines.join("\n");
 }

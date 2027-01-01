@@ -27,12 +27,30 @@ function jsonSchemaToFields(schema: Record<string, unknown> | undefined): MarcFi
   for (const [name, raw] of Object.entries(props as Record<string, unknown>)) {
     if (!raw || typeof raw !== "object") continue;
     const row = raw as Record<string, unknown>;
-    const type = row.type === "integer" ? "integer" : row.type === "boolean" ? "boolean" : "string";
+    const type =
+      row.type === "integer"
+        ? "integer"
+        : row.type === "number"
+          ? "number"
+          : row.type === "boolean"
+            ? "boolean"
+            : row.format === "email"
+              ? "email"
+              : row.format === "date"
+                ? "date"
+                : "string";
     fields.push({
       name,
       type,
       required: required.has(name),
       description: typeof row.description === "string" ? row.description : undefined,
+      enum: Array.isArray(row.enum)
+        ? row.enum.filter((v): v is string => typeof v === "string")
+        : undefined,
+      minLength: typeof row.minLength === "number" ? row.minLength : undefined,
+      maxLength: typeof row.maxLength === "number" ? row.maxLength : undefined,
+      minInteger: typeof row.minimum === "number" ? row.minimum : undefined,
+      maxInteger: typeof row.maximum === "number" ? row.maximum : undefined,
     });
   }
   return fields;
@@ -116,9 +134,14 @@ async function loadRemoteToolActions(): Promise<readonly MarcPieceAction[]> {
         intents: [],
         implementation: { module: "slack-ops", intent: "chat" },
         parameters: jsonSchemaToFields(schema),
+        env: [
+          { key: MARC_EXTENSION_API_BASE_ENV, label: "Marc extension API base", required: true },
+          { key: MARC_EXTENSION_API_KEY_ENV, label: "Marc extension API key", required: true },
+        ],
+        examples: [`tool:${id}`],
         rules: ["Remote tool; runs via MARC_EXTENSION_API_BASE (not in-repo)."],
       },
-      run: async () => runMarcRemoteTool(tool.name, {}),
+      run: async (ctx) => runMarcRemoteTool(tool.name, ctx.arguments ?? {}),
     };
   });
 }

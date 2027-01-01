@@ -131,11 +131,17 @@ export async function handleMarcTurn(input: {
   intent?: MarcIntent;
   routing?: MarcTurnRouting;
   toolActionId?: string;
+  toolArguments?: Record<string, unknown>;
+  conversationId?: string | null;
+  adminEmail?: string | null;
+  userMessageId?: string | null;
 }): Promise<MarcReply> {
   const approvalVia = input.via === "admin" ? "admin" : "slack";
   if (!input.isOperator) return operatorRefusal(input.operatorsConfigured);
 
   let intent: MarcIntent;
+  let toolActionId = input.toolActionId;
+  let toolArguments = input.toolArguments;
   if (input.intent) {
     intent = input.intent;
   } else {
@@ -147,6 +153,8 @@ export async function handleMarcTurn(input: {
       return { text: resolved.toolError, asked: null };
     }
     intent = resolved.intent;
+    toolActionId = toolActionId ?? resolved.toolActionId;
+    toolArguments = toolArguments ?? resolved.toolArguments;
   }
 
   if (shouldRunMarcPreflight(intent)) {
@@ -162,7 +170,11 @@ export async function handleMarcTurn(input: {
     pendingQuestion: input.pendingQuestion,
     context: input.context,
     approvalVia,
-    toolActionId: input.toolActionId,
+    toolActionId,
+    arguments: toolArguments,
+    conversationId: input.conversationId ?? null,
+    adminEmail: input.adminEmail ?? null,
+    userMessageId: input.userMessageId ?? null,
   });
   if (registered) return registered;
 

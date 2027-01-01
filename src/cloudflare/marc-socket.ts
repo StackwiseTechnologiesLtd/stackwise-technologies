@@ -6,6 +6,7 @@ import {
 } from "@/lib/ops/marc-conversations-repository";
 import { postOpsToSlack, postSlackMessage } from "@/lib/ops/slack-post";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
+import { expireEmmaRequests } from "@/lib/ops/emma-bridge/repository";
 import { slackOperatorIds, type PendingQuestion } from "@/lib/ops/slack-intent";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
 import { zonedDayKey, zonedHour } from "@/lib/ops/zoned-time";
@@ -81,6 +82,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
   async fetch(request: Request): Promise<Response> {
     applyProcessEnv(this.env);
     const path = new URL(request.url).pathname;
+    if (path.endsWith("/emma-pending")) {
+      // Emma bridge pending flag in DO storage: idle polls never query Neon.
+      if (request.method === "POST") {
+        const body = (await request.json().catch(() => null)) as {
+          pending?: unknown;
+        } | null;
+        await this.ctx.storage.put("emma_pending", body?.pending === true);
+        return Response.json({ pending: body?.pending === true });
+      }
+      const pending =
+        (await this.ctx.storage.get<boolean>("emma_pending")) ?? false;
+      return Response.json({ pending });
+    }
     if (path.endsWith("/standup")) {
       await this.postStandup(true);
       return new Response("ok");
@@ -112,10 +126,18 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.runDailyDrafts();
       await this.runContentDigest();
       await this.runAgencyAlerts();
+      await this.expireEmmaBridgeRequests();
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
     await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+  }
+
+  private async expireEmmaBridgeRequests(): Promise<void> {
+    const pending =
+      (await this.ctx.storage.get<boolean>("emma_pending")) ?? false;
+    if (!pending) return;
+    await expireEmmaRequests();
   }
 
   private token(): string | undefined {

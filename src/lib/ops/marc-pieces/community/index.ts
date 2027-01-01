@@ -6,8 +6,10 @@ import { calComPiece } from "@/lib/ops/marc-pieces/community/cal-com";
 import { instagramPiece } from "@/lib/ops/marc-pieces/community/instagram";
 import { remoteToolsPiece } from "@/lib/ops/marc-pieces/community/remote-tools";
 import { linkedInPiece } from "@/lib/ops/marc-pieces/community/linkedin";
+import { emmaBridgePiece } from "@/lib/ops/marc-pieces/community/emma-bridge";
 import type { MarcPiece } from "@/lib/ops/marc-pieces/framework";
 
+export { emmaBridgePiece, initEmmaBridgePiece } from "@/lib/ops/marc-pieces/community/emma-bridge";
 export { calComPiece, initCalComPiece } from "@/lib/ops/marc-pieces/community/cal-com";
 export { linkedInPiece, initLinkedInPiece } from "@/lib/ops/marc-pieces/community/linkedin";
 export { instagramPiece, initInstagramPiece } from "@/lib/ops/marc-pieces/community/instagram";
@@ -24,4 +26,5 @@ export const MARC_COMMUNITY_PIECES: readonly MarcPiece[] = [
   linkedInPiece,
   instagramPiece,
   remoteToolsPiece,
+  emmaBridgePiece,
 ];
