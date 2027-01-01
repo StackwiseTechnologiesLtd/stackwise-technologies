@@ -1,6 +1,6 @@
 # Marc integrations: continuation plan
 
-Handover state as of 2026-12-30, so this can be pulled and continued
+Handover state as of 2027-01-01, so this can be pulled and continued
 manually. Companion docs: [MARC_INTEGRATION_GUIDE.md](./MARC_INTEGRATION_GUIDE.md)
 (how to build/test integrations), [ACTIVEPIECES_PORTING_GUIDE.md](./ACTIVEPIECES_PORTING_GUIDE.md)
 (porting pieces/actions/triggers from Activepieces).
@@ -18,6 +18,14 @@ manually. Companion docs: [MARC_INTEGRATION_GUIDE.md](./MARC_INTEGRATION_GUIDE.m
   Third-party auth goes in this table, not env vars; session cookies are
   stored with expiry and user agent. See the credentials section of the
   integration guide for the contract.
+- Emma bridge (pushed to main 2026-12-31, `10c5f70`): migration
+  `0050_emma_bridge`, `ask_emma`/`emma_status` piece, MarcSocket pending
+  flag so idle polls skip Neon, HMAC claim/complete/fail routes.
+  Heartbeat lease extension (`POST /api/emma-bridge/heartbeat`) and the
+  Emma-side client CLI (`scripts/emma-bridge-client.mjs`) followed in
+  the 2027-01-01 phase. Code only: not live until PR #4 merges, deploy,
+  `db:migrate:prod`, and the bridge secret exists — runbook in
+  [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) §10.
 
 ## Pull and run locally
 
@@ -41,17 +49,22 @@ The invoke harness against a real dev server still needs its first live
 run (it was verified against a stub). `--list` returning the catalog is
 the pass mark.
 
-## Deploy order (Neon quota resets 2027-01-01 00:00 UTC)
+## Deploy order (Neon quota reset 2027-01-01 00:00 UTC has passed)
 
 1. Merge PR #4 (`fix/worker-cpu-admin`: CPU/Neon-sleep optimisation,
    branding R2/link assets, avatar DB guard, typecheck fixes,
-   migrations `0047` + `0048`). Reconcile overlaps with main: Marc files
-   and the migration file count (both sides bumped it; final count must
-   include 0047, 0048, 0049, and 0050 Emma bridge: 50 total).
-2. Deploy with `npm run deploy` (not bare wrangler), ideally before/at
-   the reset so the R2 incremental cache populates.
-3. After reset: `npm run db:migrate:prod` (0047 indexes, 0048 branding
-   columns, 0049 credentials table).
+   migrations `0047` + `0048`). Still open/conflicted as of
+   2027-01-01, and live Marc minute-ticking is burning January Neon
+   quota until this lands, so it goes first. Push the prepared merge
+   resolution refreshed against the current main head (bridge and
+   heartbeat/client commits landed since it was prepared). Reconcile
+   overlaps with main: Marc files and the migration file count (both
+   sides bumped it; final count must include 0047, 0048, 0049, and
+   0050 Emma bridge: 50 total).
+2. Deploy with `npm run deploy` (not bare wrangler), so the R2
+   incremental cache populates and the 5-minute Marc tick goes live.
+3. `npm run db:migrate:prod` (0047 indexes, 0048 branding columns,
+   0049 credentials table, 0050 Emma bridge queue).
 4. Neon console: compute cap ~0.25-0.5 CU, scale-to-zero on,
    `DATABASE_URL` on the `-pooler` endpoint.
 5. Verify admin Overview + Settings load; check Neon usage after ~48h
@@ -69,14 +82,19 @@ the pass mark.
 
 ## Next build steps, in order
 
-1. **Emma bridge activation** (implemented in-repo 2026-12-31, see
-   [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) status): migration
-   `0050`, `ask_emma`/`emma_status` piece, DO pending flag, HMAC
-   claim/complete/fail routes. Remaining: Teddy stores the bridge
-   secret via the credentials panel (provider `emma-bridge`, kind
-   `custom`) and shares Emma's copy via secure storage; Emma-side
-   poller (5-min active / 30-min overnight); end-to-end live test
-   after Neon reset + migrate; verify idle polls make no Neon queries.
+1. **Emma bridge activation** (on main since 2026-12-31 plus the
+   2027-01-01 heartbeat/client phase; full runbook in
+   [EMMA_BRIDGE_DESIGN.md](./EMMA_BRIDGE_DESIGN.md) §10): PR #4 merge
+   resolution push/merge, deploy, `db:migrate:prod` (0047-0050), Teddy
+   stores the bridge secret via the credentials panel (provider
+   `emma-bridge`, kind `custom`, payload `{"secret": "..."}`) and
+   shares Emma's copy via secure storage; Emma-side poller (5-min
+   active / 30-min overnight) running
+   `scripts/emma-bridge-client.mjs pending`, heartbeat on long work;
+   manual end-to-end test (`ask_emma` + client CLI claim/heartbeat/
+   complete, plus fail and wrong-secret paths); verify idle polls
+   make no Neon queries. Nothing is live until deploy + migrate +
+   secret, and no live behaviour is verified yet.
 2. **Port first Activepieces action for real**: Cal.com
    `list_bookings` -> `calcom_bookings` per the porting guide worked
    example, credential from the store, tested with the invoke harness.
@@ -96,7 +114,9 @@ the pass mark.
   stored, refresh is manual until step 3 above.
 - Marc has no trigger runtime, store, or file outputs (porting guide
   section 4).
-- Live DB behaviour of the credentials store is unverified until the
-  Neon reset; env fallback covers the gap.
+- Live DB behaviour of the credentials store and the Emma bridge is
+  unverified until PR #4 merges, deploy, `db:migrate:prod`, and the
+  manual end-to-end test in the bridge runbook; env fallback covers
+  the credentials gap meanwhile.
 - `main` typecheck has 21 pre-existing test-file errors until PR #4
   (which fixes them) merges.
