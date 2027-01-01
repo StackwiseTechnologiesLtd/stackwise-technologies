@@ -140,13 +140,6 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     await expireEmmaRequests();
   }
 
-  private async expireEmmaBridgeRequests(): Promise<void> {
-    const pending =
-      (await this.ctx.storage.get<boolean>("emma_pending")) ?? false;
-    if (!pending) return;
-    await expireEmmaRequests();
-  }
-
   private token(): string | undefined {
     return process.env.MARC_SLACK_USER_TOKEN?.trim();
   }
