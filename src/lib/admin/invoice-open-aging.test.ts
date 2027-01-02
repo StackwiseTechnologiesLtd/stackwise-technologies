@@ -7,7 +7,7 @@ import {
 import type { PaymentLink } from "@/lib/payments/types";
 
 function link(partial: Partial<PaymentLink> & Pick<PaymentLink, "status">): PaymentLink {
-  const now = "2026-01-15T12:00:00.000Z";
+  const now = Date.parse("2026-01-15T12:00:00.000Z");
   return {
     id: "id",
     slug: "slug",
@@ -49,15 +49,15 @@ describe("invoice open aging", () => {
   it("buckets sent links by days open", () => {
     const sent3d = link({
       status: "SENT",
-      sentAt: "2026-01-17T12:00:00.000Z",
+      sentAt: Date.parse("2026-01-17T12:00:00.000Z"),
     });
     const sent10d = link({
       status: "SENT",
-      sentAt: "2026-01-10T12:00:00.000Z",
+      sentAt: Date.parse("2026-01-10T12:00:00.000Z"),
     });
     const sent40d = link({
       status: "SENT",
-      sentAt: "2025-12-11T12:00:00.000Z",
+      sentAt: Date.parse("2025-12-11T12:00:00.000Z"),
     });
     expect(openInvoiceAgeBucket(sent3d, nowMs)).toBe("0-7");
     expect(openInvoiceAgeBucket(sent10d, nowMs)).toBe("8-30");

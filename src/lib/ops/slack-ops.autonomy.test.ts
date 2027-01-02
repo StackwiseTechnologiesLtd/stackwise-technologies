@@ -52,7 +52,7 @@ describe("handleMarcTurn autonomy intents", () => {
   const base = {
     isOperator: true,
     operatorsConfigured: true,
-    pendingQuestion: null as const,
+    pendingQuestion: null,
   };
 
   it("integration_status", async () => {

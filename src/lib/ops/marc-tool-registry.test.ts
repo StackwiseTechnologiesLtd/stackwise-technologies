@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MARC_TOOLS } from "@/lib/ops/marc-tools";
 import {
   marcContractById,
@@ -79,15 +79,15 @@ describe("marc-tool-registry", () => {
   });
 
   it("preflight blocks linkedin sync on production by default", async () => {
-    const prevEnv = process.env.NODE_ENV;
     const prevFlag = process.env.GROWTH_LINKEDIN_SYNC;
     const prevDb = process.env.DATABASE_URL;
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     process.env.DATABASE_URL = "postgres://test:test@localhost:5432/test";
     delete process.env.GROWTH_LINKEDIN_SYNC;
     const result = await marcIntentPreflight({ type: "linkedin_sync" });
-    process.env.NODE_ENV = prevEnv;
-    process.env.GROWTH_LINKEDIN_SYNC = prevFlag;
+    vi.unstubAllEnvs();
+    if (prevFlag === undefined) delete process.env.GROWTH_LINKEDIN_SYNC;
+    else process.env.GROWTH_LINKEDIN_SYNC = prevFlag;
     if (prevDb === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = prevDb;
     expect(result.ok).toBe(false);
