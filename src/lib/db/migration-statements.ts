@@ -386,7 +386,9 @@ CREATE TABLE IF NOT EXISTS brand_guideline_assets (
   brand_slug VARCHAR(64) NOT NULL REFERENCES brand_guidelines (slug) ON DELETE CASCADE,
   asset_path TEXT NOT NULL,
   content_type VARCHAR(128) NOT NULL,
-  data BYTEA NOT NULL,
+  data BYTEA,
+  external_url TEXT,
+  r2_key TEXT,
   byte_size INTEGER NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (brand_slug, asset_path)
@@ -962,6 +964,27 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_dedupe
   );
 `;
 
+const BRAND_ASSET_EXTERNAL_R2_SQL = `
+ALTER TABLE brand_guideline_assets
+  ADD COLUMN IF NOT EXISTS external_url TEXT;
+ALTER TABLE brand_guideline_assets
+  ADD COLUMN IF NOT EXISTS r2_key TEXT;
+ALTER TABLE brand_guideline_assets
+  ALTER COLUMN data DROP NOT NULL;
+`;
+
+const HOT_PATH_INDEXES_SQL = `
+CREATE INDEX IF NOT EXISTS idx_growth_outreach_items_lead_status
+  ON growth_outreach_items (lead_id, status);
+CREATE INDEX IF NOT EXISTS idx_growth_outreach_items_response_notes
+  ON growth_outreach_items (response_notes)
+  WHERE response_notes IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_growth_leads_status_score
+  ON growth_leads (pipeline_status, composite_score DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crm_opportunities_fit_updated
+  ON crm_opportunities (fit_score DESC, updated_at DESC);
+`;
+
 const INTEGRATION_CREDENTIALS_SQL = `
 CREATE TABLE IF NOT EXISTS integration_credentials (
   id UUID PRIMARY KEY,
@@ -1071,6 +1094,8 @@ export const MIGRATION_STATEMENTS = [
   ...splitStatements(GROWTH_LINKEDIN_INBOX_SQL),
   ...splitStatements(MARC_OPERATOR_CONTEXT_SQL),
   ...splitStatements(AGENCY_ASSIGNEES_SQL),
+  ...splitStatements(HOT_PATH_INDEXES_SQL),
+  ...splitStatements(BRAND_ASSET_EXTERNAL_R2_SQL),
   ...splitStatements(INTEGRATION_CREDENTIALS_SQL),
   ...splitStatements(EMMA_BRIDGE_SQL),
   ...splitStatements(SCHEMA_MIGRATIONS_SQL),

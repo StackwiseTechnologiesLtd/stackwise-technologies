@@ -1,6 +1,5 @@
 import { isSmtpConfigured } from "@/lib/emails/deliveryConfig";
 import { renderEmailTemplate } from "@/lib/emails/renderTemplate";
-import { sendViaSmtp } from "@/lib/emails/sendViaSmtp";
 
 type SendEmailParams = {
   to: string;
@@ -35,6 +34,9 @@ export async function sendEmail({
     return null;
   }
 
+  // Lazy: keep nodemailer out of the cold-start graph of every route
+  // that can send mail; only actual sends pay the import.
+  const { sendViaSmtp } = await import("@/lib/emails/sendViaSmtp");
   return sendViaSmtp({
     to,
     bcc,

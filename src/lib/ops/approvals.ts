@@ -237,6 +237,30 @@ export async function requestOperatorApproval(
   } catch (error) {
     console.error("[approvals] notify failed", error);
   }
+  if (!channels.split(",").includes("slack")) {
+    // Event-driven Marc ping so the tick sweep can run rarely: polling Neon
+    // for unannounced approvals keeps the DB awake and burns the free
+    // CU-hour quota. Dynamic import keeps slack-post out of this module's
+    // static graph (admin pages import approvals).
+    try {
+      const { postOpsToSlack } = await import("@/lib/ops/slack-post");
+      const excerpt = summary
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .join("\n");
+      const ping = await postOpsToSlack(
+        `Need a yes before this goes out.\n*${title}*\n${excerpt}\n\nSay approve or deny.`,
+        { dedupeKey: `approval_slack:${id}`, deliveryKind: "approval_ping" },
+      );
+      if (ping.sent || ping.skippedDuplicate) {
+        channels = channels ? `${channels},slack` : "slack";
+      }
+    } catch (error) {
+      console.error("[approvals] marc ping failed", error);
+    }
+  }
   if (channels) {
     await sql`
       UPDATE agency_approvals
@@ -304,6 +328,23 @@ export async function listPendingApprovals(): Promise<OperatorApproval[]> {
     ),
   );
   return rows.map(mapRow);
+}
+
+/** Count only, capped at 20 to match listPendingApprovals().length. */
+export async function countPendingApprovals(): Promise<number> {
+  await ready();
+  const sql = getSql();
+  const rows = asRows<{ count: number }>(
+    await sql.query(
+      `SELECT COUNT(*)::int AS count
+       FROM (
+         SELECT 1 FROM agency_approvals
+         WHERE status = 'pending' AND expires_at > NOW()
+         LIMIT 20
+       ) pending`,
+    ),
+  );
+  return rows[0]?.count ?? 0;
 }
 
 export async function listUnannouncedApprovals(): Promise<OperatorApproval[]> {

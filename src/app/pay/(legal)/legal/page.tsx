@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-export const dynamic = "force-dynamic";
+// Static legal copy; only the Paystack-configured branch varies, and that
+// changes at deploy time. ISR instead of per-request render.
+export const revalidate = 3600;
 import Mark from "@/components/Mark";
 import {
   COMPANY_RC,

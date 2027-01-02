@@ -1,23 +1,33 @@
 import { DurableObject } from "cloudflare:workers";
-import { runAgencyAlertDigest } from "@/lib/admin/run-agency-alert-digest";
-import { runContentDailyDigest } from "@/lib/content-calendar/run-daily-digest";
-import { queueDueFollowUps } from "@/lib/growth/outreach-run";
-import { runDailyOutreach, zonedDayKey, zonedHour } from "@/lib/ops/daily-outreach";
 import {
   appendMarcMessage,
   claimInboundSlackMessage,
   findOrCreateSlackConversation,
 } from "@/lib/ops/marc-conversations-repository";
 import { postOpsToSlack, postSlackMessage } from "@/lib/ops/slack-post";
-import { formatMarcCompanyBrief } from "@/lib/ops/company-brief";
-import { buildDailyStandup } from "@/lib/ops/daily-standup";
-import { listUnannouncedApprovals, markApprovalSlackAnnounced } from "@/lib/ops/approvals";
 import { handleMarcTurn, marcApprovalPing } from "@/lib/ops/slack-ops";
 import { expireEmmaRequests } from "@/lib/ops/emma-bridge/repository";
 import { slackOperatorIds, type PendingQuestion } from "@/lib/ops/slack-intent";
 import { toSlackMrkdwn } from "@/lib/ops/slack-mrkdwn";
+import { zonedDayKey, zonedHour } from "@/lib/ops/zoned-time";
+
+// Daily-job modules are dynamic-imported inside their gated tick paths so
+// the alarm's cold-start graph stays limited to Slack handling. The
+// jobs run once a day; parsing their graphs every isolate start is waste.
 
 type MarcEnv = Record<string, unknown>;
+
+// Neon Free quota guard: every job below hits Neon, and Neon only scales to
+// zero after ~5 idle minutes. Retries/sweeps must be spaced hours apart or
+// the DB never sleeps and burns its 100 CU-hr/month allowance.
+const JOB_RETRY_MS = 2 * 60 * 60_000;
+const ANNOUNCE_SWEEP_MS = 6 * 60 * 60_000;
+// Alarm cadence: all jobs are day-gated (>=08:00, 2h retries, 6h sweep) and
+// Slack messages are event-driven over the socket, so a 60s tick only bought
+// faster reconnect after a socket drop. 5 min tick + close-triggered alarm
+// keeps reconnect fast without 1,440 DO wakes/day. Daily jobs may start up
+// to 5 min after 08:00.
+const TICK_MS = 5 * 60_000;
 
 type SlackEvent = {
   type?: string;
@@ -62,6 +72,7 @@ async function slackApi(
 export class MarcSocket extends DurableObject<MarcEnv> {
   private socket: WebSocket | null = null;
   private connecting = false;
+  private lastCloseReconnectAt = 0;
 
   constructor(ctx: DurableObject<MarcEnv>["ctx"], env: MarcEnv) {
     super(ctx, env);
@@ -88,15 +99,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       await this.postStandup(true);
       return new Response("ok");
     }
-    await this.ensureConnected();
-    await this.queueFollowUps();
-    await this.announcePending();
-    await this.postStandup(false);
-    await this.postOperatorBrief(false);
-    await this.runDailyDrafts();
-    await this.runContentDigest();
-    await this.runAgencyAlerts();
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    try {
+      await this.ensureConnected();
+      await this.queueFollowUps();
+      await this.announcePending();
+      await this.postStandup(false);
+      await this.postOperatorBrief(false);
+      await this.runDailyDrafts();
+      await this.runContentDigest();
+      await this.runAgencyAlerts();
+    } finally {
+      // Alarm is the only tick driver (no cron) — always keep the chain alive.
+      await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    }
     return new Response(this.socket?.readyState === WebSocket.OPEN ? "connected" : "connecting");
   }
 
@@ -115,7 +130,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     } catch (error) {
       console.error("[marc] alarm failed", error);
     }
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
   }
 
   private async expireEmmaBridgeRequests(): Promise<void> {
@@ -164,12 +179,19 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       ws.addEventListener("message", (event) => {
         this.ctx.waitUntil(this.onSocketMessage(ws, event.data));
       });
-      ws.addEventListener("close", () => {
-        if (this.socket === ws) this.socket = null;
-      });
-      ws.addEventListener("error", () => {
-        if (this.socket === ws) this.socket = null;
-      });
+      const onDrop = () => {
+        if (this.socket !== ws) return;
+        this.socket = null;
+        // Reconnect soon instead of waiting for the 5 min tick; guard
+        // against a close loop hammering Slack (min 60s between tries).
+        const now = Date.now();
+        if (now - this.lastCloseReconnectAt >= 60_000) {
+          this.lastCloseReconnectAt = now;
+          void this.ctx.storage.setAlarm(now + 10_000);
+        }
+      };
+      ws.addEventListener("close", onDrop);
+      ws.addEventListener("error", onDrop);
       console.log("[marc] socket connected");
     } catch (error) {
       const message = error instanceof Error ? error.message : "connect failed";
@@ -312,7 +334,10 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && hour < 8) return;
     const posted = await this.ctx.storage.get<string>("operator-brief-day");
     if (!force && posted === day) return;
+    const retryAt = await this.ctx.storage.get<number>("operator-brief-retry");
+    if (!force && retryAt && Date.now() < retryAt) return;
     try {
+      const { formatMarcCompanyBrief } = await import("@/lib/ops/company-brief");
       const text = await formatMarcCompanyBrief();
       const body = toSlackMrkdwn(text.length > 3_800 ? `${text.slice(0, 3_797)}…` : text);
       const briefResult = await postOpsToSlack(body, {
@@ -322,9 +347,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       });
       if (briefResult.sent || briefResult.skippedDuplicate) {
         await this.ctx.storage.put("operator-brief-day", day);
+        await this.ctx.storage.delete("operator-brief-retry");
+      } else {
+        await this.ctx.storage.put("operator-brief-retry", Date.now() + JOB_RETRY_MS);
       }
     } catch (error) {
       console.error("[marc] operator brief failed", error);
+      await this.ctx.storage.put("operator-brief-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -334,7 +363,10 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     if (!force && hour < 8) return;
     const posted = await this.ctx.storage.get<string>("standup-day");
     if (!force && posted === day) return;
+    const retryAt = await this.ctx.storage.get<number>("standup-retry");
+    if (!force && retryAt && Date.now() < retryAt) return;
     try {
+      const { buildDailyStandup } = await import("@/lib/ops/daily-standup");
       const text = await buildDailyStandup(now);
       const standupResult = await postOpsToSlack(text, {
         dedupeKey: `standup:${day}`,
@@ -343,9 +375,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       });
       if (standupResult.sent || standupResult.skippedDuplicate) {
         await this.ctx.storage.put("standup-day", day);
+        await this.ctx.storage.delete("standup-retry");
+      } else {
+        await this.ctx.storage.put("standup-retry", Date.now() + JOB_RETRY_MS);
       }
     } catch (error) {
       console.error("[marc] standup failed", error);
+      await this.ctx.storage.put("standup-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -357,6 +393,7 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("outreach-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runDailyOutreach } = await import("@/lib/ops/daily-outreach");
       const text = await runDailyOutreach();
       const outreachResult = await postOpsToSlack(text, {
         dedupeKey: `daily_outreach:${day}`,
@@ -369,12 +406,13 @@ export class MarcSocket extends DurableObject<MarcEnv> {
       if (outreachResult.sent || outreachResult.skippedDuplicate) {
         await this.ctx.storage.put("outreach-day", day);
       } else {
+        await this.ctx.storage.put("outreach-retry", Date.now() + JOB_RETRY_MS);
         return;
       }
       await this.ctx.storage.delete("outreach-retry");
     } catch (error) {
       console.error("[marc] daily outreach failed", error);
-      await this.ctx.storage.put("outreach-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("outreach-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -386,13 +424,14 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("agency-alerts-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runAgencyAlertDigest } = await import("@/lib/admin/run-agency-alert-digest");
       const result = await runAgencyAlertDigest();
       if (!result.ok) throw new Error(result.error);
       await this.ctx.storage.put("agency-alerts-day", day);
       await this.ctx.storage.delete("agency-alerts-retry");
     } catch (error) {
       console.error("[marc] agency alerts failed", error);
-      await this.ctx.storage.put("agency-alerts-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("agency-alerts-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -404,13 +443,14 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("content-digest-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { runContentDailyDigest } = await import("@/lib/content-calendar/run-daily-digest");
       const result = await runContentDailyDigest();
       if (!result.ok) throw new Error(result.error);
       await this.ctx.storage.put("content-digest-day", day);
       await this.ctx.storage.delete("content-digest-retry");
     } catch (error) {
       console.error("[marc] content digest failed", error);
-      await this.ctx.storage.put("content-digest-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("content-digest-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
@@ -422,16 +462,26 @@ export class MarcSocket extends DurableObject<MarcEnv> {
     const retryAt = await this.ctx.storage.get<number>("followup-retry");
     if (retryAt && Date.now() < retryAt) return;
     try {
+      const { queueDueFollowUps } = await import("@/lib/growth/outreach-run");
       await queueDueFollowUps(8);
       await this.ctx.storage.put("followup-day", day);
       await this.ctx.storage.delete("followup-retry");
     } catch (error) {
       console.error("[marc] follow-up queue failed", error);
-      await this.ctx.storage.put("followup-retry", Date.now() + 30 * 60 * 1000);
+      await this.ctx.storage.put("followup-retry", Date.now() + JOB_RETRY_MS);
     }
   }
 
   private async announcePending(): Promise<void> {
+    // Safety sweep only: requestOperatorApproval pings Marc at creation.
+    // This catches approvals whose creation-time ping failed; worst-case
+    // ping lag for those is the sweep interval (6h). Checking more often
+    // keeps Neon awake and exhausts the free CU-hour quota.
+    const lastChecked = await this.ctx.storage.get<number>("announce-pending-checked-at");
+    if (lastChecked && Date.now() - lastChecked < ANNOUNCE_SWEEP_MS) return;
+    await this.ctx.storage.put("announce-pending-checked-at", Date.now());
+    const { listUnannouncedApprovals, markApprovalSlackAnnounced } =
+      await import("@/lib/ops/approvals");
     const pending = await listUnannouncedApprovals();
     for (const approval of pending) {
       const pingResult = await postOpsToSlack(marcApprovalPing(approval), {

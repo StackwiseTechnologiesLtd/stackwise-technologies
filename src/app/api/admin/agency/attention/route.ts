@@ -13,12 +13,19 @@ export async function GET() {
 
   try {
     const preview = await previewAgencyAlertDigest();
-    return NextResponse.json({
-      items: preview.items,
-      wouldSendEmail: preview.wouldSend,
-      recipientsConfigured: preview.recipients.length,
-      recipients: preview.recipients,
-    });
+    return NextResponse.json(
+      {
+        items: preview.items,
+        wouldSendEmail: preview.wouldSend,
+        recipientsConfigured: preview.recipients.length,
+        recipients: preview.recipients,
+      },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=30, stale-while-revalidate=120",
+        },
+      },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not load attention";
     return NextResponse.json({ error: message }, { status: 500 });

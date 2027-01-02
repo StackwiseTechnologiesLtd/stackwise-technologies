@@ -49,6 +49,8 @@ export function StackwiseFilePicker({
   disabledHint,
   uploading = false,
   maxBytes = CONTENT_CALENDAR_MAX_BYTES,
+  accept = "image/*,video/*,audio/*,application/pdf,.pdf",
+  pasteToUpload = true,
   onUploadFiles,
   onAddLink,
   onRemove,
@@ -60,6 +62,10 @@ export function StackwiseFilePicker({
   disabledHint?: string;
   uploading?: boolean;
   maxBytes?: number;
+  /** File-dialog filter; brand-asset slots pass a wildcard for css/ttf/ico files. */
+  accept?: string;
+  /** Disable when many pickers share a page, so one paste hits one slot only. */
+  pasteToUpload?: boolean;
   onUploadFiles: (files: FileList) => void | Promise<void>;
   onAddLink: (url: string) => void | Promise<void>;
   onRemove: (id: string) => void | Promise<void>;
@@ -87,7 +93,7 @@ export function StackwiseFilePicker({
 
   useEffect(() => {
     function handlePaste(e: ClipboardEvent) {
-      if (disabled || uploading) return;
+      if (!pasteToUpload || disabled || uploading) return;
 
       // do not intercept paste when typing in an input field
       const target = e.target as HTMLElement | null;
@@ -134,7 +140,7 @@ export function StackwiseFilePicker({
     return () => {
       window.removeEventListener("paste", handlePaste);
     };
-  }, [disabled, uploading, handleFiles]);
+  }, [disabled, uploading, handleFiles, pasteToUpload]);
 
   async function submitLink(e: React.FormEvent) {
     e.preventDefault();
@@ -160,7 +166,7 @@ export function StackwiseFilePicker({
         tabIndex={-1}
         multiple
         disabled={disabled || uploading}
-        accept="image/*,video/*,audio/*,application/pdf,.pdf"
+        accept={accept}
         onChange={(e) => {
           handleFiles(e.target.files);
           e.target.value = "";

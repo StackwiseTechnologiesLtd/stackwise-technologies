@@ -13,13 +13,16 @@ export async function GET(request: Request) {
 
   try {
     const { amount: converted, rate } = await convertUsdToCurrency(amount, to);
-    return NextResponse.json({
-      from,
-      to,
-      rate,
-      amount,
-      converted,
-    });
+    return NextResponse.json(
+      { from, to, rate, amount, converted },
+      {
+        headers: {
+          // Public rate data; upstream is already memory-cached. Short
+          // shared cache so payment-builder typing doesn't refetch.
+          "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+        },
+      },
+    );
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Conversion failed" },

@@ -186,16 +186,19 @@ export async function listPaymentLinks(
             SELECT * FROM payment_links
             WHERE kpay_is_test = false
             ORDER BY created_at DESC
+            LIMIT 1000
           `
         : filter === "test"
           ? await sql`
               SELECT * FROM payment_links
               WHERE kpay_is_test IS DISTINCT FROM false
               ORDER BY created_at DESC
+              LIMIT 1000
             `
           : await sql`
               SELECT * FROM payment_links
               ORDER BY created_at DESC
+              LIMIT 1000
             `,
     );
     return rows.map(rowToPaymentLink);

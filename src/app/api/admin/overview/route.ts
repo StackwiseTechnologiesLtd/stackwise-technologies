@@ -12,7 +12,14 @@ export async function GET() {
 
   try {
     const overview = await getAgencyOverview();
-    return NextResponse.json({ ...overview, email: session.email });
+    return NextResponse.json(
+      { ...overview, email: session.email },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=30, stale-while-revalidate=120",
+        },
+      },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Overview failed";
     return NextResponse.json({ error: message }, { status: 500 });
